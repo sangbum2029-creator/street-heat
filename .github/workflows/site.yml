@@ -1,0 +1,62 @@
+name: 순위 받고 사이트 올리기
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 21 * * *' # 매일 오전 6시 17분(한국): 새 측정이 끝났는지 확인해요
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 새 측정이 없어도 순위를 모두 다시 받기
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: site
+  cancel-in-progress: false
+
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: 시험하기
+        run: python3 -m unittest discover -s tests
+      - name: 지난번에 받은 순위 가져오기
+        run: |
+          mkdir -p data
+          if git fetch -q --depth 1 origin data; then git show FETCH_HEAD:genrank.json > data/genrank.json; cp data/genrank.json "$RUNNER_TEMP/before.json"; else echo "받아 둔 순위가 없어요."; fi
+      - name: GenRank.com에서 새 순위 받기
+        env:
+          GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}
+        run: python3 tools/fetch_genrank.py ${{ inputs.force && '--force' || '' }}
+      - name: 받은 순위를 data 브랜치에 저장하기
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ ! -s data/genrank.json ] || cmp -s data/genrank.json "$RUNNER_TEMP/before.json"; then echo "저장할 새 순위가 없어요."; exit 0; fi
+          work=$(mktemp -d) && cp data/genrank.json "$work/" && cd "$work"
+          echo "Street Heat가 GenRank.com API에서 받은 순위예요. 자동으로 갱신돼요. 출처: https://www.genrank.com" > README.md
+          git init -q -b data && git add . && git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm "순위 갱신"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" data
+      - name: 사이트 만들기
+        run: pip install -q pillow && python3 build.py
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,10 @@
+{
+  // 온라인 멀티플레이 서버 (Cloudflare Workers + Durable Objects)
+  // 게임 화면(../site, python3 build.py로 만들어요)도 같은 주소에서 함께 내보내요.
+  "name": "street-heat",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "../site", "binding": "ASSETS" },
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }]
+}

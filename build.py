@@ -1,35 +1,238 @@
-# Street Heat 빌드: src/의 모듈을 순서대로 이어 붙여 한 파일짜리 게임을 만들어요.
-#   dist/index.html  : 파일 하나로 열리는 게임
-#   docs/index.html  : 웹사이트용 (GitHub Pages·Cloudflare). 아이콘·매니페스트·미리보기 태그 포함
-import glob, os, re, sys
-ROOT = os.path.dirname(os.path.abspath(__file__))
-# 미리보기 이미지(og:image)에 쓸 웹사이트 주소. 다른 곳에 올리면 python3 build.py https://새주소/ 처럼 바꿔요.
-BASE = (sys.argv[1] if len(sys.argv) > 1 else 'https://sangbum2029-creator.github.io/street-heat/').rstrip('/') + '/'
-parts = sorted(glob.glob(os.path.join(ROOT, 'src', '[0-9][0-9]*.js')))
-js = '\n'.join(open(p, encoding='utf-8').read() for p in parts)
-shell = open(os.path.join(ROOT, 'src', 'shell.html'), encoding='utf-8').read()
-html = shell.replace('/*__GAME_JS__*/', js)
-os.makedirs(os.path.join(ROOT, 'dist'), exist_ok=True)
-open(os.path.join(ROOT, 'dist', 'index.html'), 'w', encoding='utf-8').write(html)
+#!/usr/bin/env python3
+"""Street Heat 웹사이트 만들기: python3 build.py
 
-m = re.search(r'<meta name="claude:search" content="([^"]*)">', html)
-desc = m.group(1) if m else 'Street Heat'
-head = f'''<meta name="description" content="{desc}">
-<meta name="theme-color" content="#120c12">
+src/의 모듈을 이어 붙여 site/index.html(게임)을 만들고, 받아 둔 순위(data/genrank.json)가 있으면
+시작 화면의 비교 목록과 카테고리마다 따로 열리는 페이지(site/rec/...)를 미리 채워요.
+"""
+import glob
+import html
+import json
+import os
+import re
+import shutil
+import sys
+import urllib.parse
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.join(ROOT, 'site')
+BASE = (sys.argv[1] if len(sys.argv) > 1 else 'https://sangbum2029-creator.github.io/street-heat/').rstrip('/') + '/'
+LANG = {'ko': ('ko-kr', '한국', '한국어'), 'ja': ('ja-jp', '일본', '일본어'), 'en': ('en-us', '북미', '영어')}
+GO = {'ja': ('jp', '일본'), 'en': ('us', '미국')}
+NOTE = 'AI 답에 많이 나온 순서이고, 품질을 보증하는 순위가 아니에요. 나라끼리 같은 브랜드인지는 이름, 별칭, 웹사이트 주소로 이 게임이 맞춰 본 결과예요. 브랜드 이름은 데이터를 설명하려고 글자로만 적었고, 이 게임은 브랜드나 GenRank.com과 제휴하지 않았어요.'
+esc = lambda s: html.escape(str(s), quote=True)
+
+
+def week(w):
+    return f'{int(w[:4])}년 {int(w[5:7])}월 {int(w[8:10])}일 주' if w else ''
+
+
+def link(lang, kind, slug):
+    return f'https://www.genrank.com/{LANG[lang][0]}/{kind}/{urllib.parse.quote(urllib.parse.unquote(str(slug)), safe="")}'
+
+
+def a(href, text, cls=''):
+    out = href.startswith('http')
+    return f'<a{f" class={cls}" if cls else ""} href="{esc(href)}"{" target=_blank rel=noopener" if out else ""}>{esc(text)}</a>'
+
+
+def read(x):
+    return f' ({x["read"]})' if x.get('read') else ''
+
+
+def head(title, desc, url, image, robots=''):
+    return f'''<meta name="description" content="{esc(desc)}">{robots}
+<link rel="canonical" href="{esc(url)}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Street Heat">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="{esc(title)}">
+<meta property="og:description" content="{esc(desc)}">
+<meta property="og:url" content="{esc(url)}">
+<meta property="og:image" content="{esc(image)}">
+<meta name="twitter:card" content="summary_large_image">'''
+
+
+def differ(d):
+    """견줄 수 있는 카테고리 가운데 세 나라 1위가 모두 다른 곳"""
+    cats = [c for c in d['cats'] if c['cmp']]
+    return [c for c in cats if not any(c[l]['top'][0]['same'].get(o) == 1 for l in LANG for o in LANG if o != l)], cats
+
+
+def split_line(diff, cats):
+    return f'나라끼리 견줄 수 있는 {len(cats)}가지 가운데 {len(diff)}가지는 세 나라의 1위가 모두 달라요.' if diff else f'나라끼리 견줄 수 있는 {len(cats)}가지는 모두 두 나라 이상에서 1위가 같아요.'
+
+
+def overlap(c, lang):
+    return sum(1 for x in c[lang]['top'][:5] if x['same'].get('ko'))
+
+
+def summary(d):
+    """시작 화면 오른쪽 목록. 문제의 정답(일본·북미 1위)은 여기서 미리 알려 주지 않아요."""
+    if not d:
+        return '<h2>한국에서 늘 듣던 이름, 그 나라에서도 나올까요?</h2><p>아직 받아 둔 순위가 없어요. GenRank.com에서 새 측정을 받으면 카테고리마다 나라별 추천이 여기에 나와요.</p><p class="src">출처: <a href="https://www.genrank.com" target="_blank" rel="noopener">GenRank.com</a></p>'
+    diff, cats = differ(d)
+    rows = ''.join(f'<li><span>{esc(c["name"])}</span><b>{esc(c["ko"]["top"][0]["name"])}</b><br>'
+                   + ''.join(a(f'rec/{c["key"]}/#{l}', f'{LANG[l][1]}에서는?') for l in ('ja', 'en')) + '</li>' for c in d['cats'])
+    late = '<p class="ex">새 측정을 아직 받지 못해서 지난 순위를 보여 줘요.</p>' if d.get('late') else ''
+    ex = '<p class="ex">연습용 예시 데이터예요. 실제 순위가 아니에요.</p>' if d.get('sample') else ''
+    k, j = d['cats'][0]['ko']['week'], d['cats'][0]['ja']['week']
+    return (f'<h2>한국어로 물었을 때 1위, 그 나라에서도 1위일까요?</h2>{ex}{late}<p>{split_line(diff, cats)}</p><ul>{rows}</ul>'
+            f'<p class="src">출처: {a("https://www.genrank.com/ko-kr", "GenRank.com")}. 한국은 {week(k)}, 일본과 북미는 {week(j)}에 측정했어요. {a("rec/", "모든 비교 보기")}</p>')
+
+
+CSS = '''@font-face{font-family:"Black Han Sans";font-display:swap;src:url(FONT) format("truetype")}
+:root{--paper:#f5eedd;--ink:#1c1a17;--mut:#645c4e;--line:#cdbf9f;--red:#b8301a;--green:#1e6b57;--mark:#ffdf8a}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.65 "Noto Sans KR",system-ui,sans-serif;word-break:keep-all}
+main,header,footer{max-width:1080px;margin:0 auto;padding:0 22px}header{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding-top:22px;font-size:15px}
+.logo{font:400 26px/1 "Black Han Sans",sans-serif;color:var(--ink);text-decoration:none}.logo span{color:var(--red)}a{color:var(--red);text-underline-offset:4px}
+h1{margin:44px 0 14px;font:400 clamp(32px,5vw,54px)/1.14 "Black Han Sans",sans-serif;max-width:17em;text-wrap:balance}.lead{max-width:41em;margin:0 0 20px;font-size:19px}
+mark{background:var(--mark);color:inherit;padding:1px 5px}.go{display:flex;flex-wrap:wrap;gap:10px;margin:24px 0 44px}
+.go a{background:var(--red);color:#fff8ea;font-weight:800;text-decoration:none;padding:13px 20px;border-radius:4px}.go a:hover{background:#9d2612}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 34px;margin-bottom:40px}section h2{margin:0;padding-bottom:8px;border-bottom:2px solid;font:400 28px/1.2 "Black Han Sans",sans-serif}
+.w{margin:8px 0 2px;font-size:14px;color:var(--mut)}ol{list-style:none;margin:0;padding:0}ol li{display:grid;grid-template-columns:32px minmax(0,1fr);gap:2px 10px;padding:12px 0;border-bottom:1px solid var(--line)}
+ol i{font:400 24px/1.25 "Black Han Sans",sans-serif;text-align:center}ol li:first-child i{color:var(--red);font-size:34px;line-height:1}ol li:first-child a{font-size:22px}ol a{color:var(--ink);font-size:18px;font-weight:800;overflow-wrap:anywhere}
+ol span{display:block;font-size:14px;line-height:1.5;color:var(--mut)}button{font:700 14px/1.2 inherit;font-family:inherit;margin-top:7px;padding:10px 12px;border:1px solid var(--mut);border-radius:4px;background:none;color:var(--ink);cursor:pointer}button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff}
+.q{font-size:14px;margin:12px 0 0}.list{list-style:none;margin:0 0 44px;padding:0;border-top:2px solid}.list li{display:grid;grid-template-columns:1.1fr repeat(3,1fr);gap:4px 20px;padding:14px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.list li>a{font-weight:800;color:var(--ink)}.list span{font-size:14px;color:var(--mut)}.list b{display:block;font-size:17px;color:var(--ink);overflow-wrap:anywhere}nav ul{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:4px 20px}
+.ex{background:var(--ink);color:var(--mark);font-weight:700;padding:10px 14px}footer{padding-top:18px;padding-bottom:44px;font-size:14px;color:var(--mut);border-top:2px solid var(--ink)}a:focus-visible,button:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+@media(max-width:820px){.cols{grid-template-columns:1fr;gap:34px}h1{margin-top:32px}.list li{grid-template-columns:1fr}}'''
+MEMO_JS = '''const M="streetheat.memo",get=()=>{try{return JSON.parse(localStorage.getItem(M)||"[]")}catch(e){return[]}};
+for(const b of document.querySelectorAll("button[data-m]")){const m=JSON.parse(b.dataset.m),has=()=>get().some(q=>q.k===m.k&&q.id===m.id),lab=()=>{b.textContent=has()?"담음":"메모에 담기";b.setAttribute("aria-pressed",has())};lab();
+b.onclick=()=>{const L=get();try{localStorage.setItem(M,JSON.stringify(has()?L.filter(q=>!(q.k===m.k&&q.id===m.id)):[...L,m]))}catch(e){}lab()}}'''
+
+
+def page(d, title, desc, path, body, image, depth):
+    up = '../' * depth
+    robots = '\n<meta name="robots" content="noindex">' if d.get('sample') else ''
+    ex = '<p class="ex">연습용 예시 데이터예요. 실제 순위가 아니에요.</p>' if d.get('sample') else ''
+    doc = f'''<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{esc(title)}</title>
+{head(title, desc, BASE + path, BASE + image, robots)}
+<link rel="icon" type="image/png" sizes="192x192" href="{up}icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700;800&display=swap" rel="stylesheet">
+<style>{CSS.replace('FONT', up + 'fonts/BlackHanSans-Regular.ttf')}</style></head>
+<body><header><a class="logo" href="{up}">STREET <span>HEAT</span></a><a href="{up}rec/">모든 비교</a></header>
+<main>{ex}{body}</main>
+<footer>출처: {a('https://www.genrank.com', 'GenRank.com')}. {esc(NOTE)} {a('https://www.genrank.com/methodology', '측정 방법')}</footer>
+<script>{MEMO_JS}</script></body></html>'''
+    full = os.path.join(OUT, path, 'index.html')
+    os.makedirs(os.path.dirname(full), exist_ok=True)
+    with open(full, 'w', encoding='utf-8') as f:
+        f.write(doc)
+
+
+def category(d, c, image):
+    one = {l: c[l]['top'][0] for l in LANG}
+    lead = f'물어본 말에 따라 1위가 이래요. 한국어: <b>{esc(one["ko"]["name"])}</b>, 일본어: <b>{esc(one["ja"]["name"] + read(one["ja"]))}</b>, 영어: <b>{esc(one["en"]["name"])}</b>.'
+    if c['cmp']:
+        n, m = overlap(c, 'ja'), overlap(c, 'en')
+        lead += f' <mark>상위 5곳 가운데 한국 상위 {len(c["ko"]["top"])}곳에도 있는 이름은 일본 {n}곳, 북미 {m}곳이에요.</mark>'
+    else:
+        lead += ' 장소는 나라마다 다른 곳을 재는 순위라서 나라끼리 겹치는 이름은 세지 않았어요.'
+    cols = ''
+    for l in LANG:
+        t, rows = c[l], ''
+        for x in t['top'][:5]:
+            bits = [x['read']] if x.get('read') else []
+            if x.get('of'):
+                bits.append(f'답 {x["of"]}개 중 {x["n"]}개에 나옴')
+            if x.get('was') is None:
+                bits.append('새로 들어옴')
+            elif x['was'] != x['rank']:
+                bits.append(f'지난 측정 {x["was"]}위')
+            if l != 'ko' and c['cmp']:
+                bits.append(f'한국 {x["same"]["ko"]}위' if x['same'].get('ko') else f'한국 {len(c["ko"]["top"])}위 안에 없음')
+            m = {'k': {'ko': 'home', 'ja': 'jp', 'en': 'us'}[l], 'id': x['id'], 'key': c['key'], 'cat': c['name'], 'name': x['name'], 'read': x.get('read', ''), 'rank': x['rank'], 'w': t['week'], 'sample': bool(d.get('sample'))}
+            rows += f'<li><i>{x["rank"]}</i><div>{a(link(l, "e", x["slug"]), x["name"])}<span>{esc(" · ".join(bits))}</span><button data-m="{esc(json.dumps(m, ensure_ascii=False))}">담기</button></div></li>'
+        by = t['top'][0].get('by') or []
+        why = f'<p class="q">1위 이름이 나온 답: {esc(", ".join(f"{n} {k}/{of}" for n, k, of in by))}</p>' if by else ''
+        ask = f'<p class="q">AI에게 물은 말: {a(link(l, "q", t["q"]["slug"]), t["q"]["text"])}</p>' if t.get('q') else ''
+        cols += f'<section id="{l}"><h2>{LANG[l][1]}</h2><p class="w">{LANG[l][2]}로 물은 답 · {week(t["week"])} 측정 · {a(link(l, "c", c["key"]), "GenRank.com 원본")}</p><ol>{rows}</ol>{why}{ask}</section>'
+    go = ''.join(a(f'../../?go={k}&c={c["key"]}', f'{nm} 거리에서 걸어 보기') for k, nm in GO.values())
+    nav = ''.join(f'<li>{a(f"../{o["key"]}/", o["name"])}</li>' for o in d['cats'] if o is not c)
+    split = c in differ(d)[0]
+    head1 = f'{c["name"]}, 나라마다 AI가 추천하는 이름이 달라요' if split else f'{c["name"]}, 세 나라의 AI는 무엇을 추천할까요'
+    title = f'{c["name"]}: 한국, 일본, 북미 AI가 추천하는 이름 비교 | Street Heat'
+    desc = f'{c["name"]} 추천을 한국어, 일본어, 영어로 물었을 때 AI가 많이 추천한 이름을 나라별로 견줬어요. 1위는 한국 {one["ko"]["name"]}, 일본 {one["ja"]["name"]}, 북미 {one["en"]["name"]}. 출처 GenRank.com, {week(c["ko"]["week"])} 측정.'
+    page(d, title, desc, f'rec/{c["key"]}/', f'<h1>{esc(head1)}</h1><p class="lead">{lead}</p><div class="go">{go}</div><div class="cols">{cols}</div><nav aria-label="다른 카테고리"><h2 class="w">다른 가게도 보기</h2><ul>{nav}</ul></nav>', image, 2)
+
+
+def listing(d):
+    diff, cats = differ(d)
+    rows = ''.join(f'<li>{a(c["key"] + "/", c["name"])}' + ''.join(f'<span>{LANG[l][1]}<b>{esc(c[l]["top"][0]["name"])}</b></span>' for l in LANG) + '</li>' for c in d['cats'])
+    body = (f'<h1>{"같은 말을 물어도 AI의 1위는 나라마다 달라요" if len(diff) * 2 > len(cats) else "같은 말을 물으면 세 나라의 AI는 무엇을 1위로 꼽을까요"}</h1><p class="lead">한국어, 일본어, 영어로 물었을 때 AI가 가장 많이 추천한 이름이에요. <mark>{split_line(diff, cats)}</mark> '
+            f'한국은 {week(d["cats"][0]["ko"]["week"])}, 일본과 북미는 {week(d["cats"][0]["ja"]["week"])} 측정이에요.</p><div class="go">{a("../?go=jp", "일본 거리에서 맞혀 보기")}{a("../?go=us", "미국 거리에서 맞혀 보기")}</div><ul class="list">{rows}</ul>')
+    page(d, '한국, 일본, 북미 AI의 1위 추천 비교 | Street Heat', f'여행 전에 볼 {len(d["cats"])}가지를 한국어, 일본어, 영어로 물었을 때 AI가 1위로 추천한 이름을 견줬어요. 출처 GenRank.com.', 'rec/', body, 'og.png', 1)
+
+
+def og_image(path, top, main):
+    try:
+        from PIL import Image, ImageDraw, ImageFont
+    except ImportError:
+        return False
+    f = lambda s: ImageFont.truetype(os.path.join(ROOT, 'tools', 'fonts', 'BlackHanSans-Regular.ttf'), s)
+    im = Image.new('RGB', (1200, 630), '#f5eedd')
+    g = ImageDraw.Draw(im)
+    size = 128
+    while size > 50 and g.textlength(main, font=f(size)) > 1060:
+        size -= 4
+    g.rectangle((0, 0, 1200, 118), fill='#b8301a')
+    g.text((70, 34), 'STREET HEAT', font=f(48), fill='#fff8ea')
+    g.text((70, 190), top, font=f(46), fill='#645c4e')
+    g.text((66, 262), main, font=f(size), fill='#1c1a17')
+    for i, t in enumerate(('한국', '일본', '북미')):
+        x = 70 + i * 250
+        g.rectangle((x, 476, x + 220, 560), outline='#1c1a17', width=5)
+        w = g.textlength(t, font=f(46))
+        g.text((x + 110 - w / 2, 490), t, font=f(46), fill='#1c1a17')
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    im.save(path)
+    return True
+
+
+def main():
+    shutil.rmtree(OUT, ignore_errors=True)
+    shutil.copytree(os.path.join(ROOT, 'static'), OUT)
+    os.makedirs(os.path.join(OUT, 'fonts'), exist_ok=True)
+    shutil.copy(os.path.join(ROOT, 'tools', 'fonts', 'BlackHanSans-Regular.ttf'), os.path.join(OUT, 'fonts'))
+    d = None
+    try:
+        with open(os.path.join(ROOT, 'data', 'genrank.json'), encoding='utf-8') as f:
+            d = json.load(f)
+        os.makedirs(os.path.join(OUT, 'data'), exist_ok=True)
+        shutil.copy(os.path.join(ROOT, 'data', 'genrank.json'), os.path.join(OUT, 'data'))
+    except (OSError, ValueError):
+        print('받아 둔 순위가 없어서 비교 페이지 없이 만들어요.')
+    parts = sorted(glob.glob(os.path.join(ROOT, 'src', '[0-9][0-9]*.js')))
+    js = '\n'.join(open(p, encoding='utf-8').read() for p in parts)
+    doc = open(os.path.join(ROOT, 'src', 'shell.html'), encoding='utf-8').read().replace('/*__GAME_JS__*/', js).replace('<!--REC_SUMMARY-->', summary(d))
+    m = re.search(r'<meta name="claude:search" content="([^"]*)">', doc)
+    title = re.search(r'<title>(.*?)</title>', doc).group(1)
+    app = '''
+<meta name="theme-color" content="#f5eedd">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Street Heat">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="Street Heat">
-<meta property="og:title" content="Street Heat · 브라우저 3D 오픈월드 액션">
-<meta property="og:description" content="설치 없이 PC와 휴대폰 브라우저에서 바로 하는 3D 오픈월드 액션 게임. 도시를 달리고 비행기로 7개 대륙 16개 나라를 여행해요.">
-<meta property="og:image" content="{BASE}og.png">
-<meta property="og:url" content="{BASE}">
-<meta name="twitter:card" content="summary_large_image">'''
-site = html.replace(m.group(0), head, 1) if m else html
-open(os.path.join(ROOT, 'docs', 'index.html'), 'w', encoding='utf-8').write(site)
-print(f'built {len(parts)} modules → dist/index.html, docs/index.html ({len(site.encode()):,} bytes)')
+<link rel="apple-touch-icon" href="apple-touch-icon.png">'''
+    with open(os.path.join(OUT, 'index.html'), 'w', encoding='utf-8') as f:
+        f.write(doc.replace(m.group(0), head(title, html.unescape(m.group(1)), BASE, BASE + 'og.png') + app, 1))
+    urls = ['']
+    if d:
+        listing(d)
+        urls.append('rec/')
+        for c in d['cats']:
+            image = f'rec/{c["key"]}/og.png'
+            category(d, c, image if og_image(os.path.join(OUT, image), '나라마다 AI가 추천하는 이름', c['name']) else 'og.png')
+            urls.append(f'rec/{c["key"]}/')
+    if not (d and d.get('sample')):
+        with open(os.path.join(OUT, 'sitemap.xml'), 'w', encoding='utf-8') as f:
+            f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + ''.join(f'<url><loc>{BASE}{u}</loc></url>' for u in urls) + '</urlset>\n')
+    print(f'모듈 {len(parts)}개와 페이지 {len(urls)}개를 site/에 만들었어요.')
+
+
+if __name__ == '__main__':
+    main()
