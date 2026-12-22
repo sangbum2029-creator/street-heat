@@ -4,7 +4,7 @@
 const STEPS = LOW
   ? [{ r: 2, ms: 4, sh: 1, k: 1 }, { r: 1.5, ms: 4, sh: 1, k: .95 }, { r: 1.25, ms: 4, sh: 2, k: .85 }, { r: 1, ms: 4, sh: 2, k: .7 }, { r: 1, ms: 0, sh: 3, k: .5 }, { r: .8, ms: 0, sh: 3, k: .3 }]
   : [{ r: 1.75, ms: 4, sh: 1, k: 1 }, { r: 1.35, ms: 4, sh: 1, k: 1 }, { r: 1, ms: 4, sh: 2, k: 1 }, { r: 1, ms: 0, sh: 2, k: .9 }, { r: .85, ms: 0, sh: 2, k: .75 }, { r: .7, ms: 0, sh: 3, k: .6 }, { r: .6, ms: 0, sh: 3, k: .5 }];
-const LAD = { i: LOW ? 1 : 0, next: null, bad: 0, good: 0, skip: 2, cap: -1, capT: 0, upT: -99, ft: [], last: 0, saved: -1, sh: 1, shN: 0 };
+const LAD = { i: LOW ? 1 : 0, next: null, bad: 0, good: 0, ok: 0, skip: 2, cap: -1, capT: 0, upT: -99, ft: [], last: 0, saved: -1, sh: 1, shN: 0 };
 try { const v = parseInt(localStorage.getItem('streetheat.lv'), 10); if (v >= 0 && v < STEPS.length) LAD.i = LAD.saved = v; } catch (e){}
 const ladRes = i => Math.min(DR.max, STEPS[i].r), ladSame = (a, b) => ladRes(a) === ladRes(b) && STEPS[a].ms === STEPS[b].ms && STEPS[a].sh === STEPS[b].sh && STEPS[a].k === STEPS[b].k;
 function ladSet(i){
@@ -18,9 +18,9 @@ updateDynRes = function(){
   const now = performance.now(), gap = now - LAD.last; LAD.last = now; if (gap > 700){ LAD.ft.length = 0; DR.t = now; return; } LAD.ft.push(gap); if (now - DR.t < 1000 || LAD.ft.length < 5) return;
   const F = LAD.ft.sort((a, b) => a - b), fps = 1000 / F[F.length >> 1], s = now / 1000; LAD.ft = []; DR.t = now; DR.fps = fps;
   if (document.hidden || (started && paused) || LAD.skip-- > 0) return;
-  LAD.bad = fps < 36 ? LAD.bad + 1 : 0; LAD.good = fps > 55 ? LAD.good + 1 : 0;
-  if (fps < 24 || LAD.bad >= 2){ if (s - LAD.upT < 9){ LAD.cap = LAD.i; LAD.capT = s + 120; } LAD.bad = LAD.good = 0; ladStep(fps < 24 ? 2 : 1); }
-  else if (LAD.good >= (LAD.cap < 0 ? 3 : 8) && LAD.i > 0){ LAD.good = 0; if (s > LAD.capT || LAD.i - 1 > LAD.cap){ LAD.upT = s; ladStep(-1); } }
+  LAD.bad = fps < 36 ? LAD.bad + 1 : 0; LAD.good = fps > 55 ? LAD.good + 1 : 0; LAD.ok = fps > 40 ? LAD.ok + 1 : 0;
+  if (fps < 24 || LAD.bad >= 2){ if (s - LAD.upT < 9){ LAD.cap = LAD.i; LAD.capT = s + 600; } LAD.bad = LAD.good = LAD.ok = 0; ladStep(fps < 24 ? 2 : 1); }
+  else if (LAD.i > 0 && (LAD.good >= (LAD.cap < 0 ? 3 : 8) || LAD.ok >= 10) && (s > LAD.capT || LAD.i - 1 > LAD.cap)){ LAD.good = LAD.ok = 0; LAD.upT = s; ladStep(-1); }   // 버틸 만하면 한 칸 선명하게 올려 보고, 느려지면 되돌아와 한동안 다시 올리지 않는다
   if (LAD.i !== LAD.saved && LAD.next === null && s - LAD.upT > 20){ LAD.saved = LAD.i; try { localStorage.setItem('streetheat.lv', LAD.i); } catch (e){} }
 };
 const applySettingsLI = applySettings;

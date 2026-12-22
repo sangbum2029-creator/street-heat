@@ -216,10 +216,10 @@ function updateEnv(dt, force){
   // 빛
   if (e > -.03){ LIGHT_DIR.copy(_sd2); const k = clamp((e + .03) / .15, 0, 1); sun.color.setRGB(1, lerp(.62, .95, clamp(e * 2.2, 0, 1)), lerp(.42, .88, clamp(e * 2.2, 0, 1))); sun.intensity = 3.1 * k * (1 - rain * .65); }
   else { LIGHT_DIR.copy(MOON); sun.color.setRGB(.62, .72, 1); sun.intensity = .85 * clamp((-e - .03) / .1, 0, 1) * (1 - rain * .5); }
-  hemi.intensity = .22 + .34 * w.night + 1.35 * w.day + .55 * w.dusk + .2 * rain + (ENV.flash || 0) * 2.5; hemi.color.setRGB(lerp(.35, .8, 1 - w.night), lerp(.42, .83, 1 - w.night), lerp(.7, .92, 1 - w.night));
+  hemi.intensity = .22 + .8 * w.night + 1.35 * w.day + .55 * w.dusk + .2 * rain + (ENV.flash || 0) * 2.5; hemi.color.setRGB(lerp(.35, .8, 1 - w.night), lerp(.42, .83, 1 - w.night), lerp(.7, .92, 1 - w.night));
   const ei = w.night > .6 ? 0 : rain > .5 ? 3 : w.day > .6 ? 2 : 1;
   if (ei !== ENV.envI && ENV.env.length){ ENV.envI = ei; scene.environment = ENV.env[ei]; }
-  renderer.toneMappingExposure = 1 + .25 * w.night;
+  renderer.toneMappingExposure = 1 + .45 * w.night;
   for (const m of cityMeshes) m.material.emissiveIntensity = (.25 + .4 * w.dusk + 1.7 * ENV.nightish) * (m.material.userData.em || 1);
   if (CITY.lampHeads) CITY.lampHeads.material.color.setScalar(.55 + .45 * ENV.nightish);
   if (lampPools){ lampPools.material.opacity = .85 * ENV.nightish; lampPools.visible = ENV.nightish > .02; }
