@@ -85,7 +85,7 @@ export async function mirror(req, env, url){
     const h = new Headers(); for (const k of PASS) if (req.headers.get(k)) h.set(k, req.headers.get(k));
     const r = await fetch(base + url.pathname, { method: req.method, headers: h, redirect: 'manual', cf: { cacheTtl: 60, cacheEverything: true } });
     if (r.status >= 300 && r.status < 400 && r.status !== 304){ const to = new URL(r.headers.get('location') || '/', base + '/').href.replace(/^http:/, base.startsWith('https:') ? 'https:' : 'http:'); return to.startsWith(base) ? Response.redirect(url.origin + (to.slice(base.length) || '/') + url.search, 302) : null; }
-    if (!r.ok && r.status !== 304) return null;
+    if (r.status >= 500) return null;
     const out = new Response(r.body, r); for (const k of DROP) out.headers.delete(k); return out;
   } catch (e){ return null; }
 }
