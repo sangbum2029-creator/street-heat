@@ -9,6 +9,14 @@ const updateDynResLI = updateDynRes;
 updateDynRes = function(){ updateDynResLI(); if (DR.t !== LITE.t){ LITE.t = DR.t; if (DR.fps) liteTune(DR.fps); } };
 const updateEnvLI = updateEnv;
 updateEnv = function(dt, first){ updateEnvLI(dt, first); const k = SET.q ? LITE.k : Math.min(LITE.k, .7), s = .55 + .45 * k; if (s < .999){ scene.fog.far *= s; scene.fog.near *= s; } };
+// ---------- 벽에 등을 대면 카메라가 머리에 붙는다. 그때는 내 몸을 잠깐 숨겨서 앞이 보이게 한다 ----------
+let bodyHid = false;
+const updateCameraLI = updateCamera;
+updateCamera = function(dt){
+  updateCameraLI(dt); const P = player; if (P.inCar || P.dead || cam.scope){ bodyHid = false; return; }
+  const c = camera.position, d = Math.hypot(c.x - P.pos.x, c.y - P.pos.y - 1.5, c.z - P.pos.z), near = d < (bodyHid ? 1.45 : 1.2);
+  if (near) P.group.visible = false; else if (bodyHid) P.group.visible = true; bodyHid = near;
+};
 // ---------- 터치 단추 그림 ----------
 const TICON = {
   '발사': '<path d="M3 8h17v4h-7l-1 2.5H8.6L7.5 20H3.4L4.8 13H3z"/>', '조준': '<circle cx="12" cy="12" r="6.5"/><path d="M12 2.5v5M12 16.5v5M2.5 12h5M16.5 12h5"/>', '점프': '<path d="M12 17V4.5M6.5 10 12 4.5 17.5 10M5 20.5h14"/>',

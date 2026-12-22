@@ -135,10 +135,12 @@ function placeStaticPickups(){
 // =================== 미션 ===================
 const MS = { active: false, n: 0, cool: 7, type: null, stage: '', target: null, car: null, reward: 0, gx: 0, gz: 0 };
 const marker = new THREE.Group();
+// 표시 기둥은 카메라가 가까워지면 옅어진다. 그 안에 서 있어도 화면을 가리지 않는다
+const nearFade = (m, k, a, b) => { m.material.transparent = true; m.onBeforeRender = (r, s, c) => { const e = m.matrixWorld.elements; m.material.opacity = k * clamp((Math.hypot(c.position.x - e[12], c.position.z - e[14]) - a) / (b - a), 0, 1); }; return m; };
 {
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 70, 20, 1, true), new THREE.MeshBasicMaterial({ color: 0xffb02e, transparent: true, opacity: .22, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
-  beam.position.y = 35; marker.add(beam);
-  const arrow = new THREE.Mesh(new THREE.ConeGeometry(.6, 1.2, 4), new THREE.MeshBasicMaterial({ color: 0xffc04a, fog: false })); arrow.rotation.x = Math.PI; arrow.name = 'arrow'; marker.add(arrow);
+  beam.position.y = 35; marker.add(nearFade(beam, .22, 7, 18));
+  const arrow = new THREE.Mesh(new THREE.ConeGeometry(.6, 1.2, 4), new THREE.MeshBasicMaterial({ color: 0xffc04a, fog: false })); arrow.rotation.x = Math.PI; arrow.name = 'arrow'; marker.add(nearFade(arrow, 1, 5.5, 8));
   marker.visible = false; scene.add(marker);
 }
 function randomRoadSpot(minD, maxD, px, pz, curb){
