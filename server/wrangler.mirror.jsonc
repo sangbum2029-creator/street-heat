@@ -1,0 +1,11 @@
+{
+  // GitHub Pages와 같은 화면을 보여 주는 두 번째 주소 (온라인 멀티플레이 포함)
+  // 올리기: npx wrangler deploy -c wrangler.mirror.jsonc
+  "name": "street-heat",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "vars": { "MIRROR": "https://sangbum2029-creator.github.io/street-heat" },
+  "assets": { "directory": "../site", "binding": "ASSETS", "run_worker_first": true },
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }, { "name": "LEDGER", "class_name": "Ledger" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }, { "tag": "v2", "new_sqlite_classes": ["Ledger"] }]
+}

@@ -76,6 +76,20 @@ export class Room {
 
 export const ledger = env => env.LEDGER.get(env.LEDGER.idFromName('main'));
 
+// 두 번째 주소: MIRROR에 적은 사이트(GitHub Pages)의 최신 판을 그대로 보여 준다. 순위가 날마다 바뀌어도 다시 올릴 필요가 없다.
+// 그 사이트가 답하지 않으면 함께 올려 둔 화면으로 대신한다
+const PASS = ['accept', 'if-none-match', 'if-modified-since', 'range'], DROP = ['x-github-request-id', 'x-served-by', 'x-cache', 'x-cache-hits', 'x-timer', 'x-fastly-request-id', 'x-origin-cache', 'x-proxy-cache', 'via'];
+export async function mirror(req, env, url){
+  const base = String(env.MIRROR || '').replace(/\/+$/, ''); if (!base || (req.method !== 'GET' && req.method !== 'HEAD')) return null;
+  try {
+    const h = new Headers(); for (const k of PASS) if (req.headers.get(k)) h.set(k, req.headers.get(k));
+    const r = await fetch(base + url.pathname, { method: req.method, headers: h, redirect: 'manual', cf: { cacheTtl: 60, cacheEverything: true } });
+    if (r.status >= 300 && r.status < 400 && r.status !== 304){ const to = new URL(r.headers.get('location') || '/', base + '/').href.replace(/^http:/, base.startsWith('https:') ? 'https:' : 'http:'); return to.startsWith(base) ? Response.redirect(url.origin + (to.slice(base.length) || '/') + url.search, 302) : null; }
+    if (!r.ok && r.status !== 304) return null;
+    const out = new Response(r.body, r); for (const k of DROP) out.headers.delete(k); return out;
+  } catch (e){ return null; }
+}
+
 export default {
   async fetch(req, env){
     const url = new URL(req.url), p = url.pathname;
@@ -92,6 +106,6 @@ export default {
     if (p === '/stats') return statsPage(await (await ledger(env).fetch('https://ledger/metric')).json());
     if (p.startsWith('/api/pay/')) return payRoute(req, env, p.slice(9));
     if (p === '/terms') return termsPage(env, url.searchParams.get('lang'));
-    return env.ASSETS.fetch(req);
+    return (await mirror(req, env, url)) || env.ASSETS.fetch(req);
   }
 };
