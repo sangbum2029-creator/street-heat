@@ -28,12 +28,12 @@ const PP_M = {
     void main(){ vec3 c = texture2D(t, vUv).rgb * .2270270;
       c += (texture2D(t, vUv + d * 1.3846154).rgb + texture2D(t, vUv - d * 1.3846154).rgb) * .3162162;
       c += (texture2D(t, vUv + d * 3.2307692).rgb + texture2D(t, vUv - d * 3.2307692).rgb) * .0702703; gl_FragColor = vec4(c, 1.); }`, { t: { value: null }, d: { value: new THREE.Vector2() } }),
+  // fxaa(): MSAA를 끈 느린 기기에서 계단 현상을 줄인다. 밝은 빛이 번지지 않게 눌러서 섞고 다시 편다
   final: ppMat(`uniform sampler2D t, b1, b2; uniform float aa, expo, bloom, sat, con, vig, warm, time; uniform vec2 res; varying vec2 vUv;
     vec3 RRT(vec3 v){ vec3 a = v * (v + .0245786) - .000090537; vec3 b = v * (.983729 * v + .4329510) + .238081; return a / b; }
     vec3 aces(vec3 c){ const mat3 I = mat3(vec3(.59719, .07600, .02840), vec3(.35458, .90834, .13383), vec3(.04823, .01566, .83777));
       const mat3 O = mat3(vec3(1.60475, -.10208, -.00327), vec3(-.53108, 1.10813, -.07276), vec3(-.07367, -.00605, 1.07602)); c *= expo / .6; return clamp(O * RRT(I * c), 0., 1.); }
     vec3 l2s(vec3 c){ return mix(pow(c, vec3(.41666)) * 1.055 - .055, c * 12.92, vec3(lessThanEqual(c, vec3(.0031308)))); }
-    // FXAA: MSAA를 끈 느린 기기에서 계단 현상을 줄인다. 밝은 빛이 번지지 않게 눌러서 섞고 다시 편다
     vec3 sq(vec2 u){ vec3 c = max(texture2D(t, u).rgb, 0.); return c / (1. + max(c.r, max(c.g, c.b))); }
     vec3 unsq(vec3 c){ return c / max(1. - max(c.r, max(c.g, c.b)), 1e-3); }
     float lu(vec3 c){ return sqrt(dot(c, vec3(.299, .587, .114))); }
