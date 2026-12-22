@@ -22,12 +22,9 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  site:
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 40
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -39,6 +36,14 @@ jobs:
         run: |
           mkdir -p data
           if git fetch -q --depth 1 origin data; then git show FETCH_HEAD:genrank.json > data/genrank.json; cp data/genrank.json "$RUNNER_TEMP/before.json"; else echo "받아 둔 순위가 없어요."; fi
+      - name: API 키를 넣어 뒀는지 보기 (값은 읽지 않아요)
+        env:
+          IN_SECRETS: ${{ secrets.GENRANK_API_KEY != '' }}
+          IN_VARIABLES: ${{ vars.GENRANK_API_KEY != '' }}
+        run: |
+          if [ "$IN_SECRETS" = true ]; then echo "비밀 값 GENRANK_API_KEY가 있어요."
+          elif [ "$IN_VARIABLES" = true ]; then echo "::warning::키가 Variables에 들어 있어요. 거기서 지우고 Secrets에 GENRANK_API_KEY로 넣어 주세요."
+          else echo "::warning::Settings → Secrets and variables → Actions → Secrets에 GENRANK_API_KEY가 없어요."; fi
       - name: GenRank.com에서 새 순위 받기
         env:
           GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}
@@ -58,5 +63,21 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
-      - id: deploy
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: github-pages
+      url: ${{ steps.first.outputs.page_url || steps.again.outputs.page_url }}
+    steps:
+      - id: first
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      # 방금 올린 묶음이 목록에 늦게 나타날 때가 있어서 한 번 더 해요
+      - if: steps.first.outcome == 'failure'
+        run: sleep 30
+      - id: again
+        if: steps.first.outcome == 'failure'
         uses: actions/deploy-pages@v4
