@@ -17,7 +17,9 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt));
 // 이름 뒤에 알맞은 조사 붙이기: J('일본', '을') → '일본을', J('케냐', '을') → '케냐를'
 const JOSA = { 을: ['을', '를'], 이: ['이', '가'], 은: ['은', '는'], 과: ['과', '와'], 이에요: ['이에요', '예요'] };
-function J(w, p){ const s = String(w), c = s.replace(/[^가-힣0-9a-zA-Z]+$/, '').slice(-1), n = c.charCodeAt(0), b = n >= 0xac00 && n <= 0xd7a3 ? (n - 0xac00) % 28 : /[lr178]/i.test(c) ? 8 : /[mn036]/i.test(c) ? 1 : 0; return s + (p === '으로' ? (b && b !== 8 ? '으로' : '로') : JOSA[p][b ? 0 : 1]); }
+// 영어판(en/)은 build.py가 글을 영어로 바꿔 만든다. 조사는 한국어에서만 붙인다
+const EN = document.documentElement.lang === 'en', UP = EN ? '../' : '';
+function J(w, p){ const s = String(w); if (EN) return s; const c = s.replace(/[^가-힣0-9a-zA-Z]+$/, '').slice(-1), n = c.charCodeAt(0), b = n >= 0xac00 && n <= 0xd7a3 ? (n - 0xac00) % 28 : /[lr178]/i.test(c) ? 8 : /[mn036]/i.test(c) ? 1 : 0; return s + (p === '으로' ? (b && b !== 8 ? '으로' : '로') : JOSA[p][b ? 0 : 1]); }
 function angDiff(a, b){ let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; }
 const d2 = (ax, az, bx, bz) => (ax - bx) * (ax - bx) + (az - bz) * (az - bz);
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);

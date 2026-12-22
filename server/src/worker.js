@@ -91,7 +91,7 @@ export default {
     if (p === '/api/metric' && req.method === 'POST'){ const b = await req.text(); if (b.length > 200) return json({ ok: false }, 413); return ledger(env).fetch('https://ledger/metric', { method: 'POST', body: b }); }
     if (p === '/stats') return statsPage(await (await ledger(env).fetch('https://ledger/metric')).json());
     if (p.startsWith('/api/pay/')) return payRoute(req, env, p.slice(9));
-    if (p === '/terms') return termsPage(env);
+    if (p === '/terms') return termsPage(env, url.searchParams.get('lang'));
     return env.ASSETS.fetch(req);
   }
 };

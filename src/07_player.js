@@ -21,6 +21,7 @@ function moveInput(){
 const isAiming = () => inp.aim || inp.aimToggle;
 function updatePlayer(dt){
   const P = player;
+  if (performance.now() < FLY.until) inp.carPress = inp.jump = inp.fire = false;
   P.hitT -= dt;
   if (P.dead){ P.deadT += dt; if (P.anim.deadT < 1.2) animHuman(P, dt); const pr = inp.fire || inp.jump || inp.carPress; if (!pr) P.deadUp = true; if (P.deadT > 1.8 || (P.deadT > .36 && P.deadUp && pr)){ inp.jump = inp.carPress = inp.fire = false; respawnPlayer(); } return; }
   if (performance.now() / 1000 - P.lastDmg > 6 && P.hp < 60) P.hp = Math.min(60, P.hp + dt * 4);

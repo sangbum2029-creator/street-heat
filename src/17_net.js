@@ -49,7 +49,7 @@ function netMsg(m){
 function peerOutfit(o){ const full = { skin: '#d9a066', top: '#5b3a22', sleeve: 'long', pants: '#2f4a6d', shoes: '#f2f2f2', hair: '#1b1410', hairStyle: 'short', ...(OUTFITS[o] || OUTFITS[0]) }; delete full.n; full.key = 'player:' + JSON.stringify(full); return full; }
 function addPeer(d){
   if (!d || !d.id || d.id === NET.id || NET.peers.has(d.id)) return;
-  const m = createHumanModel(peerOutfit(d.o | 0)), h = Object.assign(m, { kind: 'peer', anim: newAnim(), vx: 0, vz: 0, scale: 1, seed: 1, hidden: false, dead: false });
+  const m = createHumanModel(peerOutfit(d.o | 0)), h = Object.assign(m, { kind: 'peer', anim: newAnim(), yaw: 0, vx: 0, vz: 0, scale: 1, seed: 1, hidden: false, dead: false });
   scene.add(m.group); m.group.visible = false;
   const tag = document.createElement('div'); tag.className = 'ntag'; tag.innerHTML = '<b></b><i><s></s></i>'; tag.querySelector('b').textContent = nfilter(d.name); tag.querySelector('b').style.color = nameColor(d.id); $('tags').appendChild(tag);
   const p = { nameEl: tag.querySelector('b'), ws: 0, id: d.id, name: nfilter(nclean(d.name, 12)), o: d.o | 0, k: d.k | 0, h, tag, hpEl: tag.querySelector('s'), buf: [], x: 0, y: 0, z: 0, yaw: 0, hp: 100, car: null, w: 2, flags: 0 };
@@ -82,7 +82,7 @@ function updatePeers(dt){
       p.h.group.visible = false;
     } else {
       if (p.car){ removeCar(p.car); p.car = null; }
-      const h = p.h, sp = Math.hypot(vx, vz); h.group.visible = true; h.group.position.set(x, y, z); h.group.rotation.y = yaw;
+      const h = p.h, sp = Math.hypot(vx, vz); h.group.visible = true; h.group.position.set(x, y, z); h.group.rotation.y = h.yaw = yaw;
       h.vx = sp > 25 ? 0 : vx; h.vz = sp > 25 ? 0 : vz; h.anim.fwd = 1; h.anim.aim = (st.f & 2) ? 1 : 0; h.anim.pitch = st.pi;
       if (dead && !h.anim.dead){ h.anim.dead = true; h.anim.deadT = 0; h.anim.fallDir = -1; } else if (!dead && h.anim.dead){ h.anim.dead = false; h.anim.deadT = 0; h.group.rotation.x = 0; }
       if (h.anim.dead) h.anim.deadT += dt;

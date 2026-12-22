@@ -1,6 +1,6 @@
 // =================== 나누기: 초대 링크, 체포 엽서, 영화 같은 사진 모드, 경찰로 난입하는 시청자 ===================
 const SH = { country: null, room: 0, with: '', side: '', rescue: '', frame: 'plain', card: null, tip: 0 };
-const siteUrl = () => { const c = document.querySelector('link[rel=canonical]'); return netAvail() || !c ? location.origin + location.pathname : c.href; };
+const siteUrl = () => { const h = document.querySelector('meta[name="game:home"]'), c = document.querySelector('link[rel=canonical]'); return h ? h.content : netAvail() || !c ? location.origin + location.pathname : c.href; };
 const linkTo = o => { const u = new URL(siteUrl()); for (const k in o) if (o[k]) u.searchParams.set(k, o[k]); return u.href; };
 async function shareLink(title, text, url){ try { if (navigator.share && IS_TOUCH){ await navigator.share({ title, text, url }); return; } } catch (e){ if (e.name === 'AbortError') return; } copyText(`${text}\n${url}`, '링크를 복사했어요. 친구에게 붙여 넣으세요'); }
 function copyText(t, msg){ const ok = () => notify(msg, 3), no = () => { const L = uiSheet('svc', '복사할 글'); L.append(uiEl('p', '', '이 브라우저에서는 바로 복사할 수 없어요. 아래 글을 길게 눌러 복사하세요.')); const a = uiEl('textarea', 'cp'); a.value = t; a.readOnly = true; L.append(a); }; try { navigator.clipboard.writeText(t).then(ok, no); } catch (e){ no(); } }
@@ -78,9 +78,15 @@ function openCard(){
   for (const k in CARD_FRAMES){ const own = hasCos('frame', k), b = uiEl('button', SH.frame === k ? 'on' : '', CARD_FRAMES[k].n + (own ? '' : ' (잠김)')); b.addEventListener('click', () => { if (!own) return notify('꾸미기 가게에서 여는 방법을 볼 수 있어요', 2.5); SH.frame = k; saveLocal(); draw(); for (const q of R.children) q.className = ''; b.className = 'on'; }); R.append(b); } L.append(R);
   const go = uiEl('button', 'rp-go', '친구에게 보내기'); go.addEventListener('click', () => sendCard(SH.card, `${nameOf(M.key)}에서 별 ${M.st}개로 체포됐어요. 구하러 와 줘요!`, linkTo({ country: M.key, rescue: NET.name, room: NET.on ? NET.ch : 0 }), 'street-heat-arrest.jpg')); L.append(go);
 }
+// 파일 저장: 클로드 아티팩트 안에서는 창이 저장을 물어보고, 웹사이트에서는 바로 내려받는다. 거절하면 null
+let DL = null; if (window.claude && typeof window.claude.use === 'function') window.claude.use('downloads').then(d => { DL = d; }, () => {});
+async function saveFile(name, blob){
+  if (DL) try { await DL.save({ filename: name, data: blob }); return true; } catch (e){ return e && e.code === 'declined' ? null : false; }
+  if (window.claude) return false; const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); return true;
+}
 async function sendCard(cv, text, url, name){
   const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', .92)); const f = new File([blob], name, { type: 'image/jpeg' }); try { if (navigator.canShare && navigator.canShare({ files: [f] })){ await navigator.share({ files: [f], text: `${text}\n${url}` }); return; } } catch (e){ if (e.name === 'AbortError') return; }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); copyText(`${text}\n${url}`, '엽서를 저장하고 링크를 복사했어요');
+  const ok = await saveFile(name, blob); if (ok) copyText(`${text}\n${url}`, '엽서를 저장하고 링크를 복사했어요'); else if (ok === false) notify('여기서는 바로 저장할 수 없어요. 엽서 그림을 길게 눌러 저장하세요', 4);
 }
 // ---------- 사진 모드: 다섯 가지 영화 각도, 위아래 검은 띠, 찍어서 엽서로 ----------
 const CINE = { m: 0, t: 0, names: ['내 시점', '낮게 따라가기', '천천히 돌기', '드론', '정면', '멀리서'] };
@@ -100,7 +106,7 @@ function shoot(){
   SH.card = c; togglePhoto(false); const L = uiSheet('svc', '사진 엽서'), im = uiEl('img', 'card'); im.alt = `${R[0]}에서 찍은 사진 엽서`; im.src = c.toDataURL('image/jpeg', .9); L.append(im); const go = uiEl('button', 'rp-go', '친구에게 보내기'), key = LOOT.here || 'home'; go.addEventListener('click', () => sendCard(c, `${R[0]}에서 찍었어요`, linkTo({ country: key }), 'street-heat-photo.jpg')); L.append(go); dailyEvent('photo', 1);
 }
 const phoneAppsSH = phoneApps;
-phoneApps = function(){ return [...phoneAppsSH(), ['수첩', '체포 엽서', () => { closeUI(); setTimeout(openCard, 60); }], ['수첩', '사진 찍기', () => { closeUI(); setTimeout(() => togglePhoto(true), 60); }], ['추천', '친구 초대 링크', () => { closeUI(); const k = LOOT.here || 'home'; shareLink('Street Heat', NET.on ? `${NET.name}님이 ${nameOf(k)}에서 기다려요` : `${nameOf(k)}에서 시작하는 Street Heat`, linkTo(NET.on ? { country: k, room: NET.ch, with: NET.name } : { country: k })); }]]; };
+phoneApps = function(){ return [...phoneAppsSH(), ['수첩', '체포 엽서', () => { closeUI(); setTimeout(openCard, 60); }], ['수첩', '사진 찍기', () => { closeUI(); setTimeout(() => togglePhoto(true), 60); }], ['수첩', '친구 초대 링크', () => { closeUI(); const k = LOOT.here || 'home'; shareLink('Street Heat', NET.on ? `${NET.name}님이 ${nameOf(k)}에서 기다려요` : `${nameOf(k)}에서 시작하는 Street Heat`, linkTo(NET.on ? { country: k, room: NET.ch, with: NET.name } : { country: k })); }]]; };
 const extrasInitSH = extrasInit;
 extrasInit = function(d){ extrasInitSH(d); if (d && CARD_FRAMES[d.fr]) SH.frame = d.fr; };
 const extraSnapSH = extraSnap;

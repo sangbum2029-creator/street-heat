@@ -14,6 +14,9 @@ import sys
 import urllib.parse
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(ROOT, 'tools'))
+import i18n  # noqa: E402
+
 OUT = os.path.join(ROOT, 'site')
 # --game: 첫 화면에서 한탕을 앞세우는 게임판 (기본은 추천 거리를 앞세우는 공모전판)
 GAME = '--game' in sys.argv
@@ -42,12 +45,13 @@ def read(x):
     return f' ({x["read"]})' if x.get('read') else ''
 
 
-def head(title, desc, url, image, robots=''):
+def head(title, desc, url, image, robots='', lang='ko', both=False):
+    alt = f'\n<link rel="alternate" hreflang="ko" href="{esc(BASE)}">\n<link rel="alternate" hreflang="en" href="{esc(BASE)}en/">\n<link rel="alternate" hreflang="x-default" href="{esc(BASE)}">' if both else ''
     return f'''<meta name="description" content="{esc(desc)}">{robots}
-<link rel="canonical" href="{esc(url)}">
+<link rel="canonical" href="{esc(url)}">{alt}
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Street Heat">
-<meta property="og:locale" content="ko_KR">
+<meta property="og:locale" content="{"en_US" if lang == "en" else "ko_KR"}">
 <meta property="og:title" content="{esc(title)}">
 <meta property="og:description" content="{esc(desc)}">
 <meta property="og:url" content="{esc(url)}">
@@ -81,6 +85,23 @@ def summary(d):
     k, j = d['cats'][0]['ko']['week'], d['cats'][0]['ja']['week']
     return (f'<h2>한국어로 물었을 때 1위, 그 나라에서도 1위일까요?</h2>{ex}{late}<p>{split_line(diff, cats)}</p><ul>{rows}</ul>'
             f'<p class="src">출처: {a("https://www.genrank.com/ko-kr", "GenRank.com")}. 한국은 {week(k)}, 일본과 북미는 {week(j)}에 측정했어요. {a("rec/", "모든 비교 보기")}</p>')
+
+
+def summary_en(d):
+    if not d:
+        return '<h2>Does AI give the same answer everywhere?</h2><p>No rankings saved yet. They appear here once new results arrive from GenRank.com.</p><p class="src">Source: ' + a('https://www.genrank.com/en-us', 'GenRank.com') + '</p>'
+    rows = ''.join(f'<li><span>{esc(c.get("en_name") or c["name"])}</span><b>{esc(c["ko"]["top"][0]["name"])}</b></li>' for c in d['cats'])
+    late = '<p class="ex">The new results haven\'t arrived yet, so this is the previous ranking.</p>' if d.get('late') else ''
+    ex = '<p class="ex">This is sample data for practice, not a real ranking.</p>' if d.get('sample') else ''
+    return (f'<h2>Ask in another language. Does No. 1 change?</h2>{ex}{late}<p>These are the names AI puts first when asked in Korean. Walk the streets in Japan and the US to find out who comes first there.</p><ul>{rows}</ul>'
+            f'<p class="src">Source: {a("https://www.genrank.com/en-us", "GenRank.com")}. Korea was measured in the week of {d["cats"][0]["ko"]["week"]}, Japan and North America in the week of {d["cats"][0]["ja"]["week"]}.</p>')
+
+
+# 게임판의 제목과 소개. 공모전판은 shell.html에 적힌 것을 써요
+META = {
+    'ko': ('Street Heat: 훔치고, 국경을 넘고, 내 돈으로 만드는 3D 한탕 게임', '설치 없이 브라우저에서 바로 하는 3D 액션 게임이에요. 열여섯 나라를 돌며 은행을 털고, 국경 심사를 뚫고, 다른 나라 은행에 넣어 내 돈으로 만들어요. 휴대폰에서도 돼요.'),
+    'en': ('Street Heat: steal it, cross the border, make it yours', 'A 3D action game that runs in your browser with nothing to install. Rob banks in sixteen countries, get past the border and deposit the cash abroad to make it yours. Works on phones too.'),
+}
 
 
 CSS = '''@font-face{font-family:"Black Han Sans";font-display:swap;src:url(FONT) format("woff2")}
@@ -208,22 +229,10 @@ def main():
         print('받아 둔 순위가 없어서 비교 페이지 없이 만들어요.')
     parts = sorted(glob.glob(os.path.join(ROOT, 'src', '[0-9][0-9]*.js')))
     js = '\n'.join(open(p, encoding='utf-8').read() for p in parts)
-    doc = open(os.path.join(ROOT, 'src', 'shell.html'), encoding='utf-8').read().replace('/*__GAME_JS__*/', js).replace('<!--REC_SUMMARY-->', summary(d))
-    if GAME:
-        doc = doc.replace('data-ed="contest"', 'data-ed="game"')
-    m = re.search(r'<meta name="claude:search" content="([^"]*)">', doc)
-    title = re.search(r'<title>(.*?)</title>', doc).group(1)
-    app = '''
-<meta name="theme-color" content="#f5eedd">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Street Heat">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">'''
-    with open(os.path.join(OUT, 'index.html'), 'w', encoding='utf-8') as f:
-        f.write(doc.replace(m.group(0), head(title, html.unescape(m.group(1)), BASE, BASE + 'og.png') + app, 1))
-    urls = ['']
+    shell = open(os.path.join(ROOT, 'src', 'shell.html'), encoding='utf-8').read()
+    for lang in ('ko', 'en'):
+        game_page(d, shell, js, lang)
+    urls = ['', 'en/']
     if d:
         listing(d)
         urls.append('rec/')
@@ -235,6 +244,36 @@ def main():
         with open(os.path.join(OUT, 'sitemap.xml'), 'w', encoding='utf-8') as f:
             f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + ''.join(f'<url><loc>{BASE}{u}</loc></url>' for u in urls) + '</urlset>\n')
     print(f'모듈 {len(parts)}개와 페이지 {len(urls)}개를 site/에 만들었어요.')
+
+
+def game_page(d, shell, js, lang):
+    """게임 화면 한 장. 영어판은 같은 소스의 글만 바꿔 en/에 만들어요."""
+    up = ''
+    if lang == 'en':
+        words, miss, up = i18n.table(), set(), '../'
+        js, shell = i18n.js(js, words, miss), i18n.html(shell, words, miss)
+        shell = shell.replace('<html lang="ko">', '<html lang="en">').replace('"fonts/', '"../fonts/').replace('(fonts/', '(../fonts/')
+        if miss:
+            print(f'영어판에 번역이 없는 글이 {len(miss)}개 있어요. python3 tools/i18n.py로 볼 수 있어요.')
+    doc = shell.replace('/*__GAME_JS__*/', js).replace('<!--REC_SUMMARY-->', summary_en(d) if lang == 'en' else summary(d))
+    doc = doc.replace('<!--LANG-->', '<a class="mn-lang" id="bLang" href="../" hreflang="ko" lang="ko">한국어</a>' if lang == 'en' else '<a class="mn-lang" id="bLang" href="en/" hreflang="en" lang="en">English</a>')
+    m = re.search(r'<meta name="claude:search" content="([^"]*)">', doc)
+    title, desc = html.unescape(re.search(r'<title>(.*?)</title>', doc).group(1)), html.unescape(m.group(1))
+    if GAME:
+        doc = doc.replace('data-ed="contest"', 'data-ed="game"').replace(f'<title>{html.escape(title, quote=False)}</title>', f'<title>{esc(META[lang][0])}</title>')
+        title, desc = META[lang]
+    app = f'''
+<meta name="theme-color" content="#f5eedd">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Street Heat">
+<link rel="manifest" href="{up}manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="{up}icon-192.png">
+<link rel="apple-touch-icon" href="{up}apple-touch-icon.png">'''
+    folder = os.path.join(OUT, lang) if lang != 'ko' else OUT
+    os.makedirs(folder, exist_ok=True)
+    with open(os.path.join(folder, 'index.html'), 'w', encoding='utf-8') as f:
+        f.write(doc.replace(m.group(0), head(title, desc, BASE + ('en/' if lang == 'en' else ''), BASE + 'og.png', lang=lang, both=True) + app, 1))
 
 
 if __name__ == '__main__':

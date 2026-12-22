@@ -30,8 +30,10 @@ const boot61 = () => { if (ED === 'game' && started === false && ENV.tod !== 17.
 const recStartTI = recStart;
 recStart = function(k, i){ if (HOOK.tod != null) HOOK.tod = null; return recStartTI(k, i); };
 // ---------- 단추 ----------
-$('bRelay').addEventListener('click', () => { if (!player) return; if (HOOK.tod != null){ ENV.tod = HOOK.tod; HOOK.tod = null; } STORY.on = false; HOOK.first = false; const go = RL.i >= 0; startGame(); if (go) return showBanner(`${relay().name} 이어하기`, `${RL.st + 1}단계부터`, 'streak'); const i = RELAYS.findIndex(R => !RL.done.has(R.id)); if (LOOT.amt > 0) notify('들고 있던 돈부터 넣고 휴대폰에서 한탕을 시작하세요', 4); else relayStart(i < 0 ? 0 : i); });
+$('bRelay').addEventListener('click', () => { if (!player) return; if (HOOK.tod != null){ ENV.tod = HOOK.tod; HOOK.tod = null; } STORY.on = false; const go = RL.i >= 0; if (go) HOOK.first = false; startGame(); if (go) return showBanner(`${relay().name} 이어하기`, `${RL.st + 1}단계부터`, 'streak'); const i = RELAYS.findIndex(R => !RL.done.has(R.id)); if (LOOT.amt > 0) notify('들고 있던 돈부터 넣고 휴대폰에서 한탕을 시작하세요', 4); else relayStart(i < 0 ? 0 : i); });
 $('bPlay').addEventListener('click', () => { if (HOOK.tod != null){ ENV.tod = HOOK.tod; HOOK.tod = null; } }, true);
+// 언어 바꾸기: 하던 게임을 저장하고 같은 링크로 옮겨 간다
+{ const L = $('bLang'); if (L){ const go = L.getAttribute('href') + location.search; L.href = go; $('bLang2').addEventListener('click', () => { if (started) saveLocal(); location.href = go; }); if (!EN && !/^ko/i.test(navigator.language || 'ko')) L.textContent = 'Play in English'; } else $('bLang2').remove(); }
 $('bJoin').addEventListener('click', () => { if (player){ HOOK.first = false; joinFromLink(); } });
 (() => { const t = shareLine(); if (t){ $('joinBox').classList.remove('hidden'); $('joinT').textContent = t; } const w = setInterval(() => { if ($('load').textContent === '' && player){ $('bRelay').disabled = $('bJoin').disabled = false; const r = RL.i >= 0; if (r) $('bRelay').firstElementChild.textContent = '한탕 이어하기'; boot61(); clearInterval(w); } }, 120); })();
 const goHomeTI = goHome;

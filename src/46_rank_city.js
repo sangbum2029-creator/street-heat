@@ -2,7 +2,7 @@
 // 추천 거리와 같은 자료(data/genrank.json)를 써요. 순위가 보이는 곳에는 늘 출처와 측정한 주를 함께 적어요.
 const rankOk = k => REC.d && REC_AT[k] ? REC.d.cats.map((c, i) => i).filter(i => recList(k, i)) : [];
 const rankAt = (k, key) => { if (!REC.d || !REC_AT[k]) return -1; const i = REC.d.cats.findIndex(c => c.key === key); return i >= 0 && recList(k, i) ? i : -1; };
-const rankSrcText = (k, L) => `${REC.d.sample ? '예시 데이터 · ' : ''}출처: GenRank.com ${REC_AT[k].at} · ${recWeek(L.week).slice(6)} 측정`;
+const rankSrcText = (k, L) => `${REC.d.sample ? '예시 데이터 · ' : ''}출처: GenRank.com ${REC_AT[k].at} · ${recWeek(L.week).slice(EN ? 0 : 6)} 측정`;
 const rankKey = A => A === undefined || A === null ? 'home' : typeof A === 'string' ? A : A.key;
 
 // ---------- 그리기: 종이에 1, 2, 3위 ----------

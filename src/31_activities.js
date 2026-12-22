@@ -154,12 +154,12 @@ function phoneContacts(){
 }
 function phoneHead(t){ const h = uiEl('div', 'phh'), b = uiEl('button', 'phb', '뒤로'); b.addEventListener('click', () => { PHONE.view = 'home'; renderPhone(); }); h.append(b, uiEl('b', '', t)); return h; }
 // 첫 화면: 왼쪽은 지금 할 일, 오른쪽은 갈 곳과 수첩
-const PHONE_SIDE = { '오늘의 도전': () => `${DAILY.ids.filter(k => DAILY.done[k]).length}/3`, 스토리: () => STORY.done ? '완료' : `제${STORY.ch + 1}장`, 연락처: () => `${phoneContacts().length}명`, 여권: () => `${VISITED_AB.size}/${ABROAD.length}개 나라` };
+const PHONE_SIDE = { '오늘의 도전': () => `${DAILY.ids.filter(k => DAILY.done[k]).length}/3`, '스토리': () => STORY.done ? '완료' : `제${STORY.ch + 1}장`, '연락처': () => `${phoneContacts().length}명`, '여권': () => `${VISITED_AB.size}/${ABROAD.length}개 나라` };
 function phoneHome(B){
   const p = nowPos(), r = regionAt(p.x, p.z), L = phoneApps(), of = g => L.filter(a => a[0] === g), left = uiEl('div', 'phg'), right = uiEl('div', 'phg');
   const row = ([, nm, fn]) => { const b = uiEl('button', 'pha', nm); if (PHONE_SIDE[nm]) b.append(uiEl('span', '', PHONE_SIDE[nm]())); b.addEventListener('click', fn); return b; };
   left.append(uiEl('p', 'phn', r ? r[0] : '길 위'), uiEl('p', 'phi', `${$('clock').textContent} · $${player.money.toLocaleString()}${W.stars ? ` · 수배 ${W.stars}단계` : ''}`));
-  for (const [, nm, fn] of of('추천')){ const b = uiEl('button', 'phr'); b.append(uiEl('b', '', nm), uiEl('span', '', '그 나라 말로 물으면 AI가 무엇을 추천하는지 맞혀요')); b.addEventListener('click', fn); left.append(b); }
+  for (const [, nm, fn] of of('추천')){ const b = uiEl('button', 'phr'); b.append(uiEl('b', '', nm), uiEl('span', '', nm === '글로벌 한탕' ? (RL.i >= 0 ? `${RELAYS[RL.i].name} ${RL.st + 1}/3` : '훔치고, 국경을 넘고, 은행에 넣어요') : '그 나라 말로 물으면 AI가 무엇을 추천하는지 맞혀요')); b.addEventListener('click', fn); left.append(b); }
   const rank = ['오늘의 도전', '스토리', '연락처', '지도']; left.append(uiEl('h3', '', '할 일'), ...of('할 일').sort((a, b) => (rank.indexOf(a[1]) + 9) % 9 - (rank.indexOf(b[1]) + 9) % 9).map(row));
   const q = uiEl('div', 'phq'); for (const [, nm, fn] of of('가기')){ const b = uiEl('button', '', nm); b.addEventListener('click', fn); q.append(b); }
   right.append(uiEl('h3', '', '가까운 곳 찾기'), q, uiEl('h3', '', '수첩'), ...of('수첩').map(row)); B.append(left, right);
@@ -172,7 +172,7 @@ function renderPhone(){
   if (PHONE.view === 'home'){ phoneHome(B);
   } else if (PHONE.view === 'contacts'){
     head('연락처');
-    for (const [nm, sub, fn] of phoneContacts()){ const b = document.createElement('button'); b.className = 'phc'; const i = document.createElement('i'); i.textContent = nm.replace(/^(정비사|무기상|강) /, '')[0]; const t = document.createElement('div'); const n = document.createElement('b'); n.textContent = nm; const s = document.createElement('span'); s.textContent = sub; t.append(n, s); b.append(i, t); b.addEventListener('click', fn); B.append(b); }
+    for (const [nm, sub, fn] of phoneContacts()){ const b = document.createElement('button'); b.className = 'phc'; const i = document.createElement('i'); i.textContent = nm.replace(/^(정비사|무기상|강|Mechanic|Arms dealer|Det\.) /, '')[0]; const t = document.createElement('div'); const n = document.createElement('b'); n.textContent = nm; const s = document.createElement('span'); s.textContent = sub; t.append(n, s); b.append(i, t); b.addEventListener('click', fn); B.append(b); }
   } else if (PHONE.view === 'mina'){
     head('미나에게 부탁할 차');
     for (const [type, nm, price] of CARS_MINA){ const b = document.createElement('button'); b.className = 'phc'; const t = document.createElement('div'); const n = document.createElement('b'); n.textContent = nm; const s = document.createElement('span'); s.textContent = '$' + price.toLocaleString(); t.append(n, s); b.append(t); b.disabled = P.money < price;

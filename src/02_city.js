@@ -43,7 +43,7 @@ function canvasTex(w, h, draw, repeat = true, srgb = true){
 function noiseFill(g, w, h, base, n, a){ g.fillStyle = base; g.fillRect(0, 0, w, h); for (let i = 0; i < n; i++){ const v = Math.random(); g.fillStyle = `rgba(${v < .5 ? '0,0,0' : '255,255,255'},${Math.random() * a})`; g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 3, 1 + Math.random() * 3); } }
 const TEX = {};
 // 상가 1층 텍스처: 가게 8곳이 한 장. 가게 이름은 그 나라 말로 적는다
-const SHOP_NAMES = { ko: ['세탁소', '김밥', '안경', '꽃집', '문구점', '미용실', '빵집', '철물점'], ja: ['食堂', '花屋', '本屋', '床屋', '喫茶店', 'パン', '文具', '薬局'], en: ['BAKERY', 'BOOKS', 'OPTICS', 'FLOWERS', 'BARBER', 'DELI', 'HARDWARE', 'CAFE'] };
+const SHOP_NAMES = { /*ko<*/ko: ['세탁소', '김밥', '안경', '꽃집', '문구점', '미용실', '빵집', '철물점'],/*>ko*/ ja: ['食堂', '花屋', '本屋', '床屋', '喫茶店', 'パン', '文具', '薬局'], en: ['BAKERY', 'BOOKS', 'OPTICS', 'FLOWERS', 'BARBER', 'DELI', 'HARDWARE', 'CAFE'] };
 // 밤에는 간판과 진열창만 은은하게 빛난다
 function shopGlow(t){ return canvasTex(1024, 128, g => { g.fillStyle = '#000'; g.fillRect(0, 0, 1024, 128); for (let k = 0; k < 8; k++) for (const [a, y, w, h] of [[10, 8, 236, 56], [16, 96, 148, 136], [180, 96, 56, 136]]) g.drawImage(t.image, k * 256 + a, y, w, h, k * 128 + a / 2, y / 2, w / 2, h / 2); }); }
 function shopTex(names){

@@ -78,8 +78,8 @@ function nearCar(){
 // ---------- 지도 색과 기호 (종이 지도) ----------
 const MAP_C = { sea: '#9dbdb8', land: '#d5d6b0', road: '#fffaf0', line: '#cdbf9f', beach: '#f0dfb0', sand: '#e6cf98', park: '#a9c08a', sub: '#c5cda0', city: '#e4d8bb', port: '#cfc3a6', gang: '#d6bda6', hosp: '#a5cbb8', garage: '#dcc48e', tower: '#cbb88f' };
 const mapMix = h => { const c = new THREE.Color(h), p = new THREE.Color('#efe4c8'); return '#' + c.lerp(p, .5).getHexString(); };
-const MAP_ICON = { 추: ['#b8301a', '추천 거리'], '◆': ['#b8301a', '내 목적지'], '!': ['#b8301a', '지금 할 일'], '★': ['#8a6414', '명소'], '+': ['#1e6b57', '병원'], 편: ['#1e6b57', '편의점'], 휴: ['#1e6b57', '휴게소'], $: ['#8a6414', '은행, 정비소'], 총: ['#6b4a2a', '총포상'], 옷: ['#6b4a2a', '옷가게'],
-  경: ['#2d4a6b', '경찰서'], 관: ['#2d4a6b', '기관'], 국: ['#2d4a6b', '국경'], 대: ['#2d4a6b', '대통령 관저'], 공: ['#1c1a17', '공항'], 항: ['#1c1a17', '부두'], H: ['#1c1a17', '헬기장'], 뛰: ['#8a6414', '점프대'], 기: ['#1c1a17', '내 기지'], 탱: ['#1c1a17', '탱크'], 전: ['#1c1a17', '전투기'], 함: ['#1c1a17', '전함'], 정: ['#1c1a17', '경비정'], 우: ['#1c1a17', '우주선'] };
+const MAP_ICON = { '추': ['#b8301a', '추천 거리'], '◆': ['#b8301a', '내 목적지'], '!': ['#b8301a', '지금 할 일'], '★': ['#8a6414', '명소'], '+': ['#1e6b57', '병원'], '편': ['#1e6b57', '편의점'], '휴': ['#1e6b57', '휴게소'], $: ['#8a6414', '은행, 정비소'], '총': ['#6b4a2a', '총포상'], '옷': ['#6b4a2a', '옷가게'],
+  '경': ['#2d4a6b', '경찰서'], '관': ['#2d4a6b', '기관'], '국': ['#2d4a6b', '국경'], '대': ['#2d4a6b', '대통령 관저'], '공': ['#1c1a17', '공항'], '항': ['#1c1a17', '부두'], H: ['#1c1a17', '헬기장'], '뛰': ['#8a6414', '점프대'], '기': ['#1c1a17', '내 기지'], '탱': ['#1c1a17', '탱크'], '전': ['#1c1a17', '전투기'], '함': ['#1c1a17', '전함'], '정': ['#1c1a17', '경비정'], '우': ['#1c1a17', '우주선'] };
 const mapTone = (t, bg) => MAP_ICON[t] ? MAP_ICON[t][0] : /^#(e8a317|d93a2b)$/.test(bg) ? '#b8301a' : '#1c1a17';
 // ---------- 미니맵 ----------
 const radar = $('radar'), rctx = radar.getContext('2d');
@@ -158,7 +158,7 @@ addEventListener('keydown', e => {
   if (uiOpen && (e.code === 'Escape' || e.code === 'KeyM')){ closeUI(); return; }
   if (e.code === 'Escape' || e.code === 'KeyP'){ setPaused(!paused); return; }
   if (paused) return;
-  if (e.code === 'KeyF' || e.code === 'Enter') inp.carPress = true;
+  if (e.code === 'KeyF' || (e.code === 'Enter' && !NET.on)) inp.carPress = true;
   if (e.code === 'KeyR') inp.reloadPress = true;
   if (e.code === 'Space'){ inp.jump = true; e.preventDefault(); }
   if (e.code === 'KeyQ') inp.swapPress = -1; if (e.code === 'KeyE') inp.swapPress = 1;

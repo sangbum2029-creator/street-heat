@@ -15,6 +15,9 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 KO = re.compile('[ㄱ-ㆎ가-힣]')
+# 이 표시 사이는 영어판에서도 한국어로 둬요 (우리나라 간판)
+KEEP = re.compile(r'(/\*ko<\*/.*?/\*>ko\*/)', re.S)
+CSS = re.compile(r'(?<=content:")[^"]*[가-힣][^"]*(?=")')
 # 나눗셈이 아니라 정규식이 시작되는 자리
 _BEFORE_RE = set('(,=:[!&|?{};+-*%~^<>\n')
 _WORD_RE = {'return', 'typeof', 'case', 'in', 'of', 'delete', 'void', 'throw', 'new', 'else', 'do', 'await', 'yield'}
@@ -141,6 +144,11 @@ def key_of(parts):
 
 
 def js_keys(src):
+    if KEEP.search(src):
+        for t in KEEP.split(src):
+            if not t.startswith('/*ko<*/'):
+                yield from js_keys(t)
+        return
     for s, e, q, parts in scan(src):
         if any(isinstance(p, str) and KO.search(p) for p in parts):
             yield key_of(parts)
@@ -154,6 +162,8 @@ def _esc(t, q):
 
 
 def js(src, table, miss):
+    if KEEP.search(src):
+        return ''.join(t if t.startswith('/*ko<*/') else js(t, table, miss) for t in KEEP.split(src))
     out, at = [], 0
     for s, e, q, parts in scan(src):
         out.append(src[at:s])
@@ -190,6 +200,8 @@ def html_keys(doc):
         if ok:
             for m in _TXT.finditer(t):
                 yield (m.group(1) or m.group(2)).strip()
+        else:
+            yield from CSS.findall(t)
 
 
 def html(doc, table, miss):
@@ -201,7 +213,11 @@ def html(doc, table, miss):
             miss.add(k)
             return m.group(0)
         return m.group(0) if v == '=' else m.group(0).replace(k, v)
-    return ''.join(_TXT.sub(sub, t) if ok else t for t, ok in _html_parts(doc))
+    def css(m):
+        if m.group(0) not in table:
+            miss.add(m.group(0))
+        return table.get(m.group(0), m.group(0))
+    return ''.join(_TXT.sub(sub, t) if ok else CSS.sub(css, t) for t, ok in _html_parts(doc))
 
 
 def table(lang='en'):

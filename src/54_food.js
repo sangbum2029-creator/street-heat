@@ -5,10 +5,10 @@ const BUFFS = {
 };
 const BF = { k: null, t: 0, shot: false, burn: [], stk: [], last: 0, name: '' };
 function foodKind(n){
-  if (/구급|비타민|간식|안내서|케이스|꽃/.test(n)) return null;
-  if (/커피|홍차|음료|주스|라씨/.test(n)) return 'rapid'; if (/라멘|타코|부리토|커리|떡볶이|김치|불고기|사모사|볶음면|보르시|수프|냐마|슈하스코|코샤리|로모|피자|팔라펠|페이조아다/.test(n)) return 'fire';
-  if (/모찌|탕후루|마카롱|케이크|파이|브리가|바스부사|티라미수|츄러스|크레페|스콘|블리니/.test(n)) return 'stick'; if (/젤라토|세비체|코코넛|푸딩|과일|생선구이|스시/.test(n)) return 'ice';
-  return /빵|바게트|버거|핫도그|스테이크|로스트|도시락|비빔밥|돈가스|파스타|만두|딤섬|칩스|비리야니|짜파티|펠메니|소시지|옥수수/.test(n) ? 'heavy' : null;
+  if (/구급|비타민|간식|안내서|케이스|꽃|first aid|vitamin|snack|guide|case|bouquet/i.test(n)) return null;
+  if (/커피|홍차|음료|주스|라씨|coffee|\btea\b|drink|juice|lassi/i.test(n)) return 'rapid'; if (/라멘|타코|부리토|커리|떡볶이|김치|불고기|사모사|볶음면|보르시|수프|냐마|슈하스코|코샤리|로모|피자|팔라펠|페이조아다|ramen|taco|burrito|curry|tteokbokki|kimchi|bulgogi|samosa|fried noodles|borscht|soup|nyama|churrasco|koshary|lomo|pizza|falafel|feijoada/i.test(n)) return 'fire';
+  if (/모찌|탕후루|마카롱|케이크|파이|브리가|바스부사|티라미수|츄러스|크레페|스콘|블리니|mochi|tanghulu|macaron|cake|pie|brigadeiro|basbousa|tiramisu|churro|crepe|scone|blini/i.test(n)) return 'stick'; if (/젤라토|세비체|코코넛|푸딩|과일|생선구이|스시|gelato|ceviche|coconut|pudding|fruit|grilled fish|sushi/i.test(n)) return 'ice';
+  return /빵|바게트|버거|핫도그|스테이크|로스트|도시락|비빔밥|돈가스|파스타|만두|딤섬|칩스|비리야니|짜파티|펠메니|소시지|옥수수|bread|baguette|burger|hot dog|steak|roast|lunch box|bibimbap|cutlet|pasta|dumpling|dim sum|chips|biryani|chapati|pelmeni|sausage|corn/i.test(n) ? 'heavy' : null;
 }
 const buffEl = (() => { const e = uiEl('div', 'hidden'); e.id = 'buff'; $('wbox').after(e); return e; })();
 function eat(k, name){ if (!k) return; BF.k = k; BF.t = 60; BF.name = name; const B = BUFFS[k]; setTimeout(() => showBanner(`${B.n} 1분`, `${name} · ${B.d}`, 'win'), 300); sfx('pick'); buffEl.style.setProperty('--c', '#' + B.c.toString(16).padStart(6, '0')); achieve('gour'); if (!BF.got) BF.got = new Set(); BF.got.add(k); if (BF.got.size >= 5) achieve('gour5'); }

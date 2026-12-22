@@ -196,7 +196,7 @@ body.nohud #hud,body.nohud #touch{display:none!important}
 body.touch #speedo,body.touch #vweap,body.touch #alt{right:auto;left:calc(28px + var(--sl) + min(30vw,190px,32vh));text-align:left}
 body.touch #speedo{bottom:calc(14px + var(--sb));font-size:32px;padding:8px 12px 10px;min-width:132px}body.touch #alt{bottom:calc(116px + var(--sb))}body.touch #vweap{bottom:calc(150px + var(--sb))}
 body.touch #wlist{display:none}
-@media(max-height:500px){#wlist{display:none}#loot:not(.hidden)~#clock{display:none}#tl{max-width:min(37vw,320px)}#obj{font-size:14px;padding:6px 11px}#feed div:nth-child(n+3){display:none}#money{font-size:22px}#clock{font-size:12px}#locban{top:calc(64px + var(--st));padding:7px 18px 8px}#locban b{font-size:23px}#locban span{font-size:13px}#toast{top:calc(62px + var(--st))}#toast.on~#locban{top:calc(126px + var(--st))}#center{top:26%}#talk .tkw{padding:12px 18px 10px}#talk .tkt{font-size:16px}#talk .tkp{width:46px;height:46px;font-size:24px}body.touch #hint{bottom:calc(18px + var(--sb))}}
+@media(max-height:500px){body.jailed #center{top:calc(8px + var(--st))}#wlist{display:none}#loot:not(.hidden)~#clock{display:none}#tl{max-width:min(37vw,320px)}#obj{font-size:14px;padding:6px 11px}#feed div:nth-child(n+3){display:none}#money{font-size:22px}#clock{font-size:12px}#locban{top:calc(64px + var(--st));padding:7px 18px 8px}#locban b{font-size:23px}#locban span{font-size:13px}#toast{top:calc(62px + var(--st))}#toast.on~#locban{top:calc(126px + var(--st))}#center{top:26%}#talk .tkw{padding:12px 18px 10px}#talk .tkt{font-size:16px}#talk .tkp{width:46px;height:46px;font-size:24px}body.touch #hint{bottom:calc(18px + var(--sb))}}
 @media(max-width:700px){#money{font-size:21px}#ammo{font-size:18px}#ammo small+small{display:none}#stars svg{width:22px;height:22px}
  #topbtns{left:calc(12px + var(--sl));transform:none}#topbtns button{width:44px;height:44px}
  #tl{top:calc(66px + var(--st));left:calc(12px + var(--sl));max-width:56vw}#obj{font-size:14px}#feed div:nth-child(n+3){display:none}
@@ -358,6 +358,7 @@ body[data-ed=game] #recLine{display:none}body[data-ed=game] :is(.md-j,.md-u) b::
 .play{background:none;color:var(--ink2);border:2px solid var(--ink2);border-radius:4px;font:700 16px/1.2 "Noto Sans KR",sans-serif;padding:11px 16px}.play:hover:enabled{background:var(--ink2);color:var(--paper)}.play:disabled{opacity:.45}#mpBox .play{width:100%}
 .linkbtn{display:block;background:none;color:var(--mut);font-size:13px;font-weight:700;padding:8px 2px 0;text-decoration:underline;text-underline-offset:3px}
 .mprow{display:flex;gap:8px;margin:12px 0 8px}.mprow input,.mprow select{flex:1;height:46px;border-radius:4px;border:1px solid var(--mut);background:#fffaf0;color:var(--ink2);font:inherit;font-size:16px;padding:0 12px}.mprow select{flex:0 0 112px}
+.mn-lang{position:absolute;right:calc(30px + var(--sr));top:calc(24px + var(--st));background:var(--bar);color:var(--paper);font-size:15px;font-weight:700;padding:10px 15px;border-radius:3px;text-underline-offset:3px}
 .mn-more{position:absolute;right:calc(30px + var(--sr));bottom:calc(30px + var(--sb));background:var(--bar);color:var(--paper);font-size:14px;font-weight:700;padding:9px 14px;border-radius:3px;text-underline-offset:3px}
 .mn-r{background:var(--paper);padding:36px max(30px,calc(50vw - 500px)) calc(44px + var(--sb))}.mn-r h2{margin:0 0 8px;font:400 34px/1.2 "Black Han Sans","Noto Sans KR",sans-serif;word-break:keep-all;text-wrap:balance}
 .mn-r p{margin:0 0 16px;font-size:15px;line-height:1.6;color:var(--mut);word-break:keep-all}
@@ -407,6 +408,7 @@ body.letter::before,body.letter::after{content:"";position:fixed;left:0;right:0;
       <p id="recLine" class="mn-s hidden" role="status"></p>
     </section>
     <a class="mn-more" href="#recSum">AI 추천 순위 보기</a>
+    <!--LANG-->
   </main>
   <aside class="mn-r" id="recSum"><!--REC_SUMMARY--></aside>
 </div>
@@ -418,7 +420,7 @@ body.letter::before,body.letter::after{content:"";position:fixed;left:0;right:0;
     <section><h3>설정</h3><div class="opts">
       <button id="bQual">그래픽: 높음</button><button id="bShadow">그림자: 켬</button><button id="bTraffic">교통량: 보통</button><button id="bPeds">행인: 보통</button>
       <button id="bMute">소리: 켬</button><button id="bVol">음량: 보통</button><button id="bSens">시점 감도: 보통</button><button id="bFov">시야각: 보통</button>
-      <button id="bInv">마우스 Y 반전: 끔</button><button id="bShake">화면 흔들림: 켬</button><button id="bFull">전체 화면: 끔</button><button id="bFps">FPS 표시: 끔</button></div>
+      <button id="bInv">마우스 Y 반전: 끔</button><button id="bShake">화면 흔들림: 켬</button><button id="bFull">전체 화면: 끔</button><button id="bFps">FPS 표시: 끔</button><button id="bLang2">언어: 한국어</button></div>
       <form id="cheatF" class="cheat"><input id="cheatI" placeholder="치트 코드 (예: 돈벼락)" aria-label="치트 코드" autocomplete="off" maxlength="12"><button id="cheatB" type="submit">입력</button></form></section>
     <section class="pz-w"><h3>기록</h3><div id="stats" class="stats"></div></section>
     <section class="pz-w"><h3>업적 <span id="achN"></span></h3><div id="achs" class="achs"></div></section>

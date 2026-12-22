@@ -7,8 +7,7 @@
   "assets": { "directory": "../site", "binding": "ASSETS", "run_worker_first": ["/api/*", "/ws", "/terms", "/stats"] },
   "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }, { "name": "LEDGER", "class_name": "Ledger" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }, { "tag": "v2", "new_sqlite_classes": ["Ledger"] }],
-  // 유료 묶음. 순서와 뜻은 docs/PAYMENTS.md에 있어요. PAY_ON이 "1"이고 필요한 값이 모두 있어야 판매가 켜져요.
-  // 판매자 이름, 전화번호, 주소는 공개 저장소에 적지 말고 Cloudflare 화면의 변수로 넣어요.
-  "keep_vars": true,
-  "vars": { "PAY_ON": "0", "POLAR_ENV": "sandbox" }
+  // 유료 묶음에 쓰는 값(PAY_ON, POLAR_ORG 등)은 여기 적지 않고 Cloudflare 화면의 변수로 넣어요. 순서는 docs/PAYMENTS.md에 있어요.
+  // 값이 없으면 판매는 꺼져 있고, 다시 올려도 화면에서 넣은 값은 그대로 남아요.
+  "keep_vars": true
 }

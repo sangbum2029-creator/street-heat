@@ -2,7 +2,7 @@
 
 일본이나 미국으로 떠나기 전, **그 나라 말로 물으면 AI가 무엇을 추천하는지** 3D 거리를 걸으며 맞혀 보는 브라우저 게임이에요. 설치 없이 PC와 휴대폰에서 바로 열려요.
 
-- 플레이: https://sangbum2029-creator.github.io/street-heat/
+- 플레이: https://sangbum2029-creator.github.io/street-heat/ (영어: [en/](https://sangbum2029-creator.github.io/street-heat/en/))
 - 순위 출처: [GenRank.com](https://www.genrank.com)
 
 ![Street Heat](static/og.png)
@@ -29,7 +29,17 @@
 - 옥상 광고판, 식당 벽, 공항 항공권: 그 나라에서 AI가 1위로 꼽는 이름이 나와요.
 - 휴대폰의 순위 소식: 지난 측정과 견줘 오르내린 이름을 모아 봐요. 새 측정이 끝나면 내용이 바뀌어요.
 
-7개 대륙 16개 나라를 비행기로 다니고, 은행이나 식당 같은 건물에 들어가고, 열 장짜리 스토리 모드도 할 수 있어요. 처음 온 사람에게는 '첫걸음' 다섯 가지가 할 일을 알려 줘요.
+7개 대륙 16개 나라를 비행기로 다니고, 은행이나 식당 같은 건물에 들어가고, 열 장짜리 스토리 모드도 할 수 있어요. 처음 온 사람에게는 '첫걸음'이 할 일을 하나씩 알려 줘요.
+
+## 추천 거리 밖의 게임: 글로벌 한탕
+
+여러 나라를 돌아다닐 이유를 한 줄로 묶었어요. 한 나라에서 훔치고, 다음 나라 국경을 넘고, 마지막 나라 은행에 넣어야 내 돈이 돼요.
+
+- 은행에서 턴 돈은 '미입금'으로 들고 다녀요. 훔친 나라에서는 못 넣고, 국경을 넘을 때마다 값이 10%씩 올라요. 쓰러지거나 잡히면 일부를 잃어요.
+- 국경과 공항에서는 심사관이 짐을 봐요. 뇌물, 포기, 총격 가운데 골라요. 정식으로 들어가면 입국 도장, 몰래 들어가면 밀입국 도장이 여권에 찍혀요.
+- 잡히면 유치장에서 15초 안에 보석금, 쇠창살, 친구 차 가운데 하나를 골라요.
+- 음식을 먹으면 1분 동안 총알이 바뀌고, 밤과 비와 모래바람이 경찰의 눈을 가려 줘요.
+- 비행기는 레이더 아래로, 전함은 해안으로, 우주선은 대륙 위에서 떨어져 들어가요.
 
 ## 쓴 GenRank.com API 경로
 
@@ -78,23 +88,38 @@ GENRANK_API_KEY=grk_... python3 tools/fetch_genrank.py
 
 시험은 `python3 -m unittest discover -s tests`로 돌려요. API와 같은 형식의 연습 서버로 한도 초과, 서버 오류, 새 측정 갱신을 확인해요.
 
+첫 화면에서 추천 거리 대신 한탕을 앞세운 판은 `python3 build.py --game`으로 만들어요. 코드는 같고 첫 화면만 달라요.
+
 온라인 멀티플레이까지 돌려 보려면 Node.js가 필요해요. `python3 build.py`를 먼저 실행하고 `server` 폴더에서 `npm install`, `npx wrangler dev`를 차례로 실행한 뒤 http://localhost:8787 을 창 두 개에서 열어요. GitHub Pages 주소에서는 온라인 기능이 꺼져요.
+
+## 영어판
+
+영어판은 같은 소스에서 글만 바꿔 `site/en/`에 만들어요. 번역은 `i18n/en.json`에 있고, 빠진 글은 `python3 tools/i18n.py`가 알려 줘요. 우리나라 거리의 간판은 영어판에서도 한국어로 둬요.
+
+## 서버와 유료 묶음
+
+`server/`는 온라인 채널, 나라별 최고 기록, 이름 없이 합계만 모으는 재미 지표, 이용권 확인을 맡아요. 맞았다는 신고와 기록은 거리, 피해량, 횟수를 서버가 확인한 것만 받아요.
+
+꾸미기 묶음을 파는 코드도 들어 있지만 **지금은 꺼져 있고, GitHub Pages 주소에서는 팔지 않아요.** 능력치나 게임 속 돈은 팔지 않아요. 켜는 순서와 먼저 할 등록은 [docs/PAYMENTS.md](docs/PAYMENTS.md)에 적었어요. 광고와 협찬은 없어요.
 
 ## 폴더
 
 ```
 src/       게임 코드. 번호 순서대로 이어 붙여요
-           44_rec_street.js 추천 거리, 46_rank_city.js 도시 속 순위, 45_rooms.js 실내, 48_fields.js 들판
-tools/     GenRank API에서 순위를 받는 도구, 미리보기 그림용 글꼴
+           44_rec_street.js 추천 거리, 46_rank_city.js 도시 속 순위, 51_loot.js 미입금과 여권,
+           53_relay.js 글로벌 한탕, 55_border.js 국경, 58_share.js 엽서와 초대, 60_shop.js 꾸미기 가게
+i18n/      영어판의 글
+docs/      유료 묶음을 켜는 순서
+tools/     GenRank API에서 순위를 받는 도구, 영어판 도구, 미리보기 그림용 글꼴
 tests/     연습 서버와 시험
 static/    아이콘, 화면 글꼴, 미리보기 그림
-server/    온라인 멀티플레이 서버 (Cloudflare Workers, Durable Objects)
+server/    온라인, 기록판, 이용권 확인 서버 (Cloudflare Workers, Durable Objects)
 build.py   site/ 폴더에 웹사이트를 만들어요
 ```
 
 ## AI 도구와 외부 자료
 
-- Anthropic의 Claude로 기획, 코드 작성, 시험을 했어요.
+- Anthropic의 Claude로 기획, 코드 작성, 영어 번역, 시험을 했어요.
 - 순위 데이터: [GenRank.com](https://www.genrank.com) API v2. 이 게임은 GenRank.com이나 순위에 나오는 브랜드와 제휴하지 않았어요. 브랜드 이름은 데이터를 설명하려고 글자로만 쓰고 로고는 쓰지 않아요.
 - [three.js](https://threejs.org) r160 (MIT), 글꼴 Black Han Sans와 Noto Sans KR (SIL Open Font License).
 - 3D 모델, 그림, 소리는 모두 코드로 만들었어요.

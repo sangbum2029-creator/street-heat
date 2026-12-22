@@ -2,8 +2,8 @@
 // 주인공 '준'이 형의 누명을 벗기려고 도시를 하나씩 옮겨 다니며 블랙스네이크 조직과 회장을 쫓는다.
 const STORY = { on: false, ch: 0, st: 0, obj: null, talk: null, unlocked: new Set([0]), done: false, tgt: null, ents: [], t: 0 };
 const SPK = {
-  준: 'me', 미나: 'ally', '강 형사': 'ally', '박 회계사': '', 비서: '',
-  회장: 'foe', 무전: '', 바이퍼스: 'foe',
+  '준': 'me', '미나': 'ally', '강 형사': 'ally', '박 회계사': '', '비서': '',
+  '회장': 'foe', '무전': '', '바이퍼스': 'foe',
 };
 // 도시 번호: 0 하버시티 1 노스밸리 2 웨스트우드 3 이스트포트 4 레이크사이드 5 그랜드시티 6 스틸타운 7 파인힐 8 실버베이 9 골드코스트
 function sBlock(k, dx = 0, dz = 0, types = ['city', 'gang', 'port', 'sub', 'tower']){
@@ -233,7 +233,7 @@ function talkNext(){
   const T = STORY.talk; if (!T) return; if (T.i >= 0 && performance.now() - T.t < 260) return; T.t = performance.now(); T.i++;
   if (T.i >= T.lines.length){ STORY.talk = null; inp.carPress = inp.jump = false; for (const k in keys) keys[k] = false; TALK.classList.add('hidden'); document.body.classList.remove('talking'); last = performance.now(); T.cb && T.cb(); return; }
   const [who, text] = T.lines[T.i];
-  const p = TALK.querySelector('.tkp'); p.textContent = who.replace(/^강 /, '')[0]; p.className = 'tkp ' + (SPK[who] || ''); TALK.querySelector('.tkn').textContent = who; TALK.querySelector('.tkt').textContent = text; sfx('pick');
+  const p = TALK.querySelector('.tkp'); p.textContent = who.replace(/^(강|Det\.|Accountant) /, '')[0]; p.className = 'tkp ' + (SPK[who] || ''); TALK.querySelector('.tkn').textContent = who; TALK.querySelector('.tkt').textContent = text; sfx('pick');
 }
 // 대화 중에는 세상이 멈춘다
 const stepS0 = step;

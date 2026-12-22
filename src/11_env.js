@@ -131,14 +131,14 @@ function planeAt(b, cx, cy, cz, w, h, face, cell, A){
 function buildProps2(){
   const r = mulberry32(4242), R2 = (a, b) => a + r() * (b - a);
   // 네온 간판
-  const words = ['노래방', '치킨', 'PC방', '편의점', '카페', '호프', '24시', '분식', '국밥', '서점', '네일', '약국', 'KARAOKE', 'CHICKEN', 'ARCADE', 'MARKET', 'CAFE', 'PUB', '24 HOURS', 'DINER', 'GRILL', 'BOOKS', 'NAILS', 'PHARMACY', 'カラオケ', '焼き鳥', 'ゲーム', 'コンビニ', '喫茶', '居酒屋', '24時間', 'うどん', '食堂', '本', '美容室', '薬'];
+  const words = [/*ko<*/'노래방', '치킨', 'PC방', '편의점', '카페', '호프', '24시', '분식', '국밥', '서점', '네일', '약국', /*>ko*/'KARAOKE', 'CHICKEN', 'ARCADE', 'MARKET', 'CAFE', 'PUB', '24 HOURS', 'DINER', 'GRILL', 'BOOKS', 'NAILS', 'PHARMACY', 'カラオケ', '焼き鳥', 'ゲーム', 'コンビニ', '喫茶', '居酒屋', '24時間', 'うどん', '食堂', '本', '美容室', '薬'];
   const neonC = ['#ff5a3c', '#ffe08a', '#7fe0b8', '#ff9a4a', '#ffd23a', '#9fd8ff'], wordAt = g => !g || !g.abroad ? 0 : g.abroad === 'jp' ? 24 : 12;
   const NA = atlasTex(words, 256, 96, 4, (g, w, cw, ch) => { const c = neonC[words.indexOf(w) % neonC.length];
     g.font = `900 ${ch * .62}px "Black Han Sans","Noto Sans KR",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; const ww = g.measureText(w).width; if (ww > cw * .82) g.font = `900 ${ch * .62 * cw * .82 / ww}px "Black Han Sans","Noto Sans KR",sans-serif`;
     g.shadowColor = c; g.shadowBlur = 18; g.strokeStyle = c; g.lineWidth = 5; g.strokeText(w, cw / 2, ch / 2 + 3); g.fillStyle = '#fff'; g.shadowBlur = 8; g.fillText(w, cw / 2, ch / 2 + 3);
     g.strokeStyle = c; g.lineWidth = 4; g.strokeRect(6, 6, cw - 12, ch - 12); });
   const nb = new GeoBuilder(), bb = new GeoBuilder();
-  const ads = [['썬셋 콜라', '#c8102e', '#fff3e0'], ['번개 배달', '#ffcc00', '#1a1a1a'], ['블루웨이브 항공', '#0b4f9c', '#ffffff'], ['드림 모터스', '#1b1b1f', '#ff7a1a'], ['하이퍼 게임즈', '#5b2a86', '#7cf29a'], ['선셋 FM 98.1', '#ff7a1a', '#1a0b00']];
+  /*ko<*/const ads = [['썬셋 콜라', '#c8102e', '#fff3e0'], ['번개 배달', '#ffcc00', '#1a1a1a'], ['블루웨이브 항공', '#0b4f9c', '#ffffff'], ['드림 모터스', '#1b1b1f', '#ff7a1a'], ['하이퍼 게임즈', '#5b2a86', '#7cf29a'], ['선셋 FM 98.1', '#ff7a1a', '#1a0b00']];/*>ko*/
   const BA = atlasTex(ads, 512, 224, 2, (g, [t, bg, fg], cw, ch) => { g.fillStyle = bg; g.fillRect(0, 0, cw, ch); g.fillStyle = fg;
     g.font = `900 ${ch * .3}px "Black Han Sans","Noto Sans KR",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
     const tw = g.measureText(t).width; if (tw > cw * .88) g.font = `900 ${ch * .3 * cw * .88 / tw}px "Black Han Sans",sans-serif`; g.fillText(t, cw / 2, ch * .46);

@@ -33,18 +33,20 @@ function recNote(){
 }
 async function recLoad(){
   const box = $('recData');   // 파일 하나로 내보낸 판에는 순위가 페이지 안에 들어 있어요
-  if (box){ try { REC.d = JSON.parse(box.textContent); REC.st = 'ok'; } catch (e){ REC.st = 'error'; } return recRefresh(); }
+  if (box){ try { REC.d = recLang(JSON.parse(box.textContent)); REC.st = 'ok'; } catch (e){ REC.st = 'error'; } return recRefresh(); }
   if (window.claude || !/^https?:$/.test(location.protocol)){ REC.st = 'none'; return recRefresh(); }
   REC.st = 'loading'; recRefresh();
   const slow = setTimeout(() => { if (REC.st === 'loading'){ REC.st = 'slow'; recRefresh(); } }, 4000), stop = new AbortController(), cut = setTimeout(() => stop.abort(), 20000);
   try {
-    const r = await fetch('data/genrank.json', { cache: 'no-cache', signal: stop.signal });
+    const r = await fetch(UP + 'data/genrank.json', { cache: 'no-cache', signal: stop.signal });
     if (r.status === 404) REC.st = 'none';
     else if (!r.ok) throw new Error(r.status);
-    else { const d = await r.json(); if (!Array.isArray(d.cats) || !d.cats.length) REC.st = 'none'; else { REC.d = d; REC.st = 'ok'; } }
+    else { const d = await r.json(); if (!Array.isArray(d.cats) || !d.cats.length) REC.st = 'none'; else { REC.d = recLang(d); REC.st = 'ok'; } }
   } catch (e){ REC.st = 'error'; }
   clearTimeout(slow); clearTimeout(cut); recRefresh();
 }
+// 영어판은 카테고리 이름을 영어로 쓰고, 한글로 적은 읽는 법은 뺀다
+function recLang(d){ if (EN && d && d.cats) for (const c of d.cats){ c.name = c.en_name || c.name; for (const l of ['ko', 'en', 'ja']) for (const x of (c[l] && c[l].top) || []) x.read = ''; } return d; }
 function recRefresh(){ for (const s of REC.signs) s.dirty = true; if (REC.d) recProps(); recMenu(); recBar(); if (uiOpen === 'rec' && REC.cur) recOpen(REC.cur.k, REC.cur.i); }
 
 // ---------- 거리 짓기 ----------
@@ -169,7 +171,7 @@ updateMission = function(dt){
 const updatePlayerRS = updatePlayer;
 updatePlayer = function(dt){ if (REC.on || (REC.here && !player.inCar)){ inp.fire = inp.aim = inp.grenPress = false; } updatePlayerRS(dt); };
 const notifyRS = notify;
-notify = function(msg, dur){ if (REC.on && /쏴요|엄지로 걷고, |차 옆|휴대폰을 열면|오늘의 도전|헬기장/.test(msg)) return; notifyRS(msg, dur); };
+notify = function(msg, dur){ if (REC.on && /쏴요|엄지로 걷고, |차 옆|휴대폰을 열면|오늘의 도전|헬기장|click to shoot|left thumb, drag|your phone has|daily challenges|helipad/.test(msg)) return; notifyRS(msg, dur); };
 const updateExtrasRS = updateExtras;
 updateExtras = function(dt){ updateExtrasRS(dt); try { recFrame(dt); } catch (e){ if (!recFrame.err){ recFrame.err = 1; console.warn('rec', e); } } };
 const extrasInitRS = extrasInit;
@@ -257,7 +259,7 @@ function recMemo(){
 // ---------- 화면 아래 출처 줄, 시작 화면, 버튼 ----------
 function recBar(){
   const k = started ? REC.on || REC.here : null, b = $('recbar'), L = k && REC.d && REC.d.cats.map((c, i) => recList(k, i)).find(Boolean); b.classList.toggle('hidden', !L);
-  if (L){ b.href = `https://www.genrank.com/${REC_AT[k].ed}`; b.textContent = `${REC.d.sample ? '예시 데이터 · ' : ''}출처: GenRank.com ${REC_AT[k].at} · ${recWeek(L.week).slice(6)} 측정`; }
+  if (L){ b.href = `https://www.genrank.com/${REC_AT[k].ed}`; b.textContent = `${REC.d.sample ? '예시 데이터 · ' : ''}출처: GenRank.com ${REC_AT[k].at} · ${recWeek(L.week).slice(EN ? 0 : 6)} 측정`; }
   $('bMemo').classList.toggle('hidden', !(REC.on || REC.memo.length)); $('bMemo').querySelector('b').textContent = REC.memo.length || '';
 }
 function recMenu(){

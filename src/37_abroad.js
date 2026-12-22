@@ -387,10 +387,12 @@ function openTicket(from){
   for (const ct of CONTS){ const rows = ABROAD.filter(A => A.cont === ct && A.apObj && A.apObj !== from).map(A => row(A.apObj, A.name, A.cities.length ? A.cities.map(c => c.name).join(', ') : A.desc, A.key)); if (rows.length) part(ct, rows); }
   const src = rankSource(); if (src) L.append(src);
 }
+// 비행 중에는 차에 타거나 문을 여는 입력을 받지 않는다. 그러지 않으면 도착한 뒤에 엉뚱한 곳으로 끌려간다
+const FLY = { until: 0 };
 function flyTo(A, cn, price){
-  const P = player, f = $('fade'); f.classList.add('on'); showCenter('비행 중…', `${cn} · ${A.name}`, 'win', 2.4); sfx('mission');
+  if (performance.now() < FLY.until) return; FLY.until = performance.now() + 2500; const P = player, f = $('fade'); f.classList.add('on'); showCenter('비행 중…', `${cn} · ${A.name}`, 'win', 2.4); sfx('mission');
   setTimeout(() => {
-    const q = { x: A.tx - 5, z: A.tz + 4 }; collideCircle(q, .4); P.pos.set(q.x, groundY(q.x, q.z), q.z); P.vx = P.vz = 0; P.yaw = Math.atan2(A.base.vx - q.x, A.base.vz - q.z); cam.yaw = P.yaw; camSm = null; baseVehicle(A.base);
+    if (P.inCar) playerExitCar(false); endChute(); const q = { x: A.tx - 5, z: A.tz + 4 }; collideCircle(q, .4); P.pos.set(q.x, groundY(q.x, q.z), q.z); P.vx = P.vz = 0; P.yaw = Math.atan2(A.base.vx - q.x, A.base.vz - q.z); cam.yaw = P.yaw; camSm = null; baseVehicle(A.base);
     for (const h of ALLIES){ h.hidden = true; h.group.visible = false; }
     updateChunks(true); radarRefresh(true); updateHUD(true);
     setTimeout(() => f.classList.remove('on'), 400); const C = ABROAD.find(q => q.apObj === A);

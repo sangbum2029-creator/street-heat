@@ -10,7 +10,7 @@ function addInter(x, z, label, act, color = 0x4dff8a, r = 2.4){
   const ring = new THREE.Mesh(new THREE.RingGeometry(.9, 1.25, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .8, blending: THREE.AdditiveBlending, depthWrite: false }));
   ring.position.set(x, groundY(x, z) + .08, z); scene.add(ring); const it = { x, z, r, label, act, ring }; UPI.inter.push(it); return it;
 }
-function nearInter(){ const P = player; if (P.inCar || P.dead) return null; for (const it of UPI.inter) if (Math.hypot(P.pos.x - it.x, P.pos.z - it.z) < it.r) return it; return null; }
+function nearInter(){ const P = player; if (P.inCar || P.dead || performance.now() < FLY.until) return null; for (const it of UPI.inter) if (Math.hypot(P.pos.x - it.x, P.pos.z - it.z) < it.r) return it; return null; }
 function doInter(){ const it = nearInter(); if (it) it.act(); }
 function poleSign(x, z, txt, bg, fg, rot = 0){ const g = new GeoBuilder(); g.add(new THREE.CylinderGeometry(.12, .12, 4.6, 6), M4(x, 2.3, z), col(0x55595e)); addGeo(g); XB.push({ x0: x - .2, x1: x + .2, z0: z - .2, z1: z + .2, h: 4.6 });
   for (const [ry, o] of [[rot, .03], [rot + Math.PI, -.03]]){ const m = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 1.4), new THREE.MeshBasicMaterial({ map: signTex(txt, bg, fg, 512, 160) })); m.position.set(x + Math.sin(rot) * o, 4.2, z + Math.cos(rot) * o); m.rotation.y = ry; scene.add(m); } }
@@ -95,7 +95,10 @@ missionDone = function(){ if (ENV.night > .5){ MS.reward = Math.round(MS.reward 
 const endMission0 = endMission;
 endMission = function(){ endMission0(); MS.hw = false; };
 const applyCheat0 = applyCheat;
+// 띄어쓰기와 대소문자는 가리지 않는다
+const CODES = ['돈벼락', '무기고', '경찰휴무', '불사신', '슈퍼카', '오토바이', '비와라', '해떠라', '한밤', '한낮', '눈와라', '안개', '천둥', '맑음', '노스밸리', '하버시티', '휴게소', '대교'], cheatN = s => String(s).replace(/\s/g, '').toUpperCase();
 applyCheat = function(code){
+  code = CODES.find(c => cheatN(c) === cheatN(code)) || code;
   const P = player, tp = (x, z, msg) => { if (P.inCar){ const c = P.car; c.x = x; c.z = z; c.vx = c.vz = c.vF = 0; syncCar(c); } else P.pos.set(x, groundY(x, z), z); camSm = null; return msg; };
   if (code === '눈와라'){ setWeather('snow', false); UPW.snow = Math.max(UPW.snow, .6); return '눈이 펑펑 내려요'; }
   if (code === '안개'){ setWeather('fog', false); return '짙은 안개가 꼈어요'; }

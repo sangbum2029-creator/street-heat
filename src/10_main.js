@@ -148,6 +148,11 @@ function snapshotState(){
   if (!player) return {};
   return { money: player.money, weapons: JSON.parse(JSON.stringify(player.weapons)), cur: player.cur, hp: Math.round(player.hp), armor: Math.round(player.armor), pos: [Math.round(player.pos.x * 10) / 10, Math.round(player.pos.z * 10) / 10], mn: MS.n, tod: Math.round(ENV.tod * 100) / 100, ...extraSnap() };
 }
+// 저장에서 모양이 틀어진 부분만 버린다. 나머지는 그대로 이어서 할 수 있다
+function cleanSave(d){
+  if (!d || typeof d !== 'object' || Array.isArray(d)) return null; for (const k of ['loot', 'wash', 'rl', 'heat', 'cos', 'rv']) if (d[k] && (typeof d[k] !== 'object' || Array.isArray(d[k]))) delete d[k];
+  if (d.blk) d.blk = (Array.isArray(d.blk) ? d.blk : []).filter(q => Array.isArray(q) && typeof q[0] === 'string' && q.length > 1); return d;
+}
 function saveLocal(){ try { localStorage.setItem('streetheat.v1', JSON.stringify(snapshotState())); } catch (e){} }
 function applySave(d){
   if (!d || typeof d !== 'object') return;
@@ -172,6 +177,7 @@ async function boot(saved){
   player = makePlayer(POI.hosp.x + 6, POI.hosp.z);
   let d = saved && 'money' in saved ? saved : null;
   if (!d){ try { d = JSON.parse(localStorage.getItem('streetheat.v1') || 'null'); } catch (e){ d = null; } }
+  d = cleanSave(d);
   applySave(d);
   placeStaticPickups();
   await at('나라 열여섯 곳을 여는 중 (4/5)'); extrasInit(d); lap('lands');
