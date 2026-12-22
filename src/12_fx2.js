@@ -46,7 +46,7 @@ const projs = [];
 const GREN_GEO = new THREE.SphereGeometry(.1, 10, 8), GREN_MAT = new THREE.MeshStandardMaterial({ color: 0x3d4a2c, roughness: .6 });
 const ROCKET_GEO = (() => { const g = new GeoBuilder(); g.add(new THREE.CylinderGeometry(.06, .06, .5, 8), M4(0, 0, 0, Math.PI / 2), col(0x5a6040)); g.add(new THREE.ConeGeometry(.07, .18, 8), M4(0, 0, .34, Math.PI / 2), col(0x8a2a1a)); return g.build(); })();
 function throwGrenade(){
-  const P = player; if (P.grenades <= 0 || P.inCar || P.dead){ if (P.grenades <= 0) notify('수류탄이 없다', 1.5); return; }
+  const P = player; if (P.grenades <= 0 || P.inCar || P.dead){ if (P.grenades <= 0) notify('수류탄이 없어요', 1.5); return; }
   P.grenades--; P.anim.punch = 1; lastPlayerShotT = gameT;
   camera.getWorldDirection(_v1);
   const m = new THREE.Mesh(GREN_GEO, GREN_MAT); m.castShadow = true; scene.add(m);
@@ -135,7 +135,7 @@ function updateAimInfo(dt){
   if (aimTarget){ tinfo.firstChild.style.width = Math.max(0, aimTarget.hp / aimTarget.maxHp * 100) + '%';
     const h = aimTarget, d = h.group.position.distanceTo(P.pos);
     if (h.kind === 'civ' && d < 16 && (h.state === 'walk' || h.state === 'idle')){ h.state = 'handsup'; h.huT = 2.6; h.anim.handsUp = true;
-      if (!h.mugged){ h.mugged = true; dropPickup('cash', h.group.position.x, h.group.position.z, Math.round(RR(15, 90))); notify('시민이 손을 들고 돈을 떨어뜨렸다'); if (copsNear(h.group.position, 35)) addHeat(.8, 1); } } }
+      if (!h.mugged){ h.mugged = true; dropPickup('cash', h.group.position.x, h.group.position.z, Math.round(RR(15, 90))); notify('시민이 손을 들고 돈을 떨어뜨렸어요'); if (copsNear(h.group.position, 35)) addHeat(.8, 1); } } }
 }
 // ---------- 화면 효과 ----------
 let lastFilter = '';

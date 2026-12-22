@@ -89,7 +89,7 @@ function buildCountryLife(A, ap, g, rng){
     absign(p.x - 8, p.z + rad * .55 + 6, name, kind === 'embassy' ? '#1a3a7a' : kind === 'base' || kind === 'policehq' ? '#203040' : '#1a2a4a', '#ffffff', 0, g);
     const s = site(name, p.x, p.z, rad + 6, 'fac', { fk: kind });
     if (kind === 'zoo'){ const mat = HERD_MAT; for (const [k2, cx, cz] of [['giraffe', -30, -25], ['zebra', 30, -25], ['elephant', -30, 25], [A.key === 'au' ? 'kangaroo' : A.key === 'cn' ? 'panda' : 'penguin', 30, 25]]) buildHerd(k2, 3, p.x + cx, p.z + cz, 14, mat).pen = { x0: p.x + cx - 20, x1: p.x + cx + 20, z0: p.z + cz - 16, z1: p.z + cz + 16 }; }
-    if (kind === 'resid'){ s.leader = LEADER[A.key]; const lx = p.x, lz = p.z + 6; addInter(lx, lz + 3.5, `🤝 ${A.name} ${LEADER[A.key]}과(와) 악수하기`, () => meetLeader(A), 0xffd27a, 2.6); s.lx = lx; s.lz = lz; } }
+    if (kind === 'resid'){ s.leader = LEADER[A.key]; const lx = p.x, lz = p.z + 6; addInter(lx, lz + 3.5, `${A.name} ${LEADER[A.key]}과(와) 악수하기`, () => meetLeader(A), 0xffd27a, 2.6); s.lx = lx; s.lz = lz; } }
   // 국경 검문소 · 해안 경비대
   for (const b of BORDERS) if (b.a === A.key){ const s = site(b.name, b.x, b.z, 26, 'border', { rot: b.rot }); FAC.border(g, b.x, b.z, P, A, { rot: b.rot, gate: true }); absign(b.x + (b.rot ? 0 : 20), b.z + (b.rot ? 20 : 8), b.name, '#203040', '#ffffff', b.rot ? Math.PI / 2 : 0, g); }
   if (!BORDERS.some(b => b.a === A.key || b.b === A.key) && A.key !== 'aq' && c0 && !(A.skip && A.skip.has('coast'))){ const L = A.land, cands = [[c0.cx, L.z1 - 60, 0], [c0.cx, L.z0 + 60, 0], [L.x0 + 60, c0.cz, Math.PI / 2], [L.x1 - 60, c0.cz, Math.PI / 2]].sort((a, b) => Math.hypot(a[0] - c0.cx, a[1] - c0.cz) - Math.hypot(b[0] - c0.cx, b[1] - c0.cz));
@@ -106,7 +106,7 @@ const BORDERS = [
   { a: 'it', b: 'cn', x: -14500, z: -6250, rot: Math.PI / 2, name: '이탈리아–중국 국경 검문소' },
 ];
 const LEADER_MET = new Set();
-function meetLeader(A){ const t = LEADER[A.key]; showCenter(`🤝 ${A.name} ${t}`, `"${A.greet.split(' (')[0]} 우리나라에서 온 손님이군요. ${A.name}에 온 걸 환영해요!"`, 'win', 3.4); sfx('mission');
+function meetLeader(A){ const t = LEADER[A.key]; showCenter(`${A.name} ${t}`, `"${A.greet.split(' (')[0]} 우리나라에서 온 손님이군요. ${A.name}에 온 걸 환영해요!"`, 'win', 3.4); sfx('mission');
   if (!LEADER_MET.has(A.key)){ LEADER_MET.add(A.key); player.money += 500; notify(`${A.name} ${t}을(를) 만났어요 · +$500`, 2.6); if (LEADER_MET.size >= 5) achieve('summit'); } }
 ACH.push(['summit', '정상 외교', '다섯 나라 지도자와 악수하기'], ['border5', '국경 통과', '국경 검문소 다섯 곳 지나가기']);
 // ---------- 사람: 가까이 가면 나타난다 ----------
@@ -126,7 +126,7 @@ function lifeFrame(px, pz){
   for (const s of SITES){ if (s.kind === 'lm') continue; const d = Math.hypot(s.x - px, s.z - pz);
     if (!s.pop && d < 200 && alive < 6){ popSite(s); alive++; if (!LIFE_SITES.includes(s)) LIFE_SITES.push(s); }
     else if (s.pop && d > 360) unpopSite(s);
-    if (s.kind === 'border' && d < 30 && !BORDER_SEEN.has(s.name)){ BORDER_SEEN.add(s.name); showBanner('🛂 ' + s.name, W.stars > 0 ? '수배 중이에요! 국경수비대가 막아요' : '여권 확인 완료 · 좋은 여행 되세요', W.stars > 0 ? '' : 'win'); if (BORDER_SEEN.size >= 5) achieve('border5'); } }
+    if (s.kind === 'border' && d < 30 && !BORDER_SEEN.has(s.name)){ BORDER_SEEN.add(s.name); showBanner(s.name, W.stars > 0 ? '수배 중이에요! 국경수비대가 막아요' : '여권 확인 완료 · 좋은 여행 되세요', W.stars > 0 ? '' : 'win'); if (BORDER_SEEN.size >= 5) achieve('border5'); } }
 }
 // 동물원 동물은 울타리 안에서만
 const herdFrameWL = herdFrame;
@@ -140,5 +140,5 @@ extraSnap = function(){ return { ...extraSnapWL(), ldr: [...LEADER_MET], bdr: [.
 const extrasInitWL = extrasInit;
 extrasInit = function(d){ extrasInitWL(d); if (d){ if (Array.isArray(d.ldr)) for (const k of d.ldr) LEADER_MET.add(k); if (Array.isArray(d.bdr)) for (const k of d.bdr) BORDER_SEEN.add(k); } };
 const storyMapIconWL = storyMapIcon;
-storyMapIcon = function(icon){ storyMapIconWL(icon); for (const s of SITES){ if (s.kind === 'border') icon(s.x, s.z, '🛂', '#203040', 9); else if (s.fk === 'resid' || s.fk === 'gov') icon(s.x, s.z, '★', '#c0392b', 10); } };
+storyMapIcon = function(icon){ storyMapIconWL(icon); for (const s of SITES){ if (s.kind === 'border') icon(s.x, s.z, '국', '#203040', 9); else if (s.fk === 'resid' || s.fk === 'gov') icon(s.x, s.z, '★', '#c0392b', 10); } };
 TIPS.push('나라마다 대통령·총리 관저가 있어요. 찾아가서 악수하면 환영 인사를 받아요.', '국경 검문소에는 국경수비대가 있어요. 수배 중이면 조심하세요.', '상점가·공원·마을에 가면 사람들이 모여 있어요.');

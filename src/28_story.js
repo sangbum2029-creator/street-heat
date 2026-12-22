@@ -2,8 +2,8 @@
 // 주인공 '준'이 형의 누명을 벗기려고 도시를 하나씩 옮겨 다니며 블랙스네이크 조직과 회장을 쫓는다.
 const STORY = { on: false, ch: 0, st: 0, obj: null, talk: null, unlocked: new Set([0]), done: false, tgt: null, ents: [], t: 0 };
 const SPK = {
-  준: ['🧑', '#ffb347'], 미나: ['👩‍💻', '#ff7ad9'], '강 형사': ['🕵️', '#5ab4ff'], '박 회계사': ['👨‍💼', '#d9cfb8'], 비서: ['💼', '#c4c4c4'],
-  회장: ['🐍', '#ff5a5a'], 무전: ['📻', '#9fdc8f'], 바이퍼스: ['💀', '#c08cff'],
+  준: 'me', 미나: 'ally', '강 형사': 'ally', '박 회계사': '', 비서: '',
+  회장: 'foe', 무전: '', 바이퍼스: 'foe',
 };
 // 도시 번호: 0 하버시티 1 노스밸리 2 웨스트우드 3 이스트포트 4 레이크사이드 5 그랜드시티 6 스틸타운 7 파인힐 8 실버베이 9 골드코스트
 function sBlock(k, dx = 0, dz = 0, types = ['city', 'gang', 'port', 'sub', 'tower']){
@@ -69,7 +69,7 @@ const SCH = [
   { k: 3, title: '항구의 밤', steps: [
     ['talk', [['강 형사', '여기가 블랙스네이크의 밀수 부두야. 놈들을 쓸어버리게.'], ['준', '형을 죽인 놈들 일당이죠. 맡겨 주세요.']]],
     ['obj', { k: 'killall', label: '부두의 조직원 모두 처치', at: () => bFront(sBlock(3, 240, -80, ['port', 'city'])), gang: 7 }],
-    ['talk', [['미나', '회장 비서가 서류 가방을 들고 골드코스트로 도망쳤어!'], ['준', '스틸타운을 지나 북쪽으로 쫓아간다.']]],
+    ['talk', [['미나', '회장 비서가 서류 가방을 들고 골드코스트로 도망쳤어!'], ['준', '스틸타운을 지나 북쪽으로 쫓아가자.']]],
     ['money', 5000], ['unlock', 9],
   ] },
   { k: 9, title: '휴양지 추격', steps: [
@@ -134,7 +134,7 @@ function storyRun(resume){
 }
 function storyNext(){ storyCleanup(); STORY.obj = null; STORY.tgt = null; STORY.st++; storySave(); sfx('mission'); setTimeout(() => storyRun(), 700); }
 function storyCleanup(){ for (const e of STORY.ents){ if (e.isCar){ e.special = false; e.story = false; } else if (e.mission) e.mission = null; } STORY.ents = []; }
-const sPos = () => player.inCar ? { x: player.car.x, z: player.car.z } : { x: player.pos.x, z: player.pos.z };
+const sPos = () => nowPos();
 
 // 목표 장소가 다른 도시라면 먼저 그 도시로 안내하고, 도착하면 그때 적과 차를 만든다
 const PRE_K = new Set(['goto', 'kill', 'killall', 'steal', 'chase']);
@@ -213,13 +213,13 @@ const updateMissionS0 = updateMission;
 updateMission = function(dt){ if (STORY.on){ if (MS.active){ updateMissionS0(dt); return; } MS.cool = 1e9; objText = ''; storyUpdate(dt); return; } updateMissionS0(dt); };
 const gpsTargetS0 = gpsTarget;
 gpsTarget = function(){ if (STORY.on && STORY.tgt && !(TX.active && TX.tx !== undefined)) return STORY.tgt; return gpsTargetS0(); };
-function storyRadarIcon(icon){ if (STORY.on && STORY.tgt) icon(STORY.tgt.x, STORY.tgt.z, '★', '#e8a317'); }
-function storyMapIcon(icon){ if (STORY.on && STORY.tgt) icon(STORY.tgt.x, STORY.tgt.z, '★', '#e8a317', 15); }
+function storyRadarIcon(icon){ if (STORY.on && STORY.tgt) icon(STORY.tgt.x, STORY.tgt.z, '!'); }
+function storyMapIcon(icon){ if (STORY.on && STORY.tgt) icon(STORY.tgt.x, STORY.tgt.z, '!'); }
 
 // ---------- 대화창 ----------
 const TALK = (() => {
   const el = document.createElement('div'); el.id = 'talk'; el.className = 'hidden';
-  el.innerHTML = '<div class="tk"><div class="tkp"></div><div class="tkb"><b class="tkn"></b><p class="tkt"></p><span class="tkh">눌러서 계속 ▶</span></div><button class="tks">건너뛰기 ⏭</button></div>';
+  el.innerHTML = '<div class="tkw"><div class="tkp"></div><div class="tkb"><b class="tkn"></b><p class="tkt"></p><span class="tkh">눌러서 계속</span></div><button class="tks">건너뛰기</button></div>';
   document.body.append(el);
   // 마우스가 잠긴 상태에서도 클릭이 대화를 넘기도록 창 전체에서 먼저 받는다
   addEventListener('pointerdown', e => { if (!STORY.talk || paused || uiOpen) return; if (e.target.closest && e.target.closest('.tks')) return; e.stopPropagation(); e.preventDefault(); talkNext(); }, true);
@@ -231,9 +231,9 @@ const TALK = (() => {
 function storyTalk(lines, cb){ STORY.talk = { lines, i: -1, cb, t: 0 }; TALK.classList.remove('hidden'); document.body.classList.add('talking'); talkNext(); }
 function talkNext(){
   const T = STORY.talk; if (!T) return; if (T.i >= 0 && performance.now() - T.t < 260) return; T.t = performance.now(); T.i++;
-  if (T.i >= T.lines.length){ STORY.talk = null; TALK.classList.add('hidden'); document.body.classList.remove('talking'); last = performance.now(); T.cb && T.cb(); return; }
-  const [who, text] = T.lines[T.i], sp = SPK[who] || ['💬', '#fff'];
-  TALK.querySelector('.tkp').textContent = sp[0]; TALK.querySelector('.tkp').style.borderColor = sp[1]; const n = TALK.querySelector('.tkn'); n.textContent = who; n.style.color = sp[1]; TALK.querySelector('.tkt').textContent = text; sfx('pick');
+  if (T.i >= T.lines.length){ STORY.talk = null; inp.carPress = inp.jump = false; for (const k in keys) keys[k] = false; TALK.classList.add('hidden'); document.body.classList.remove('talking'); last = performance.now(); T.cb && T.cb(); return; }
+  const [who, text] = T.lines[T.i];
+  const p = TALK.querySelector('.tkp'); p.textContent = who.replace(/^강 /, '')[0]; p.className = 'tkp ' + (SPK[who] || ''); TALK.querySelector('.tkn').textContent = who; TALK.querySelector('.tkt').textContent = text; sfx('pick');
 }
 // 대화 중에는 세상이 멈춘다
 const stepS0 = step;
@@ -246,9 +246,9 @@ step = function(dt){ if (STORY.talk){ updateCamera(0); return; } stepS0(dt); };
   const sub = document.createElement('button'); sub.className = 'linkbtn'; sub.id = 'bStoryNew'; sub.textContent = '스토리 처음부터'; sub.style.display = 'none';
   const row = document.createElement('div'); row.className = 'prow'; bp.parentNode.insertBefore(row, bp); row.append(bs, bp); row.after(sub);
   const label = () => { const has = storyLoad() && (STORY.ch > 0 || STORY.st > 0) && !STORY.done; bs.textContent = has ? `스토리 이어하기 · ${STORY.ch + 1}장` : STORY.done ? '스토리 다시 하기' : '스토리 모드'; sub.style.display = has ? '' : 'none'; return has; };
-  label();
+  STORY.label = label; label();
   bs.addEventListener('click', () => { if (!player) return; const has = label(); storyStart(!has); });
-  ACH.push(['story', '열 개의 도시', '스토리 모드를 끝까지 마쳤다']);
+  ACH.push(['story', '열 개의 도시', '스토리 모드 끝까지 마치기']);
   sub.addEventListener('click', () => { if (!player) return; storyStart(true); });
   bp.addEventListener('click', () => { STORY.on = false; STORY.tgt = null; }, true);
   const t = setInterval(() => { if (!$('bPlay').disabled){ bs.disabled = false; clearInterval(t); } }, 200);

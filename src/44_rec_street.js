@@ -125,17 +125,17 @@ popSite = function(s){
 function recSigns(px, pz){
   let made = 0;
   for (const s of REC.signs){ const d = Math.hypot(s.x - px, s.z - pz);
-    if (d < 170 && (!s.m || s.dirty) && made < 6){ made++; s.dirty = false; if (!s.m){ s.cv = document.createElement('canvas'); s.cv.width = s.pw; s.cv.height = s.ph; s.tx = new THREE.CanvasTexture(s.cv); s.tx.colorSpace = THREE.SRGBColorSpace; s.tx.anisotropy = 4;
+    if (d < (s.far || 170) && (!s.m || s.dirty) && made < 6){ made++; s.dirty = false; if (!s.m){ s.cv = document.createElement('canvas'); s.cv.width = s.pw; s.cv.height = s.ph; s.tx = new THREE.CanvasTexture(s.cv); s.tx.colorSpace = THREE.SRGBColorSpace; s.tx.anisotropy = 4;
         s.m = new THREE.Mesh(new THREE.PlaneGeometry(s.w, s.h), new THREE.MeshBasicMaterial({ map: s.tx, toneMapped: false })); s.m.position.set(s.x, s.y, s.z); s.m.rotation.y = s.ry; scene.add(s.m); }
       s.paint(s.cv.getContext('2d'), s.pw, s.ph); s.tx.needsUpdate = true; }
-    else if (d > 260 && s.m){ scene.remove(s.m); s.m.geometry.dispose(); s.m.material.dispose(); s.tx.dispose(); s.m = s.tx = s.cv = null; } }
+    else if (d > (s.far || 170) + 90 && s.m){ scene.remove(s.m); s.m.geometry.dispose(); s.m.material.dispose(); s.tx.dispose(); s.m = s.tx = s.cv = null; } }
 }
 const recArrow = (() => { const m = new THREE.Mesh(new THREE.ConeGeometry(.55, 1.2, 4), new THREE.MeshBasicMaterial({ color: 0xc8371f, toneMapped: false })); m.rotation.x = Math.PI; m.visible = false; scene.add(m); return m; })();
 function recNext(){ if (!REC.on || !REC.d) return null; const S = REC.sites[REC.on], p = nowPos(); let best = null, bd = 1e9; for (const s of S.shops){ if (!recList(REC.on, s.i) || recDone(REC.on, s.i)) continue; const d = Math.hypot(s.x - p.x, s.z - p.z); if (d < bd){ bd = d; best = s; } } return best && { s: best, d: bd }; }
 const recSide = s => { const p = nowPos(), a = angDiff(cam.yaw, Math.atan2(s.x - p.x, s.z - p.z)); return Math.abs(a) < .6 ? '앞쪽' : Math.abs(a) > 2.4 ? '뒤쪽' : a > 0 ? '왼쪽' : '오른쪽'; };
 function recFrame(dt){
   const p = nowPos(), n = recNext(); recArrow.visible = !!n && n.d > 5; if (n){ recArrow.position.set(n.s.x, 2.9 + Math.sin(gameT * 3.4) * .25, n.s.z); recArrow.rotation.y += dt * 2; }
-  REC.t -= dt; if (REC.t > 0) return; REC.t = .25; recSigns(p.x, p.z);
+  REC.t -= dt; if (REC.t > 0) return; REC.t = .25; recSigns(camera.position.x, camera.position.z);
   let here = null; for (const k in REC.sites) if (Math.hypot(REC.sites[k].x - p.x, REC.sites[k].z - p.z) < 78) here = k;
   if (here !== REC.here){ REC.here = here; recBar(); }
   const it = REC.on ? nearInter() : null, tx = it ? (typeof it.label === 'function' ? it.label() : it.label) : ''; REC.near = it; if (tx !== REC.tx){ REC.tx = tx; const b = $('recAct'); b.classList.toggle('hidden', !it); b.querySelector('span').textContent = tx; }
@@ -169,7 +169,7 @@ updateMission = function(dt){
 const updatePlayerRS = updatePlayer;
 updatePlayer = function(dt){ if (REC.on || (REC.here && !player.inCar)){ inp.fire = inp.aim = inp.grenPress = false; } updatePlayerRS(dt); };
 const notifyRS = notify;
-notify = function(msg, dur){ if (REC.on && /사격|시점 회전|빼앗|새 기능|오늘의 도전/.test(msg)) return; notifyRS(msg, dur); };
+notify = function(msg, dur){ if (REC.on && /쏴요|엄지로 걷고, |차 옆|휴대폰을 열면|오늘의 도전|헬기장/.test(msg)) return; notifyRS(msg, dur); };
 const updateExtrasRS = updateExtras;
 updateExtras = function(dt){ updateExtrasRS(dt); try { recFrame(dt); } catch (e){ if (!recFrame.err){ recFrame.err = 1; console.warn('rec', e); } } };
 const extrasInitRS = extrasInit;
@@ -206,10 +206,8 @@ function recFacts(k, c, L){
   const n = L.top.slice(0, 5).filter(x => x.same.ko).length, at = REC_AT[k].at;
   return n ? `${at} 상위 5곳 가운데 ${n}곳은 한국 상위 ${c.ko.top.length}곳에도 있는 이름이에요.` : `${at} 상위 5곳은 모두 한국 상위 ${c.ko.top.length}곳에 없던 이름이에요.`;
 }
-function recAnswer(k, i, pick){
-  const A = REC.sites[k].A, c = REC.d.cats[i], L = recList(k, i), one = L.top[0], B = recPanel(`${A.name} 추천 거리`, c.name, true); REC.cur = { k, i };
-  if (pick) B.append(recEl('p', 'rp-q ' + (pick.rank === 1 ? 'ok' : 'no'), pick.rank === 1 ? `맞혔어요! 상금 $300를 받았어요. 1위: ${one.name}` : `아쉬워요. 고른 이름은 ${pick.rank}위였어요. 1위: ${one.name}`));
-  const fact = recFacts(k, c, L); if (fact) B.append(recEl('p', 'rp-p mark', fact));
+function recList5(k, i){
+  const c = REC.d.cats[i], L = recList(k, i);
   const O = recEl('ol', 'rp-r');
   for (const x of L.top.slice(0, 5)){ const li = recEl('li'), t = recEl('div'), nm = recLink('rp-n', x.name, recUrl(k, 'e', x.slug)); t.append(nm); const bits = [];
     if (x.read) bits.push(x.read); if (x.of) bits.push(`답 ${x.of}개 중 ${x.n}개에 나옴`); if (x.was == null) bits.push('새로 들어옴'); else if (x.was !== x.rank) bits.push(`지난 측정 ${x.was}위`);
@@ -217,7 +215,13 @@ function recAnswer(k, i, pick){
     const has = () => REC.memo.some(m => m.k === k && m.id === x.id), b = recEl('button', 'rp-m'), lab = () => { b.textContent = has() ? '담음' : '담기'; b.setAttribute('aria-pressed', has()); b.setAttribute('aria-label', `${x.name} 메모에 ${has() ? '담음' : '담기'}`); }; lab();
     b.onclick = () => { if (has()) REC.memo = REC.memo.filter(m => !(m.k === k && m.id === x.id)); else REC.memo.push({ k, id: x.id, key: c.key, cat: c.name, name: x.name, read: x.read || '', rank: x.rank, w: L.week, sample: !!REC.d.sample }); recMemoSave(); lab(); sfx('pick'); };
     li.append(recEl('i', '', String(x.rank)), t, b); O.append(li); }
-  B.append(O); if (one.by && one.by.length) B.append(recEl('p', 'rp-s', `1위 이름이 나온 답: ${one.by.map(q => `${q[0]} ${q[1]}/${q[2]}`).join(', ')}`));
+  return O;
+}
+function recAnswer(k, i, pick){
+  const A = REC.sites[k].A, c = REC.d.cats[i], L = recList(k, i), one = L.top[0], B = recPanel(`${A.name} 추천 거리`, c.name, true); REC.cur = { k, i };
+  if (pick) B.append(recEl('p', 'rp-q ' + (pick.rank === 1 ? 'ok' : 'no'), pick.rank === 1 ? `맞혔어요! 상금 $300를 받았어요. 1위: ${one.name}` : `아쉬워요. 고른 이름은 ${pick.rank}위였어요. 1위: ${one.name}`));
+  const fact = recFacts(k, c, L); if (fact) B.append(recEl('p', 'rp-p mark', fact));
+  B.append(recList5(k, i)); if (one.by && one.by.length) B.append(recEl('p', 'rp-s', `1위 이름이 나온 답: ${one.by.map(q => `${q[0]} ${q[1]}/${q[2]}`).join(', ')}`));
   if (L.q) B.append(recLink('rp-l', `AI에게 물은 말: “${L.q.text}”`, recUrl(k, 'q', L.q.slug)));
   const left = REC.d.cats.filter((q, n) => recList(k, n) && !recDone(k, n)).length, go = recEl('button', 'rp-go', left ? `다음 가게로 (${left}곳 남음)` : '다 봤어요. 결과 보기'); go.onclick = () => left ? closeUI() : recEnd(k); B.append(go); recSource(k, L, c.key);
 }
@@ -283,6 +287,6 @@ menuCamera = function(dt){
 const storyMapIconRS = storyMapIcon;
 storyMapIcon = function(icon){ storyMapIconRS(icon); for (const k in REC.sites) icon(REC.sites[k].x, REC.sites[k].z, '추', '#c8371f', 11); };
 const phoneAppsRS = phoneApps;
-phoneApps = function(){ return [['🏮', '추천 거리', () => { closeUI(); const p = nowPos(), a = abroadAt(p.x, p.z, 60); recStart(a && REC_AT[a.key] ? a.key : 'home'); }], ...phoneAppsRS()]; };
-GUIDE.unshift(['🏮 추천 거리', '우리나라·미국·일본에 있는 거리예요. 그 나라 말로 물었을 때 AI가 추천한 이름을 가게마다 맞혀요. 마음에 든 이름은 메모에 담아 복사할 수 있어요. 순위 출처는 GenRank.com이에요.']);
+phoneApps = function(){ return [['추천', '추천 거리', () => { closeUI(); const p = nowPos(), a = abroadAt(p.x, p.z, 60); recStart(a && REC_AT[a.key] ? a.key : 'home'); }], ...phoneAppsRS()]; };
+GUIDE.unshift(['추천 거리', '우리나라·미국·일본에 있는 거리예요. 그 나라 말로 물었을 때 AI가 추천한 이름을 가게마다 맞혀요. 마음에 든 이름은 메모에 담아 복사할 수 있어요. 순위 출처는 GenRank.com이에요.']);
 TIPS.push('휴대폰의 추천 거리 앱을 누르면 지금 있는 나라의 추천 거리로 가요.');

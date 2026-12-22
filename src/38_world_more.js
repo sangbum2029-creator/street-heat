@@ -216,9 +216,9 @@ function buildCountryMore(A, ap){
     else p = freeIn(A, R0, rng, near) || freeIn(A, R0, rng, null);
     if (!p) continue; const rad = MB[b](g, p.x, p.z, o) || 0; const id = A.key + ':' + (k++);
     site(name, p.x, p.z, Math.max(R0, rad), 'lm');
-    if (rad > 0 && b !== 'andes'){ const sx = p.x, sz = p.z + rad + 8; addInter(sx, sz, `📸 ${name} 사진 찍기`, () => { showCenter(`📸 ${name}`, `${A.name} · ${txt}`, 'win', 3.2); sfx('mission'); if (!PHOTO_GOT.has(id)){ PHOTO_GOT.add(id); player.money += 150; notify(`관광 사진 ${PHOTO_GOT.size}곳 · +$150`, 2.5); if (PHOTO_GOT.size >= 8) achieve('photo8'); if (PHOTO_GOT.size >= 30) achieve('photo30'); } }, 0xff7ad9, 3);
+    if (rad > 0 && b !== 'andes'){ const sx = p.x, sz = p.z + rad + 8; addInter(sx, sz, `${name} 사진 찍기`, () => { showCenter(`${name}`, `${A.name} · ${txt}`, 'win', 3.2); sfx('mission'); if (!PHOTO_GOT.has(id)){ PHOTO_GOT.add(id); player.money += 150; notify(`관광 사진 ${PHOTO_GOT.size}곳 · +$150`, 2.5); if (PHOTO_GOT.size >= 8) achieve('photo8'); if (PHOTO_GOT.size >= 30) achieve('photo30'); } }, 0xff7ad9, 3);
       absign(sx + 5, sz - 2, name, '#5a1a4a', '#ffe0f4', 0, g); }
-    else { const id2 = id, ph = b === 'reef' ? { x: p.x, z: A.land.z1 - 25 } : b === 'icebreaker' ? { x: p.x, z: A.land.z0 + 25 } : b === 'glacier' ? { x: p.x, z: p.z + 50 } : onLand(p.x, p.z + 420, 5) ? { x: p.x, z: p.z + 420 } : { x: p.x, z: p.z - 420 }; absign(ph.x + 5, ph.z - 2, name, '#5a1a4a', '#ffe0f4', 0, g); addInter(ph.x, ph.z, `📸 ${name} 사진 찍기`, () => { showCenter(`📸 ${name}`, `${A.name} · ${txt}`, 'win', 3.2); if (!PHOTO_GOT.has(id2)){ PHOTO_GOT.add(id2); player.money += 150; notify(`관광 사진 ${PHOTO_GOT.size}곳 · +$150`, 2.5); } }, 0xff7ad9, 3); } }
+    else { const id2 = id, ph = b === 'reef' ? { x: p.x, z: A.land.z1 - 25 } : b === 'icebreaker' ? { x: p.x, z: A.land.z0 + 25 } : b === 'glacier' ? { x: p.x, z: p.z + 50 } : onLand(p.x, p.z + 420, 5) ? { x: p.x, z: p.z + 420 } : { x: p.x, z: p.z - 420 }; absign(ph.x + 5, ph.z - 2, name, '#5a1a4a', '#ffe0f4', 0, g); addInter(ph.x, ph.z, `${name} 사진 찍기`, () => { showCenter(`${name}`, `${A.name} · ${txt}`, 'win', 3.2); if (!PHOTO_GOT.has(id2)){ PHOTO_GOT.add(id2); player.money += 150; notify(`관광 사진 ${PHOTO_GOT.size}곳 · +$150`, 2.5); } }, 0xff7ad9, 3); } }
   // 기관 4곳 (도시 가까이)
   if (P && c0){ for (const [kind, nm] of [['museum', `${A.name} 국립 박물관`], ['station', `${c0.name} 중앙역`], ['univ', `${A.name} 국립 대학교`], ['hall', `${c0.name} 시청`], ['library', `${A.name} 국립 도서관`], ['school', `${c0.name} 학교`], ['bank', `${A.name} 중앙은행`]]){
     const p = freeIn(A, 44, rng, { x: c0.cx, z: c0.cz, r: c0.n * 40 + 420 }) || freeIn(A, 44, rng, null); if (!p) continue; const rad = inst(g, kind, p.x, p.z, P);
@@ -239,5 +239,5 @@ ACH.push(['photo30', '세계 여행 작가', '관광 사진 30곳 찍기']);
 const regionAtA3 = regionAt;
 regionAt = function(x, z){ const A = abroadAt(x, z, 60); if (A && !gridAt(x, z, 8)){ for (const s of SITES) if (s.A === A && Math.hypot(x - s.x, z - s.z) < s.r + 30) return [s.name, A.name]; } return regionAtA3(x, z); };
 const storyMapIconA3 = storyMapIcon;
-storyMapIcon = function(icon){ storyMapIconA3(icon); for (const s of SITES) if (s.kind === 'lm') icon(s.x, s.z, '★', '#8e44ad', 9); else if (s.kind === 'inst') icon(s.x, s.z, '🏛', '#1a2a4a', 9); };
+storyMapIcon = function(icon){ storyMapIconA3(icon); for (const s of SITES) if (s.kind === 'lm') icon(s.x, s.z, '★', '#8e44ad', 9); else if (s.kind === 'inst') icon(s.x, s.z, '관', '#1a2a4a', 9); };
 TIPS.push('나라마다 박물관·중앙역·대학교·시청과 전통 집 마을이 있어요.', '관광 명소 사진을 찍으면 돈을 받아요. 지도의 보라색 별을 찾아보세요.');

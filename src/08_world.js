@@ -18,7 +18,7 @@ function spawnHeli(){
   const a = rand() * 6.28, pos = V3(player.pos.x + Math.cos(a) * 110, 40, player.pos.z + Math.sin(a) * 110);
   g.position.copy(pos); scene.add(g);
   const hc = { group: g, rotor, tr, beacon, pos: g.position, vel: V3(), hp: 420, dead: false, fireT: 3, t: rand() * 10, deadT: 0, spin: 0, burst: 0 };
-  helis.push(hc); notify('경찰 헬기가 출동했다!');
+  helis.push(hc); notify('경찰 헬기가 떴어요!');
   return hc;
 }
 function heliDamage(hc, dmg, src){
@@ -175,20 +175,21 @@ function startMission(){
     pt = pt || randomRoadSpot(160, 520, px, pz, true); if (!pt){ MS.active = false; MS.cool = 25; return; }
     const boss = spawnHuman('boss', pt.x, pt.z, { mission: true }); boss.home = { x: pt.x, z: pt.z }; MS.target = boss;
     for (let i = 0; i < 3; i++){ const g = spawnHuman('gang', pt.x + RR(-5, 5), pt.z + RR(-1.5, 1.5), { mission: true }); g.home = { x: g.group.position.x, z: g.group.position.z }; }
-    showCenter('새 미션', '현상금: 바이퍼스 간부를 처치하라', 'win', 3);
+    showCenter('새 미션', '현상금: 바이퍼스 간부를 처치하세요', 'win', 3);
   } else {
     MS.type = 'delivery'; MS.stage = 'steal'; MS.reward = 900 + MS.n * 120;
-    const s = randomRoadSpot(160, 520, px, pz, true) || randomRoadSpot(60, 650, px, pz, true);
+    const s = randomRoadSpot(160, 520, px, pz, true) || randomRoadSpot(60, 650, px, pz, true); if (!s){ MS.active = false; MS.cool = 25; return; }   // 바다나 들판이라 길이 없으면 나중에
+    const far = abroadAt(px, pz, 400) && (randomRoadSpot(220, 620, s.x, s.z, true) || randomRoadSpot(80, 700, s.x, s.z, true)); MS.dest = far ? '거래 장소' : '정비소';
     MS.car = createCar('sports', s.x, s.z, s.yaw, { paint: '#d4a017', special: true });
-    MS.gx = POI.garage.x; MS.gz = POI.garage.z;
-    showCenter('새 미션', '황금 스포츠카를 훔쳐 정비소로 가져와라', 'win', 3);
+    const G = far || nearestGarage(s.x, s.z); MS.gx = G.x; MS.gz = G.z;
+    showCenter('새 미션', `황금 스포츠카를 훔쳐 ${MS.dest}로 가져가세요`, 'win', 3);
   }
   sfx('mission');
 }
 function missionEvent(ev, obj){
   if (!MS.active) return;
   if (ev === 'kill' && MS.type === 'bounty' && obj === MS.target) missionDone();
-  if (ev === 'enter' && MS.type === 'delivery' && obj === MS.car && MS.stage === 'steal'){ MS.stage = 'deliver'; notify('정비소로 몰고 가라! 차가 부서지지 않게 조심'); addHeat(1, 1); }
+  if (ev === 'enter' && MS.type === 'delivery' && obj === MS.car && MS.stage === 'steal'){ MS.stage = 'deliver'; notify(`${MS.dest}로 몰고 가세요. 차가 부서지지 않게 조심하세요`); addHeat(1, 1); }
 }
 function missionDone(){
   player.money += MS.reward; showCenter('미션 완료', `+$${MS.reward.toLocaleString()}`, 'win', 3.2); sfx('mission'); onEvent('mission');
@@ -206,16 +207,16 @@ function updateMission(dt){
   if (MS.type === 'intercity') return updateIntercity(dt); if (MS.type === 'rampage') return updateRampage(dt);
   if (MS.type === 'race') return updateRace(dt);
   if (MS.type === 'escape') return updateEscape(dt);
-  const px = player.inCar ? player.car.x : player.pos.x, pz = player.inCar ? player.car.z : player.pos.z;
+  const { x: px, z: pz } = herePos();
   let mx, mz, txt;
   if (MS.type === 'bounty'){
     const b = MS.target; if (!b || b.dead){ missionDone(); return; }
     mx = b.group.position.x; mz = b.group.position.z; txt = `<b>현상금</b> 바이퍼스 간부 처치 · ${Math.round(Math.hypot(mx - px, mz - pz))}m · $${MS.reward}`;
     if (Math.hypot(mx - px, mz - pz) < 20 && !b.hostile) setHostile(b);
   } else {
-    const c = MS.car; if (!c || c.dead || !cars.includes(c)){ missionFail('황금 스포츠카가 파괴됐다'); return; }
-    if (MS.stage === 'steal' || player.car !== c){ if (MS.stage === 'deliver' && player.car !== c) MS.stage = 'steal'; mx = c.x; mz = c.z; txt = `<b>차량 배달</b> 황금 스포츠카를 훔쳐라 · ${Math.round(Math.hypot(mx - px, mz - pz))}m`; }
-    else { mx = MS.gx; mz = MS.gz; const dd = Math.hypot(mx - px, mz - pz); txt = `<b>차량 배달</b> 정비소로 가져와라 · ${Math.round(dd)}m · 차 상태 ${Math.round(c.hp / c.maxHp * 100)}%`;
+    const c = MS.car; if (!c || c.dead || !cars.includes(c)){ missionFail('황금 스포츠카가 부서졌어요'); return; }
+    if (MS.stage === 'steal' || player.car !== c){ if (MS.stage === 'deliver' && player.car !== c) MS.stage = 'steal'; mx = c.x; mz = c.z; txt = `<b>차량 배달</b> 황금 스포츠카 훔치기 · ${Math.round(Math.hypot(mx - px, mz - pz))}m`; }
+    else { mx = MS.gx; mz = MS.gz; const dd = Math.hypot(mx - px, mz - pz); txt = `<b>차량 배달</b> ${MS.dest}로 가져가기 · ${Math.round(dd)}m · 차 상태 ${Math.round(c.hp / c.maxHp * 100)}%`;
       if (dd < 7 && Math.abs(c.vF) < 6){ const bonus = Math.round(MS.reward * (c.hp / c.maxHp - 1) * .5); MS.reward += bonus; playerExitCar(false); removeCar(c); MS.car = null; missionDone(); return; } }
   }
   objText = txt;

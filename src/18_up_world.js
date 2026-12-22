@@ -20,7 +20,7 @@ function buildSnow(){
 function setWeather(k, announce){
   UPW.kind = k; ENV.raining = k === 'rain' || k === 'storm'; UPW.snowing = k === 'snow'; UPW.fogging = k === 'fog' || k === 'snow'; UPW.storm = k === 'storm';
   ENV.wT = k === 'clear' ? RR(150, 280) : RR(100, 210);
-  if (announce && started) notify({ rain: '비가 내리기 시작했어요', snow: '눈이 내리기 시작했어요 ❄', fog: '짙은 안개가 꼈어요', storm: '천둥번개가 쳐요', clear: '날씨가 갰어요' }[k], 3);
+  if (announce && started) notify({ rain: '비가 내리기 시작했어요', snow: '눈이 내리기 시작했어요', fog: '짙은 안개가 꼈어요', storm: '천둥번개가 쳐요', clear: '날씨가 갰어요' }[k], 3);
 }
 function pickWeather(){ const r = rand(); setWeather(UPW.kind !== 'clear' ? 'clear' : r < .3 ? 'rain' : r < .55 ? 'snow' : r < .72 ? 'fog' : r < .84 ? 'storm' : 'clear', true); }
 function weatherName(){ return UPW.snow > .4 && UPW.snowing ? '눈' : UPW.storm && ENV.rain > .5 ? '뇌우' : ENV.rain > .5 ? '비' : UPW.fog > .5 ? '안개' : null; }

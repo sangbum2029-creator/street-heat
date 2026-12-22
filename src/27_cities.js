@@ -241,24 +241,24 @@ regionAt = function(x, z){
 // ---------- 지도: 전체 지도(작게) + 내 주변 자세한 지도 ----------
 let radarCv = null;
 function drawMapWorld(g, x0, z0, w, h, sc){
-  g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#244a5e'; g.fillRect(0, 0, Math.ceil(w * sc), Math.ceil(h * sc));
+  g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = MAP_C.sea; g.fillRect(0, 0, Math.ceil(w * sc), Math.ceil(h * sc));
   g.setTransform(sc, 0, 0, sc, -x0 * sc, -z0 * sc);
   const vis = (a, b, c, d) => !(b < x0 || a > x0 + w || d < z0 || c > z0 + h);
-  g.fillStyle = '#5d7c48'; g.fillRect(ML2.x0, ML2.z0, ML2.x1 - ML2.x0, ML2.z1 - ML2.z0);
-  for (const L of ABROAD_BOX) if (vis(L.x0, L.x1, L.z0, L.z1)){ g.fillStyle = L.mc; g.fillRect(L.x0, L.z0, L.x1 - L.x0, L.z1 - L.z0); }
-  g.fillStyle = '#9097a0'; g.fillRect(-EDGE - 8, -EDGE - 8, (EDGE + 8) * 2, (EDGE + 8) * 2);
+  g.fillStyle = MAP_C.land; g.fillRect(ML2.x0, ML2.z0, ML2.x1 - ML2.x0, ML2.z1 - ML2.z0);
+  for (const L of ABROAD_BOX) if (vis(L.x0, L.x1, L.z0, L.z1)){ g.fillStyle = mapMix(L.mc); g.fillRect(L.x0, L.z0, L.x1 - L.x0, L.z1 - L.z0); }
+  g.fillStyle = MAP_C.road; g.fillRect(-EDGE - 8, -EDGE - 8, (EDGE + 8) * 2, (EDGE + 8) * 2);
   for (const q of CITIES) if (q !== GA && vis(q.x0, q.x1, q.z0, q.z1)) g.fillRect(q.x0, q.z0, q.x1 - q.x0, q.z1 - q.z0);
-  g.fillStyle = '#e3cf9c'; g.fillRect(-EDGE - 8, EDGE, EDGE + 8 + BEACH_X1, BEACH_W + 6);
-  g.fillStyle = '#c9b27f'; g.fillRect(-EDGE - 8, EDGE + BEACH_W + 6, EDGE + 8 + BEACH_X1, BEACH_D - BEACH_W - 6);
+  g.fillStyle = MAP_C.beach; g.fillRect(-EDGE - 8, EDGE, EDGE + 8 + BEACH_X1, BEACH_W + 6);
+  g.fillStyle = MAP_C.sand; g.fillRect(-EDGE - 8, EDGE + BEACH_W + 6, EDGE + 8 + BEACH_X1, BEACH_D - BEACH_W - 6);
   g.lineJoin = g.lineCap = 'round';
-  for (const P of [HW.pts, ...ROADS.map(R => R.pts)]){ g.beginPath(); P.forEach((p, i) => i ? g.lineTo(p.x, p.z) : g.moveTo(p.x, p.z)); g.strokeStyle = '#e0c886'; g.lineWidth = Math.max(20, 3 / sc); g.stroke(); g.strokeStyle = '#9097a0'; g.lineWidth = Math.max(15, 2 / sc); g.stroke(); }
+  for (const P of [HW.pts, ...ROADS.map(R => R.pts)]){ g.beginPath(); P.forEach((p, i) => i ? g.lineTo(p.x, p.z) : g.moveTo(p.x, p.z)); g.strokeStyle = MAP_C.line; g.lineWidth = Math.max(20, 3 / sc); g.stroke(); g.strokeStyle = MAP_C.road; g.lineWidth = Math.max(15, 2 / sc); g.stroke(); }
   for (const b of blocks){
     if (!vis(b.x0, b.x1, b.z0, b.z1)) continue;
-    g.fillStyle = b.type === 'park' ? '#4f8a45' : b.type === 'gang' ? '#6b3f78' : b.type === 'hosp' ? '#3f8a6d' : b.type === 'garage' ? '#7a6540' : b.type === 'port' ? '#6a6458' : b.type === 'sub' ? '#6f9a5c' : b.type === 'tower' ? '#5a6573' : '#c9c3b6';
+    g.fillStyle = MAP_C[b.type] || MAP_C.city;
     g.beginPath(); if (g.roundRect) g.roundRect(b.x0, b.z0, b.x1 - b.x0, b.z1 - b.z0, 5); else g.rect(b.x0, b.z0, b.x1 - b.x0, b.z1 - b.z0); g.fill();
-    if (sc > .3){ g.fillStyle = 'rgba(0,0,0,.25)'; for (const B of b.bld) g.fillRect(B.x0, B.z0, B.x1 - B.x0, B.z1 - B.z0); }
+    if (sc > .3){ g.fillStyle = 'rgba(28,26,23,.17)'; for (const B of b.bld) g.fillRect(B.x0, B.z0, B.x1 - B.x0, B.z1 - B.z0); }
   }
-  g.fillStyle = 'rgba(0,0,0,.35)'; for (const B of XB) if (vis(B.x0, B.x1, B.z0, B.z1)) g.fillRect(B.x0, B.z0, B.x1 - B.x0, B.z1 - B.z0);
+  g.fillStyle = 'rgba(28,26,23,.24)'; for (const B of XB) if (vis(B.x0, B.x1, B.z0, B.z1)) g.fillRect(B.x0, B.z0, B.x1 - B.x0, B.z1 - B.z0);
   g.setTransform(1, 0, 0, 1, 0, 0);
 }
 buildMapCanvas = function(){
@@ -267,7 +267,7 @@ buildMapCanvas = function(){
   radarCv = null; radarRefresh(true);
 };
 function radarRefresh(force){
-  if (!player && !force) return; const px = player ? (player.inCar ? player.car.x : player.pos.x) : 0, pz = player ? (player.inCar ? player.car.z : player.pos.z) : 0;
+  if (!player && !force) return; const { x: px, z: pz } = player ? herePos() : { x: 0, z: 0 };
   if (!force && radarCv && Math.abs(px - (radarCv.x0 + radarCv.w / 2)) < 520 && Math.abs(pz - (radarCv.z0 + radarCv.w / 2)) < 520) return;
   const W = 2000, sc = .65, cv = radarCv && radarCv.width === Math.ceil(W * sc) ? radarCv : document.createElement('canvas'); cv.width = cv.height = Math.ceil(W * sc);
   cv.x0 = px - W / 2; cv.z0 = pz - W / 2; cv.w = W; drawMapWorld(cv.getContext('2d'), cv.x0, cv.z0, W, W, sc); radarCv = cv;
@@ -277,7 +277,7 @@ setInterval(() => { if (started) radarRefresh(false); }, 1500);
 function mapLabels(){ return [...CITIES.map(g => [g.name, g.cx, g === GA ? EDGE + 75 : g.z0 - 40]), ['해안대교', 150, -900], ...ROADS.filter((R, k) => k % 2 === 0).map(R => { const p = R.pts[R.n >> 1]; return ['국도', p.x + 60, p.z]; })]; }
 
 // ---------- 도시 이동 (지도 화면) ----------
-function cityTravelCost(g){ const P = player, px = P.inCar ? P.car.x : P.pos.x, pz = P.inCar ? P.car.z : P.pos.z; return Math.max(100, Math.round(Math.hypot(g.cx - px, g.cz - pz) / 30 / 10) * 10); }
+function cityTravelCost(g){ const { x: px, z: pz } = herePos(); return Math.max(100, Math.round(Math.hypot(g.cx - px, g.cz - pz) / 30 / 10) * 10); }
 function cityTravel(g){
   const P = player; if (W.stars > 0) return notify('수배 중에는 이동할 수 없어요', 2);
   if (MS.active && (MS.type === 'race' || MS.type === 'hwrace') && MS.stage === 'go') return notify('레이스 중에는 쓸 수 없어요', 2);
@@ -295,7 +295,7 @@ function renderCityList(){
   const box = $('citylist'); if (!box) return; box.innerHTML = '';
   const P = player, px = P.inCar ? P.car.x : P.pos.x, pz = P.inCar ? P.car.z : P.pos.z, here = gridAt(px, pz, 20);
   for (const g of CITIES){ const b = document.createElement('button'), cost = cityTravelCost(g), lock = typeof storyCityLocked === 'function' && storyCityLocked(g);
-    b.innerHTML = `<b>${g.name}</b><span>${lock ? '🔒 스토리 진행 후' : g === here ? '지금 여기' : '$' + cost}</span>`; b.disabled = g === here || lock;
+    b.innerHTML = `<b>${g.name}</b><span>${lock ? '스토리 진행 후' : g === here ? '지금 여기' : '$' + cost}</span>`; b.disabled = g === here || lock;
     b.addEventListener('click', () => cityTravel(g)); box.append(b); }
 }
 

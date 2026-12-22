@@ -67,14 +67,13 @@ function buildRoofs(){
 // ---------- 실내: 나라 색으로 물들이고, 벽에 환영 간판 ----------
 function roomTint(A){ const P = PAL[A.key]; if (!ROOM.mat) return; const c = new THREE.Color(P ? P.inst : 0xffffff); c.lerp(new THREE.Color(0xffffff), .72); ROOM.mat.color.copy(c); }
 const enterRoomOH = enterRoom;
-enterRoom = function(s, tpl, svc, door, label){ enterRoomOH(s, tpl, svc, door, label); setTimeout(() => { if (ROOM.cur && ROOM.site === s){ roomTint(s.A); const R = ROOM.cur; if (R.sign){ R.sign.txt = `${s.A.name} · ${s.A.greet.split(' (')[0]}`; if (R.sign.m){ scene.remove(R.sign.m); R.sign.mat.map.dispose(); R.sign.mat.dispose(); R.sign.m = null; } } } }, 450); };
+enterRoom = function(s, tpl, svc, door, label){ enterRoomOH(s, tpl, svc, door, label); setTimeout(() => { if (ROOM.cur && ROOM.site === s){ roomTint(s.A); } }, 450); };
 // ---------- 민박집 (마을마다 한 채, 쉬기·저장) ----------
 function registerInns(){ for (const s of SITES){ if (s.kind !== 'village') continue; const P = PAL[s.A.key]; if (!P) continue; const sp = P.house === 'terrace' ? 34 : 26, cols = P.house === 'terrace' ? 2 : 4, hx = s.x - (cols - 1) / 2 * sp, hz = s.z - 1.5 * sp;
-  const d = { x: hx, z: hz + 9 }; addInter(d.x, d.z, `🚪 ${s.name} 민박집 들어가기`, () => enterRoom(s, 'apartment', 'home', d, `${s.name} 민박집`), 0x9be27a, 2.4); } }
+  const d = { x: hx, z: hz + 9 }; addInter(d.x, d.z, `${s.name} 민박집 들어가기`, () => enterRoom(s, 'apartment', 'home', d, `${s.name} 민박집`), 0x9be27a, 2.4); } }
 // ---------- 초기화 · 매 프레임 ----------
 const extrasInitOH = extrasInit;
 extrasInit = function(d){ extrasInitOH(d); try { buildRoofs(); } catch (e){ console.warn('roofs', e); } registerInns();
-  for (const R of Object.values(ROOMS)){ const s = { x: R.x, z: R.z - R.d / 2 + .25, txt: '환영합니다', bg: '#1a2a4a', fg: '#ffe8a0', rot: 0, h: Math.min(R.h - 1.2, 4.2), m: null }; ABSIGN.push(s); R.sign = s; }
   for (const A of ABROAD){ const ap = A.apObj, p = A.photo; if (!ap || !p) continue; const T = { uk: 'dbus', in: 'tuktuk', ke: 'jeep', aq: 'snowmo', ru: 'snowmo', eg: 'tuktuk', au: 'jeep', pe: 'jeep' }[A.key]; if (!T) continue;
     parkLocal(T, ap.tx - 30, ap.tz + 30, -Math.PI / 2); parkLocal(T, p.x + 12, p.z + 8, 0); if (A.key === 'aq'){ parkLocal('snowmo', p.x + 16, p.z + 8, 0); parkLocal('snowmo', p.x + 20, p.z + 8, 0); } } };
 let ohT = 0;

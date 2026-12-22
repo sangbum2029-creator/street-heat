@@ -27,21 +27,21 @@ let uiOpen = null;
 function openUI(kind){
   uiOpen = kind; paused = true; inp.fire = inp.aim = false; for (const k in keys) keys[k] = false;
   if (document.pointerLockElement) document.exitPointerLock?.();
-  $(kind === 'map' ? 'mapv' : 'shop').classList.remove('hidden');
+  $(kind === 'map' ? 'mapv' : 'shop').classList.remove('hidden'); $('shop').firstElementChild.className = 'rp'; $('shopList').className = 'ls';
   if (kind === 'shop') renderShop(); else if (kind === 'clothes') renderClothes(); else if (kind === 'paint') renderPaint(); else { bigCenterMe(); drawBigMap(); }
 }
 function closeUI(){
   if (!uiOpen) return; $('shop').classList.add('hidden'); $('mapv').classList.add('hidden');
-  const fromPause = uiOpen === 'mapP'; uiOpen = null;
+  const fromPause = uiOpen === 'mapP' || uiOpen === 'guideP'; uiOpen = null;
   if (fromPause){ $('pause').classList.remove('hidden'); renderPauseInfo(); return; }
   paused = false; last = performance.now(); tryLock();
 }
 function renderShop(){
-  const P = player; $('shopTitle').textContent = '총포상'; $('shopMoney').textContent = '$' + P.money.toLocaleString();
+  const P = player; $('shopTitle').textContent = '총포상'; $('shopMoney').textContent = uiMoney();
   const L = $('shopList'); L.innerHTML = '';
   SHOP.forEach(it => {
     const own = it.w && P.weapons[it.w]; if (own && WEAPONS[it.w].melee) return; const price = own ? it.ap : it.p;
-    const name = it.w ? (own ? `${it.n} 탄약` : it.n) : it.n, desc = it.w ? (own ? `${it.an}발` : `탄약 ${WEAPONS[it.w].start}발 포함`) : it.d;
+    const name = it.w ? (own ? `${it.n} 탄약` : it.n) : it.n, desc = it.w ? (own ? `${it.an}발` : WEAPONS[it.w].melee ? '가까이에서 휘둘러요' : `탄약 ${WEAPONS[it.w].start}발 포함`) : it.d;
     const b = document.createElement('button'); const left = document.createElement('div'), nm = document.createElement('b'), ds = document.createElement('span'), pr = document.createElement('em');
     nm.textContent = name; ds.textContent = desc; pr.textContent = '$' + price.toLocaleString(); left.append(nm, ds); b.append(left, pr);
     b.disabled = P.money < price || (it.ok && !it.ok(P));
@@ -61,20 +61,25 @@ $('bMap2').addEventListener('click', () => { $('pause').classList.add('hidden');
 // ---------- 전체 지도·목적지 ----------
 let WP = null;
 const bigmap = $('bigmap'), bctx = bigmap.getContext('2d');
+// 지도 기호 설명: 지금 지도에 쓰는 기호만
+function mapLegend(){ const L = $('maplg'); if (L.firstChild) return; for (const t of ['추', '◆', '!', '★', '+', '편', '$', '총', '옷', '경', '관', '국', '공', '항', 'H', '뛰', '기', '탱', '전', '함', '정', '우']){ const li = uiEl('li'), i = uiEl('i', '', t); i.style.background = MAP_ICON[t][0]; li.append(i, MAP_ICON[t][1]); L.append(li); } }
 function drawBigMap(){
-  const S = bigmap.width, { k, ox, oy } = bigK(), w2m = (x, z) => [ox + (x - MX0) * k, oy + (z - MZ0) * k];
-  bctx.fillStyle = '#244a5e'; bctx.fillRect(0, 0, S, S); bctx.drawImage(mapCv, ox, oy, MWW * k, MWH * k); for (const A of ABROAD_MAPS) A.draw(bctx, ox, oy, k); if (radarCv) bctx.drawImage(radarCv, ox + (radarCv.x0 - MX0) * k, oy + (radarCv.z0 - MZ0) * k, radarCv.w * k, radarCv.w * k);
-  bctx.font = '900 22px "Noto Sans KR",sans-serif'; bctx.textAlign = 'center'; bctx.textBaseline = 'middle'; bctx.lineWidth = 5; bctx.strokeStyle = 'rgba(0,0,0,.65)'; bctx.fillStyle = '#fff';
+  mapLegend();
+  // 화면 크기에 맞춰 다시 그려 휴대폰에서도 글씨와 기호가 같은 크기로 보이게 한다
+  const cw = bigmap.clientWidth || 600, px2 = Math.round(cw * Math.min(2, devicePixelRatio || 1)); if (bigmap.width !== px2) bigmap.width = bigmap.height = px2;
+  const S = bigmap.width, u = S / cw, { k, ox, oy } = bigK(), w2m = (x, z) => [ox + (x - MX0) * k, oy + (z - MZ0) * k];
+  bctx.fillStyle = MAP_C.sea; bctx.fillRect(0, 0, S, S); bctx.drawImage(mapCv, ox, oy, MWW * k, MWH * k); for (const A of ABROAD_MAPS) A.draw(bctx, ox, oy, k); if (radarCv) bctx.drawImage(radarCv, ox + (radarCv.x0 - MX0) * k, oy + (radarCv.z0 - MZ0) * k, radarCv.w * k, radarCv.w * k);
+  bctx.font = `900 ${14 * u}px "Noto Sans KR",sans-serif`; bctx.textAlign = 'center'; bctx.textBaseline = 'middle'; bctx.lineWidth = 4 * u; bctx.lineJoin = 'round'; bctx.strokeStyle = '#fffaf0'; bctx.fillStyle = '#1c1a17';
   for (const [t, x, z] of [...mapLabels(), ['고속도로', 330, -1720]]){ const [sx, sy] = w2m(x, z); bctx.strokeText(t, sx, sy); bctx.fillText(t, sx, sy); }
-  const icon = (x, z, t, bg, r = 13) => { const [sx, sy] = w2m(x, z); bctx.fillStyle = bg; bctx.beginPath(); bctx.arc(sx, sy, r, 0, 7); bctx.fill(); bctx.fillStyle = '#fff'; bctx.font = `900 ${r * 1.1}px "Noto Sans KR",sans-serif`; bctx.textAlign = 'center'; bctx.textBaseline = 'middle'; bctx.fillText(t, sx, sy + 1); };
-  const route = gpsRoute(); if (route.length > 1){ bctx.strokeStyle = '#b06cff'; bctx.lineWidth = 6; bctx.lineJoin = 'round'; bctx.beginPath(); route.forEach(([x, z], i) => { const [sx, sy] = w2m(x, z); i ? bctx.lineTo(sx, sy) : bctx.moveTo(sx, sy); }); bctx.stroke(); }
+  const icon = (x, z, t, bg, r = 13) => { const [sx, sy] = w2m(x, z); if (sx < -20 || sy < -20 || sx > S + 20 || sy > S + 20) return; r = 9.5 * u; bctx.fillStyle = mapTone(t, bg); bctx.beginPath(); bctx.arc(sx, sy, r, 0, 7); bctx.fill(); bctx.fillStyle = '#fff'; bctx.font = `900 ${r * 1.1}px "Noto Sans KR",sans-serif`; bctx.textAlign = 'center'; bctx.textBaseline = 'middle'; bctx.fillText(t, sx, sy + 1); };
+  const route = gpsRoute(); if (route.length > 1){ bctx.strokeStyle = '#b8301a'; bctx.lineWidth = 4 * u; bctx.lineJoin = 'round'; bctx.beginPath(); route.forEach(([x, z], i) => { const [sx, sy] = w2m(x, z); i ? bctx.lineTo(sx, sy) : bctx.moveTo(sx, sy); }); bctx.stroke(); }
   icon(POI.hosp.x, POI.hosp.z, '+', '#1f9c63'); if (POI.hosp2) icon(POI.hosp2.x, POI.hosp2.z, '+', '#1f9c63'); for (const h of POI.hospX) icon(h.x, h.z, '+', '#1f9c63', 11); for (const c of POI.copsX) icon(c.x, c.z, '경', '#1f4fb0', 10); if (typeof storyMapIcon === 'function') storyMapIcon(icon); if (POI.rest) icon(POI.rest.x, POI.rest.z, '휴', '#c2391e', 11); icon(POI.garage.x, POI.garage.z, '$', '#6b5a3a'); icon(POI.shop.x, POI.shop.z, '총', '#c2561a'); icon(POI.cops.x, POI.cops.z, '경', '#2a4fa8'); if (POI.clothes) icon(POI.clothes.x, POI.clothes.z, '옷', '#a0368a', 11); for (const s of STORES) icon(s.x, s.z, '편', '#0f7a3c', 9);
-  if (MS.active && MS.mx !== undefined) icon(MS.mx, MS.mz, MS.type === 'bounty' ? '!' : MS.type === 'race' ? 'R' : '$', '#e8a317', 15);
+  if (MS.active && MS.mx !== undefined) icon(MS.mx, MS.mz, '!');
   if (WP) icon(WP.x, WP.z, '◆', '#b06cff', 12);
   for (const q of NET.peers.values()){ if (!q.buf.length) continue; const [sx, sy] = w2m(q.x, q.z); bctx.fillStyle = '#39d0ff'; bctx.beginPath(); bctx.arc(sx, sy, 7, 0, 7); bctx.fill(); bctx.font = '900 14px "Noto Sans KR",sans-serif'; bctx.lineWidth = 4; bctx.strokeStyle = '#000a'; bctx.strokeText(q.name, sx, sy - 14); bctx.fillStyle = '#fff'; bctx.fillText(q.name, sx, sy - 14); }
-  const P = player, px = P.inCar ? P.car.x : P.pos.x, pz = P.inCar ? P.car.z : P.pos.z, [ax, ay] = w2m(px, pz), yaw = P.inCar ? P.car.yaw : P.yaw;
-  bctx.save(); bctx.translate(ax, ay); bctx.rotate(Math.PI - yaw); bctx.fillStyle = '#fff'; bctx.strokeStyle = '#000'; bctx.lineWidth = 3;
-  bctx.beginPath(); bctx.moveTo(0, -14); bctx.lineTo(10, 10); bctx.lineTo(0, 4); bctx.lineTo(-10, 10); bctx.closePath(); bctx.stroke(); bctx.fill(); bctx.restore();
+  const P = player, { x: px, z: pz } = herePos(), [ax, ay] = w2m(px, pz), yaw = P.inCar ? P.car.yaw : P.yaw;
+  bctx.save(); bctx.translate(ax, ay); bctx.rotate(Math.PI - yaw); bctx.scale(u * .66, u * .66); bctx.fillStyle = '#1c1a17'; bctx.strokeStyle = '#fffaf0'; bctx.lineWidth = 6;
+  bctx.beginPath(); bctx.moveTo(0, -20); bctx.lineTo(14, 14); bctx.lineTo(0, 6); bctx.lineTo(-14, 14); bctx.closePath(); bctx.stroke(); bctx.fill(); bctx.restore();
 }
 function bigTap(e){
   const r = bigmap.getBoundingClientRect(), S = bigmap.width, { k, ox, oy } = bigK(), x = ((e.clientX - r.left) / r.width * S - ox) / k + MX0, z = ((e.clientY - r.top) / r.height * S - oy) / k + MZ0;
@@ -83,7 +88,7 @@ function bigTap(e){
   if (WP) netPing(WP);
   drawBigMap();
 }
-const wpMarker = new THREE.Mesh(new THREE.CylinderGeometry(.9, .9, 60, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0xb06cff, transparent: true, opacity: .25, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+const wpMarker = new THREE.Mesh(new THREE.CylinderGeometry(.9, .9, 60, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0xff5a36, transparent: true, opacity: .3, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
 wpMarker.geometry.translate(0, 30, 0); wpMarker.visible = false; scene.add(wpMarker);
 // 격자 도로를 따라 가는 경로 (L자)
 function gpsTarget(){ if (TX.active && TX.tx !== undefined) return { x: TX.tx, z: TX.tz }; const ut = upGpsTarget(); if (ut) return ut; if (MS.active && MS.mx !== undefined && MS.type !== 'escape') return { x: MS.mx, z: MS.mz }; return WP; }
@@ -95,7 +100,7 @@ function gridRoute(g, px, pz, tx, tz, pts){
 }
 function gpsRoute(){
   const t = gpsTarget(); if (!t || !player) return [];
-  const px = player.inCar ? player.car.x : player.pos.x, pz = player.inCar ? player.car.z : player.pos.z;
+  const { x: px, z: pz } = herePos();
   if (Math.hypot(t.x - px, t.z - pz) < 25) return [];
   const gp = gridAt(px, pz, 6), gt = gridAt(t.x, t.z, 6), pts = [[px, pz]];
   if (gp && gp === gt){ gridRoute(gp, px, pz, t.x, t.z, pts); pts.push([t.x, t.z]); return pts; }
@@ -109,13 +114,13 @@ let routeCache = [], routeT = 0, searchC = null;
 function drawRadarExtras(ctx, toR, R){
   routeT -= 1; if (routeT <= 0){ routeT = 15; routeCache = gpsRoute(); }
   if (routeCache.length > 1){ ctx.save(); ctx.beginPath(); ctx.arc(R, R, R - 3, 0, 7); ctx.clip();
-    ctx.strokeStyle = '#000a'; ctx.lineWidth = 7; ctx.lineJoin = ctx.lineCap = 'round'; ctx.beginPath(); routeCache.forEach(([x, z], k) => { const [sx, sy] = toR(x, z); k ? ctx.lineTo(sx, sy) : ctx.moveTo(sx, sy); }); ctx.stroke();
-    ctx.strokeStyle = '#b06cff'; ctx.lineWidth = 4; ctx.stroke(); ctx.restore(); }
+    ctx.strokeStyle = '#fffaf0'; ctx.lineWidth = 8; ctx.lineJoin = ctx.lineCap = 'round'; ctx.beginPath(); routeCache.forEach(([x, z], k) => { const [sx, sy] = toR(x, z); k ? ctx.lineTo(sx, sy) : ctx.moveTo(sx, sy); }); ctx.stroke();
+    ctx.strokeStyle = '#b8301a'; ctx.lineWidth = 4.5; ctx.stroke(); ctx.restore(); }
   if (W.stars > 0 && W.escT > .5 && W.lastSeen){ const [sx, sy] = toR(W.lastSeen.x, W.lastSeen.z), zr = Math.abs(toR(W.lastSeen.x + 60, W.lastSeen.z)[0] - sx) || 60;
     const rr = Math.hypot(toR(W.lastSeen.x + 60, W.lastSeen.z)[0] - sx, toR(W.lastSeen.x + 60, W.lastSeen.z)[1] - sy);
     ctx.fillStyle = Math.floor(gameT * 3) % 2 ? 'rgba(255,60,60,.18)' : 'rgba(60,100,255,.18)'; ctx.beginPath(); ctx.arc(sx, sy, rr || zr, 0, 7); ctx.fill(); }
   const icon = (x, z, t, bg) => { let [sx, sy] = toR(x, z); const dx = sx - R, dy = sy - R, dd = Math.hypot(dx, dy); if (dd > R - 12){ return; }
-    ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(sx, sy, 8, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = '900 9px "Noto Sans KR",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, sx, sy + .5); };
+    ctx.fillStyle = mapTone(t, bg); ctx.beginPath(); ctx.arc(sx, sy, 9, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = '900 9px "Noto Sans KR",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, sx, sy + .5); };
   icon(POI.shop.x, POI.shop.z, '총', '#c2561a'); icon(POI.cops.x, POI.cops.z, '경', '#2a4fa8'); if (POI.clothes) icon(POI.clothes.x, POI.clothes.z, '옷', '#a0368a');
   for (const s of STORES) if (s.cd <= 0) icon(s.x, s.z, '편', '#0f7a3c');
   if (TX.active && TX.tx !== undefined) icon(TX.tx, TX.tz, TX.stage === 'find' ? '손' : '목', '#e8a317');
@@ -129,13 +134,13 @@ function updateSpray(dt){
   if (!P.inCar || sprayCD > 0 || P.car === MS.car){ sprayT = 0; return; }
   const c = P.car, GG = nearestGarage(c.x, c.z); if (Math.hypot(c.x - GG.x, c.z - GG.z) > 7 || Math.abs(c.vF) > 4) { sprayT = 0; return; }
   if (W.stars === 0 && c.hp >= c.maxHp) return;
-  if (P.money < 100){ if (sprayT === 0) notify('정비비 $100이 부족하다', 2); sprayT = -9; return; }
-  if (copsNear(c, 30) && W.stars > 0){ if (sprayT === 0) notify('경찰이 보고 있어 정비소를 쓸 수 없다', 2); sprayT = -9; return; }
+  if (P.money < 100){ if (sprayT === 0) notify('정비비 $100이 모자라요', 2); sprayT = -9; return; }
+  if (copsNear(c, 30) && W.stars > 0){ if (sprayT === 0) notify('경찰이 보고 있어서 정비소를 쓸 수 없어요', 2); sprayT = -9; return; }
   if (sprayT < 0) return;
   sprayT += dt; hud.hint.innerHTML = '정비 중…';
   if (sprayT > 1.6){
     P.money -= 100; const paint = pick(PAINT.filter(p => p !== c.paint)); c.paint = paint; const g = carGeo(c.type, paint); c.body.geometry = g.body; c.glass.geometry = g.glass;
-    c.hp = c.maxHp; c.fireT = -1; const had = W.stars > 0; clearWanted(true); if (had) notify('도색 완료! 경찰이 차를 못 알아본다');
+    c.hp = c.maxHp; c.fireT = -1; const had = W.stars > 0; clearWanted(true); if (had) notify('도색을 마쳤어요. 경찰이 차를 못 알아봐요');
     notify('수리·도색 완료 (-$100)'); sfx('mission'); onEvent('spray'); sprayCD = 6; sprayT = 0; updateHUD(true);
   }
 }
@@ -158,7 +163,7 @@ function gstarsInit(){
   }
 }
 function updateGstars(dt){
-  const P = player, px = P.inCar ? P.car.x : P.pos.x, pz = P.inCar ? P.car.z : P.pos.z;
+  const P = player, { x: px, z: pz } = herePos();
   for (const g of gstars){
     if (gstarGot.has(g.k)){ g.m.visible = false; continue; }
     g.m.rotation.y += dt * 2; g.m.position.y = 1.1 + Math.sin(gameT * 2 + g.k) * .15;
@@ -194,10 +199,10 @@ function startRace(){
   }
   MS.cps = cps; MS.cpi = 0; let L = 0, px = player.pos.x, pz = player.pos.z; for (const [x, z] of cps){ L += Math.abs(x - px) + Math.abs(z - pz); px = x; pz = z; }
   MS.limit = Math.round(L / 17 + 12); MS.timeLeft = MS.limit;
-  showCenter('새 미션', '스트리트 레이스: 체크포인트 8개를 통과하라', 'win', 3); sfx('mission');
+  showCenter('새 미션', '스트리트 레이스: 체크포인트 8개를 지나가세요', 'win', 3); sfx('mission');
 }
 function updateRace(dt){
-  const P = player, px = P.inCar ? P.car.x : P.pos.x, pz = P.inCar ? P.car.z : P.pos.z;
+  const P = player, { x: px, z: pz } = herePos();
   if (MS.stage === 'car'){ objText = '<b>레이스</b> 먼저 아무 차나 타라 (F)'; raceRing.visible = false; marker.visible = false; MS.mx = undefined; if (P.inCar){ MS.stage = 'go'; MS.timeLeft = MS.limit; showCenter('출발!', `제한 시간 ${MS.limit}초`, 'win', 1.5); sfx('star'); } return; }
   MS.timeLeft -= dt;
   const [cx, cz] = MS.cps[MS.cpi], d = Math.hypot(cx - px, cz - pz);
@@ -217,7 +222,7 @@ function updateEscape(dt){
   marker.visible = false; MS.timeLeft -= dt;
   if (W.stars === 0){ missionDone(); return; }
   if (MS.timeLeft <= 0){ missionFail('시간 초과'); return; }
-  objText = `<b>도주</b> 경찰을 따돌려라 · 남은 시간 ${Math.ceil(MS.timeLeft)}초 · 정비소에서 도색해도 된다`;
+  objText = `<b>도주</b> 경찰 따돌리기 · 남은 시간 ${Math.ceil(MS.timeLeft)}초 · 정비소에서 도색해도 돼요`;
 }
 
 // ---------- 체포 ----------
@@ -232,7 +237,7 @@ function updateBust(dt){
     P.money -= fine; W.busted = true; clearWanted(true); if (MS.active) missionFail('체포되어 미션 실패');
     for (const h of humans) if (h.hostile && h.kind === 'cop'){ h.hostile = false; h.state = 'walk'; h.anim.aim = 0; h.anim.hold = null; assignRoute(h); }
     { const CP = nearestCops(P.pos.x, P.pos.z); P.pos.set(CP.x, .15, CP.z); } P.vx = P.vz = 0; camSm = null;
-    showCenter('체포됨', `벌금 $${fine} · 경찰서에서 풀려났다`, 'dead', 3.5); sfx('fail'); updateHUD(true); }
+    showCenter('체포됨', `벌금 $${fine} · 경찰서에서 풀려났어요`, 'dead', 3.5); sfx('fail'); updateHUD(true); }
 }
 
 // ---------- 묶어서 매 프레임 ----------

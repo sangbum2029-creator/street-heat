@@ -1,7 +1,7 @@
 // =================== 업그레이드: 새 장소·편의 기능·설정·업적 ===================
-ACH.push(['bridge', '바다 건너', '해안대교를 건넜다'], ['nv', '두 도시 여행자', '노스밸리에 처음 왔다'], ['speed200', '질주 본능', '시속 200km 돌파'], ['pvp1', '첫 대결', '온라인에서 플레이어를 쓰러뜨렸다'],
+ACH.push(['bridge', '바다 건너', '해안대교 건너기'], ['nv', '두 도시 여행자', '노스밸리에 처음 가기'], ['speed200', '질주 본능', '시속 200km 돌파'], ['pvp1', '첫 대결', '온라인에서 다른 플레이어 쓰러뜨리기'],
   ['pkg10', '소포 사냥꾼', '숨겨진 소포 10개'], ['pkg20', '완벽한 수집가', '숨겨진 소포 20개 모두'], ['house', '내 집 마련', '안전가옥 구입'], ['drift', '드리프트 킹', '한 번에 드리프트 3000점'],
-  ['near10', '간발의 차', '니어미스 10번'], ['rampage', '소탕 작전', '갱단 소탕전 성공'], ['medic5', '구급대원', '환자 5명 이송'], ['vigil3', '자경단', '수배 차량 3대 저지'], ['streak5', '학살자', '5연속 처치'], ['country', '시골 바람', '북부 시골을 달렸다']);
+  ['near10', '간발의 차', '니어미스 10번'], ['rampage', '소탕 작전', '갱단 소탕전 성공'], ['medic5', '구급대원', '환자 5명 이송'], ['vigil3', '자경단', '수배 차량 3대 저지'], ['streak5', '학살자', '5연속 처치'], ['country', '시골 바람', '북부 시골 달리기']);
 Object.assign(SET, Object.assign({ traffic: 1, peds: 1, shadow: 1, fps: 0, shake: 1 }, SET));
 const TRAFFIC_K = () => [.55, 1, 1.5][SET.traffic ?? 1], PED_K = () => [.5, 1, 1.45][SET.peds ?? 1];
 const UPI = { inter: [], houses: [], owned: new Set(), fpsT: 0, fpsN: 0, tipI: 0, saveT: -99, gp: { on: false, prev: [] }, paintAt: null };
@@ -41,9 +41,9 @@ function nearestCops(x, z){ const L = [POI.cops, POI.cops2].filter(Boolean); ret
 // ---------- 차 도색 고르기 ----------
 const PAINT_OPTS = [['빨강', '#b8261b'], ['검정', '#141414'], ['흰색', '#e8ecee'], ['은색', '#a7b4bc'], ['파랑', '#1f6fb2'], ['청록', '#138a72'], ['보라', '#6c2f8e'], ['주황', '#c75a10'], ['노랑', '#d9b310'], ['남색', '#0d3b66'], ['분홍', '#d94f8a'], ['라임', '#7cc242']];
 function renderPaint(){
-  const P = player, c = P.car; $('shopTitle').textContent = '차 도색'; $('shopMoney').textContent = '$' + P.money.toLocaleString(); const L = $('shopList'); L.innerHTML = '';
+  const P = player, c = P.car; $('shopTitle').textContent = '차 도색'; $('shopMoney').textContent = uiMoney(); const L = $('shopList'); L.innerHTML = '';
   for (const [n, hex] of PAINT_OPTS){ const b = document.createElement('button'), left = document.createElement('div'), nm = document.createElement('b'), ds = document.createElement('span'), pr = document.createElement('em');
-    nm.textContent = n; ds.textContent = c && c.paint === hex ? '지금 색' : '도색 $50'; ds.style.color = hex; pr.textContent = '$50'; left.append(nm, ds); b.append(left, pr);
+    nm.textContent = n; ds.textContent = c && c.paint === hex ? '지금 색' : '도색 $50'; nm.prepend(uiSwatch(hex)); pr.textContent = '$50'; left.append(nm, ds); b.append(left, pr);
     b.disabled = !c || c.paint === hex || P.money < 50;
     b.addEventListener('click', () => { if (!c || P.money < 50) return; P.money -= 50; c.paint = hex; const g = carGeo(c.type, hex); c.body.geometry = g.body; c.glass.geometry = g.glass; sfx('cash'); renderPaint(); updateHUD(true); });
     L.appendChild(b); }
@@ -65,7 +65,7 @@ const applySettings0 = applySettings;
 applySettings = function(save){ applySettings0(save); applyUpSettings(); };
 function applyUpSettings(){
   const L = { bTraffic: '교통량: ' + ['적게', '보통', '많이'][SET.traffic], bPeds: '행인: ' + ['적게', '보통', '많이'][SET.peds], bShadow: '그림자: ' + (SET.shadow ? '켬' : '끔'), bFps: 'FPS 표시: ' + (SET.fps ? '켬' : '끔'), bShake: '화면 흔들림: ' + (SET.shake ? '켬' : '끔') };
-  for (const k in L){ const b = $(k); if (b) b.textContent = L[k]; }
+  for (const k in L) setOpt(k, L[k]);
   sun.castShadow = !!SET.shadow; $('fps').classList.toggle('hidden', !SET.fps);
 }
 function togglePhoto(on){ document.body.classList.toggle('nohud', on ?? !document.body.classList.contains('nohud')); if (document.body.classList.contains('nohud')) notify('사진 모드: O 키나 화면을 두 번 눌러 돌아가요', 2.5); }
@@ -97,7 +97,7 @@ endMission = function(){ endMission0(); MS.hw = false; };
 const applyCheat0 = applyCheat;
 applyCheat = function(code){
   const P = player, tp = (x, z, msg) => { if (P.inCar){ const c = P.car; c.x = x; c.z = z; c.vx = c.vz = c.vF = 0; syncCar(c); } else P.pos.set(x, groundY(x, z), z); camSm = null; return msg; };
-  if (code === '눈와라'){ setWeather('snow', false); UPW.snow = Math.max(UPW.snow, .6); return '눈이 펑펑 내려요 ❄'; }
+  if (code === '눈와라'){ setWeather('snow', false); UPW.snow = Math.max(UPW.snow, .6); return '눈이 펑펑 내려요'; }
   if (code === '안개'){ setWeather('fog', false); return '짙은 안개가 꼈어요'; }
   if (code === '천둥'){ setWeather('storm', false); return '천둥번개가 쳐요'; }
   if (code === '맑음'){ setWeather('clear', false); UPW.snow = 0; return '날씨가 갰어요'; }
@@ -128,7 +128,7 @@ function upUIInit(d){
   $('bPhoto').addEventListener('click', () => { setPaused(false); togglePhoto(true); });
   $('bSkip').addEventListener('click', () => { if (!MS.active) return; endMission(); MS.cool = 25; notify('미션을 건너뛰었어요', 2); renderPauseInfo(); });
   $('bFast').addEventListener('click', fastTravel);
-  $('bCities').addEventListener('click', () => { const b = $('citylist'); b.classList.toggle('hidden'); if (!b.classList.contains('hidden')){ renderCityList(); requestAnimationFrame(() => b.scrollIntoView({ block: 'end', behavior: 'smooth' })); } });
+  $('bCities').addEventListener('click', () => { const b = $('citylist'); b.classList.toggle('hidden'); if (!b.classList.contains('hidden')){ renderCityList(); requestAnimationFrame(() => b.scrollIntoView({ block: 'nearest' })); } });
   $('bPaint').addEventListener('click', e => { e.stopPropagation(); openUI('paint'); });
   addEventListener('keydown', e => { if (e.target && e.target.tagName === 'INPUT') return; if (e.code === 'KeyO' && started) togglePhoto(); });
   let lastTap = 0; $('c').addEventListener('pointerdown', () => { if (!document.body.classList.contains('nohud')) return; const t = performance.now(); if (t - lastTap < 350) togglePhoto(false); lastTap = t; });
@@ -138,7 +138,7 @@ function upSnap(){ return { houses: [...UPI.owned], pk: [...UPP.pkGot], tb: UPP.
 // ---------- 큰 지도 확대·이동 ----------
 const BIGV = { z: 1, cx: MX0 + MWW / 2, cz: MZ0 + MWH / 2 };
 function bigClampV(){ BIGV.cx = clamp(BIGV.cx, MX0, MX0 + MWW); BIGV.cz = clamp(BIGV.cz, MZ0, MZ0 + MWH); }
-function bigCenterMe(){ const P = player; if (!P) return; BIGV.z = 4; BIGV.cx = P.inCar ? P.car.x : P.pos.x; BIGV.cz = P.inCar ? P.car.z : P.pos.z; bigClampV(); }
+function bigCenterMe(){ const P = player; if (!P) return; BIGV.z = 4; const q = herePos(); BIGV.cx = q.x; BIGV.cz = q.z; bigClampV(); }
 function bigZoom(f, sx, sy){
   const a = bigK(), wx = (sx - a.ox) / a.k + MX0, wz = (sy - a.oy) / a.k + MZ0; BIGV.z = clamp(BIGV.z * f, .18, 16);
   const b = bigK(); BIGV.cx += wx - ((sx - b.ox) / b.k + MX0); BIGV.cz += wz - ((sy - b.oy) / b.k + MZ0); bigClampV(); drawBigMap();

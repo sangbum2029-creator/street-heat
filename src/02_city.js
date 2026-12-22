@@ -41,17 +41,27 @@ function canvasTex(w, h, draw, repeat = true, srgb = true){
 }
 function noiseFill(g, w, h, base, n, a){ g.fillStyle = base; g.fillRect(0, 0, w, h); for (let i = 0; i < n; i++){ const v = Math.random(); g.fillStyle = `rgba(${v < .5 ? '0,0,0' : '255,255,255'},${Math.random() * a})`; g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 3, 1 + Math.random() * 3); } }
 const TEX = {};
+// 상가 1층 텍스처: 가게 8곳이 한 장. 가게 이름은 그 나라 말로 적는다
+const SHOP_NAMES = { ko: ['세탁소', '김밥', '안경', '꽃집', '문구점', '미용실', '빵집', '철물점'], ja: ['食堂', '花屋', '本屋', '床屋', '喫茶店', 'パン', '文具', '薬局'], en: ['BAKERY', 'BOOKS', 'OPTICS', 'FLOWERS', 'BARBER', 'DELI', 'HARDWARE', 'CAFE'] };
+// 밤에는 간판과 진열창만 은은하게 빛난다
+function shopGlow(t){ return canvasTex(1024, 128, g => { g.fillStyle = '#000'; g.fillRect(0, 0, 1024, 128); for (let k = 0; k < 8; k++) for (const [a, y, w, h] of [[10, 8, 236, 56], [16, 96, 148, 136], [180, 96, 56, 136]]) g.drawImage(t.image, k * 256 + a, y, w, h, k * 128 + a / 2, y / 2, w / 2, h / 2); }); }
+function shopTex(names){
+  return canvasTex(2048, 256, (g, w, h) => { const r = mulberry32(names[0].charCodeAt(0));
+    names.forEach((n, k) => { const x = k * 256, C = [['#b8301a', '#fff8ea'], ['#f5eedd', '#1c1a17'], ['#1e6b57', '#fff8ea'], ['#e2b64a', '#1c1a17'], ['#2d4a6b', '#fff8ea'], ['#f5eedd', '#b8301a'], ['#6b3f28', '#ffe9c0'], ['#3a4440', '#fff8ea']][k];
+      g.fillStyle = ['#8d8270', '#6f6a60', '#7f6a52', '#5f665f'][k % 4]; g.fillRect(x, 0, 256, h); g.fillStyle = C[0]; g.fillRect(x + 10, 8, 236, 56); g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(x + 10, 64, 236, 5);
+      g.fillStyle = C[1]; g.textAlign = 'center'; g.textBaseline = 'middle'; let px = 44; g.font = `400 ${px}px "Black Han Sans","Noto Sans KR","Noto Sans JP",sans-serif`; const tw = g.measureText(n).width; if (tw > 214) g.font = `400 ${px * 214 / tw}px "Black Han Sans","Noto Sans KR",sans-serif`; g.fillText(n, x + 128, 38);
+      if (k % 2){ for (let i = 0; i < 12; i++){ g.fillStyle = i % 2 ? '#f5eedd' : C[0] === '#f5eedd' ? '#b8301a' : C[0]; g.fillRect(x + 8 + i * 20, 70, 20, 22); } g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(x + 8, 92, 240, 4); }
+      const win = (a, b, inner) => { g.fillStyle = '#26282a'; g.fillRect(x + a - 5, 91, b + 10, 146); const q = g.createLinearGradient(0, 96, 0, 232); q.addColorStop(0, inner[0]); q.addColorStop(1, inner[1]); g.fillStyle = q; g.fillRect(x + a, 96, b, 136); };
+      const I = [['#c9b48a', '#6b5638'], ['#d8c59a', '#7a5f3e'], ['#bcc7c4', '#5a6664'], ['#c8b79a', '#5f4f3c']][k % 4]; win(16, 148, I); win(180, 56, I);
+      for (let s = 0; s < 3; s++){ g.fillStyle = 'rgba(40,28,18,.55)'; g.fillRect(x + 16, 134 + s * 32, 148, 4); for (let i = 0; i < 9; i++){ const bh = 10 + r() * 14; g.fillStyle = ['#b8301a', '#e2b64a', '#1e6b57', '#f0e4c8', '#2d4a6b', '#a9794e'][Math.floor(r() * 6)]; g.globalAlpha = .85; g.fillRect(x + 20 + i * 16, 134 + s * 32 - bh, 11, bh); g.globalAlpha = 1; } }
+      g.fillStyle = '#1f2122'; g.fillRect(x + 88, 96, 4, 136); g.fillRect(x + 180, 158, 56, 4); g.fillStyle = '#d8b04a'; g.fillRect(x + 186, 170, 5, 30); if (k % 3 === 0){ g.fillStyle = '#f5eedd'; g.fillRect(x + 108, 178, 40, 46); g.fillStyle = '#b8301a'; g.fillRect(x + 114, 186, 28, 6); g.fillStyle = '#645c4e'; for (let i = 0; i < 3; i++) g.fillRect(x + 114, 198 + i * 8, 28, 3); }
+      g.fillStyle = 'rgba(255,255,255,.13)'; g.beginPath(); g.moveTo(x + 16, 232); g.lineTo(x + 70, 96); g.lineTo(x + 100, 96); g.lineTo(x + 46, 232); g.fill(); g.beginPath(); g.moveTo(x + 180, 190); g.lineTo(x + 216, 96); g.lineTo(x + 232, 96); g.lineTo(x + 196, 190); g.fill(); g.fillStyle = '#4a463e'; g.fillRect(x, 238, 256, 18); });
+  });
+}
 function makeGroundTextures(){
   TEX.walk = canvasTex(128, 128, (g, w, h) => { noiseFill(g, w, h, '#b3ada4', 900, .06); g.strokeStyle = 'rgba(70,64,58,.35)'; g.lineWidth = 2; for (let i = 0; i <= 4; i++){ g.beginPath(); g.moveTo(i * 32, 0); g.lineTo(i * 32, h); g.stroke(); g.beginPath(); g.moveTo(0, i * 32); g.lineTo(w, i * 32); g.stroke(); } });
   TEX.grass = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#5f9443'; g.fillRect(0, 0, w, h); for (let i = 0; i < 2600; i++){ const v = Math.random(); g.fillStyle = v < .4 ? 'rgba(40,80,30,.35)' : v < .8 ? 'rgba(120,170,70,.3)' : 'rgba(170,160,90,.25)'; g.fillRect(Math.random() * w, Math.random() * h, 1, 2 + Math.random() * 3); } });
-  TEX.shop = canvasTex(512, 128, (g, w, h) => {
-    g.fillStyle = '#2b2d31'; g.fillRect(0, 0, w, h);
-    for (let k = 0; k < 4; k++){ const x = k * 128; g.fillStyle = ['#1d2a38', '#2a2018', '#1f2b24', '#2b1f2f'][k]; g.fillRect(x + 8, 34, 112, 90);
-      const gr = g.createLinearGradient(0, 34, 0, 124); gr.addColorStop(0, 'rgba(255,255,255,.22)'); gr.addColorStop(.5, 'rgba(255,255,255,.04)'); gr.addColorStop(1, 'rgba(255,255,255,.12)'); g.fillStyle = gr; g.fillRect(x + 8, 34, 112, 90);
-      g.fillStyle = '#9aa0a6'; g.fillRect(x + 6, 32, 116, 3); g.fillRect(x + 62, 34, 3, 90); g.fillRect(x, 0, 6, h);
-      g.fillStyle = ['#c0392b', '#2471a3', '#d4ac0d', '#239b56'][k]; g.fillRect(x + 10, 6, 108, 20); }
-  });
-  TEX.shopE = canvasTex(512, 128, (g, w, h) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); for (let k = 0; k < 4; k++){ g.fillStyle = ['#ffd9a0', '#ffe8c0', '#d8ecff', '#ffd0e0'][k]; g.fillRect(k * 128 + 10, 40, 108, 80); g.fillStyle = '#fff3d0'; g.fillRect(k * 128 + 12, 8, 104, 16); } });
+  for (const k in SHOP_NAMES) TEX['shop_' + k] = shopTex(SHOP_NAMES[k]);
   TEX.house = canvasTex(512, 256, (g, w, h) => {
     g.fillStyle = '#f2efe8'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(0,0,0,.07)'; for (let y = 0; y < h; y += 8) g.fillRect(0, y, w, 2);
     for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++){ const x = c * 128 + 40, y = r * 128 + 34;
@@ -74,6 +84,12 @@ function pushQuad(b, p0, p1, p2, p3, n, u0, v0, u1, v1, c){
 }
 function pushTri(b, p0, p1, p2, n, c){ const base = b.count; b.p.push(...p0, ...p1, ...p2); for (let i = 0; i < 3; i++){ b.n.push(...n); b.c.push(c.r, c.g, c.b); b.uv.push(0, 0); } b.idx.push(base, base + 1, base + 2); b.count += 3; }
 const TEXW = 32, TEXH = 28, WHITE = col(0xffffff);
+// 상가 벽: 벽 길이에 맞춰 가게 수를 정해 간판이 잘리지 않게 한다 (가게 하나가 4m쯤)
+function shopWalls(b, x0, x1, z0, z1, h, k){
+  const W = x1 - x0, D = z1 - z0, n = L => Math.max(1, Math.round(L / 4)) / 8, u = i => ((k + i * 3) % 8) / 8, c = WHITE;
+  pushQuad(b, [x0, 0, z1], [x1, 0, z1], [x1, h, z1], [x0, h, z1], [0, 0, 1], u(0), 0, u(0) + n(W), 1, c); pushQuad(b, [x1, 0, z0], [x0, 0, z0], [x0, h, z0], [x1, h, z0], [0, 0, -1], u(1), 0, u(1) + n(W), 1, c);
+  pushQuad(b, [x1, 0, z1], [x1, 0, z0], [x1, h, z0], [x1, h, z1], [1, 0, 0], u(2), 0, u(2) + n(D), 1, c); pushQuad(b, [x0, 0, z0], [x0, 0, z1], [x0, h, z1], [x0, h, z0], [-1, 0, 0], u(3), 0, u(3) + n(D), 1, c);
+}
 function boxWalls(b, x0, x1, z0, z1, y0, h, c, uo = 0, tw = TEXW, th = TEXH){
   const W = x1 - x0, D = z1 - z0, v0 = y0 / th, v1 = (y0 + h) / th, y1 = y0 + h;
   pushQuad(b, [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1], uo, v0, uo + W / tw, v1, c);
@@ -171,7 +187,7 @@ function buildBlockGeo(blk, ch, dc, Cc, awn){
     const ins = SR(0, 1.5), bx0 = ax0 + ins, bx1 = ax1 - ins, bz0 = az0 + ins, bz1 = az1 - ins;
     const shopFloor = type === 'city' && h < 90 && srnd() < .8;
     const tint = qTint(style, bx0, bz0);
-    if (shopFloor){ boxWalls(ch.shop, bx0, bx1, bz0, bz1, 0, 4.2, WHITE, srnd() * 4, 16, 4.2); boxWalls(ch.fac[style], bx0, bx1, bz0, bz1, 4.2, h - 4.2, tint, srnd()); }
+    if (shopFloor){ shopWalls(ch.shop, bx0, bx1, bz0, bz1, 4.2, Math.floor(srnd() * 8)); boxWalls(ch.fac[style], bx0, bx1, bz0, bz1, 4.2, h - 4.2, tint, srnd()); }
     else boxWalls(ch.fac[style], bx0, bx1, bz0, bz1, 0, h, tint, srnd());
     aoRing(ch.ao, bx0, bx1, bz0, bz1, .165);
     boxTop(ch.det, bx0, bx1, bz0, bz1, h, srnd() < .5 ? Cc.roof : Cc.roof2);
@@ -218,7 +234,9 @@ function buildCity(){
   const fm = [{ roughness: .22, metalness: .55, envMapIntensity: 1.1 }, { roughness: .9 }, { roughness: .9 }, { roughness: .6, metalness: .1 }, { roughness: .55, metalness: .45 }];
   const facMats = fm.map((o, s) => { const t = facadeTex(s); return qFacadePBR(new THREE.MeshStandardMaterial({ map: t.map, emissiveMap: t.emi, emissive: 0xffffff, emissiveIntensity: .55, vertexColors: true, ...o }), s); });
   facMats.push(new THREE.MeshStandardMaterial({ map: TEX.house, emissiveMap: TEX.houseE, emissive: 0xffffff, emissiveIntensity: .4, vertexColors: true, roughness: .85 }));
-  const shopMat = new THREE.MeshStandardMaterial({ map: TEX.shop, emissiveMap: TEX.shopE, emissive: 0xffffff, emissiveIntensity: .5, roughness: .4, metalness: .2 });
+  const shopMats = {}; for (const k in SHOP_NAMES) shopMats[k] = new THREE.MeshStandardMaterial({ map: TEX['shop_' + k], emissiveMap: shopGlow(TEX['shop_' + k]), emissive: 0xfff0d8, emissiveIntensity: .4, roughness: .6, metalness: .05 });
+  for (const k in shopMats) shopMats[k].userData.em = .46;
+  const shopMatAt = c => { const p = c.shop.p, A = p.length ? abroadAt(p[0], p[2]) : null; return shopMats[!A ? 'ko' : A.key === 'jp' ? 'ja' : 'en']; };
   const detMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .92 });
   const walkMat = new THREE.MeshStandardMaterial({ map: TEX.walk, roughness: .9 }), grassMat = new THREE.MeshStandardMaterial({ map: TEX.grass, roughness: 1 });
   const aoMat = new THREE.MeshBasicMaterial({ map: TEX.ao, color: 0x000000, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
@@ -226,7 +244,7 @@ function buildCity(){
   CITY.walkMat = walkMat; CITY.marksMat = marksMat;
   for (const c of chunks){
     const add = (b, mat, cast, recv, emiss) => { if (!b.count) return; const m = new THREE.Mesh(b.build(), mat); m.castShadow = cast; m.receiveShadow = recv; c.group.add(m); if (emiss) cityMeshes.push(m); };
-    c.fac.forEach((b, s) => add(b, facMats[s], true, true, true)); add(c.shop, shopMat, true, true, true);
+    c.fac.forEach((b, s) => add(b, facMats[s], true, true, true)); add(c.shop, shopMatAt(c), true, true, true);
     add(c.det, detMat, true, true); add(c.walk, walkMat, false, true); add(c.grass, grassMat, false, true); add(c.marks, marksMat, false, true);
     if (c.ao.count){ const m = new THREE.Mesh(c.ao.build(), aoMat); m.renderOrder = 1; c.group.add(m); }
     scene.add(c.group);

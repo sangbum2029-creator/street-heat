@@ -304,7 +304,7 @@ function mergeGeos(list){
 function enterVehicle(c){
   const P = player; if (P.inCar || P.dead) return;
   c.ai = null; c.occupants = 0; c.driver = 'player'; c.everPlayer = true;
-  P.inCar = true; P.car = c; P.vx = P.vz = 0; P.anim.aim = 0; sfx('door'); cam.carLook = 0; notify(`${c.t.name}에 탔다`);
+  P.inCar = true; P.car = c; P.vx = P.vz = 0; P.anim.aim = 0; sfx('door'); cam.carLook = 0; notify(`${c.t.name}에 탔어요`);
 }
 function padHeli(pad){
   let c = pad.heli;

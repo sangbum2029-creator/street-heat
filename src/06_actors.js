@@ -224,7 +224,7 @@ function updateHuman(h, dt, i){
     const dx = h.goal.x - p.x, dz = h.goal.z - p.z, dd = Math.hypot(dx, dz);
     if (dd > .6){ tvx = dx / dd * 1.1; tvz = dz / dd * 1.1; }
     if ((h.scanT = (h.scanT || 0) - dt) < 0){ h.scanT = 1.2; if (nearestFoe(h, 25)) setHostile(h); }
-    if (!player.dead && dPl < 9){ h.annoy = (h.annoy || 0) + dt; if (h.annoy > 4){ setHostile(h); notify('바이퍼스 갱단이 적대적으로 변했다!'); } } else h.annoy = Math.max(0, (h.annoy || 0) - dt);
+    if (!player.dead && dPl < 9){ h.annoy = (h.annoy || 0) + dt; if (h.annoy > 4){ setHostile(h); notify('바이퍼스 갱단이 덤벼들어요!'); } } else h.annoy = Math.max(0, (h.annoy || 0) - dt);
     if (!player.dead && dPl < 16) faceYaw = Math.atan2(tx - p.x, tz - p.z);
   } else if (h.state === 'flee'){
     h.fleeT -= dt;

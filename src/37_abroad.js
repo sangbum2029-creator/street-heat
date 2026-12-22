@@ -6,72 +6,72 @@ const ABROAD = [
   { key: 'us', cont: '북아메리카', name: '미국', greet: 'Hello! (헬로)', desc: '넓은 들판과 마천루', culture: '높은 빌딩과 넓은 땅, 햄버거와 야구의 나라예요.',
     land: { x0: 12000, x1: 19500, z0: -10500, z1: -2000 }, ground: 0x8fa25e, beach: 0xd9c79a, mc: '#7d9154', tree: 'decid', nt: 120,
     cities: [{ id: 10, name: '이글 시티', cx: 16500, cz: -7500, n: 9, theme: 'modern', sub: '미국 · 마천루 도시' }, { id: 11, name: '선라이즈 밸리', cx: 14500, cz: -4200, n: 6, theme: 'sub', sub: '미국 · 햇살 가득한 주택가' }],
-    ap: { name: '이글 국제공항', x: 12800, z: -8600 }, lm: { k: 'statue', x: 12700, z: -5200, name: '횃불을 든 여신상' }, an: [], food: ['🍔', '햄버거와 핫도그', '두툼한 고기 패티를 빵에 끼워 먹어요', 30] },
+    ap: { name: '이글 국제공항', x: 12800, z: -8600 }, lm: { k: 'statue', x: 12700, z: -5200, name: '횃불을 든 여신상' }, an: [], food: ['햄버거와 핫도그', '두툼한 고기 패티를 빵에 끼워 먹어요', 30] },
   { key: 'mx', cont: '북아메리카', name: '멕시코', greet: '¡Hola! (올라)', desc: '선인장이 자라는 사막', culture: '옛 문명의 계단 피라미드와 매콤한 타코, 알록달록한 축제의 나라예요.',
     land: { x0: 12500, x1: 18500, z0: -2000, z1: 2500 }, ground: 0xc9a66b, beach: 0xe0cc9a, mc: '#b0905a', tree: 'cactus', nt: 140,
     cities: [{ id: 14, name: '산타 루나', cx: 15500, cz: 200, n: 6, theme: 'old', sub: '멕시코 · 알록달록한 옛 마을' }],
-    ap: { name: '산타 루나 공항', x: 17200, z: -1200 }, lm: { k: 'stepPyr', x: 13800, z: -700, name: '계단 피라미드' }, an: [], food: ['🌮', '타코', '옥수수 또르띠야에 고기와 채소를 싸 먹어요', 25] },
+    ap: { name: '산타 루나 공항', x: 17200, z: -1200 }, lm: { k: 'stepPyr', x: 13800, z: -700, name: '계단 피라미드' }, an: [], food: ['타코', '옥수수 또르띠야에 고기와 채소를 싸 먹어요', 25] },
   // ---- 남아메리카 ----
   { key: 'pe', cont: '남아메리카', name: '페루', greet: '¡Hola! (올라)', desc: '높은 산과 옛 유적', culture: '높은 산 위의 돌 유적과 라마, 안데스 산맥의 나라예요.',
     land: { x0: 12500, x1: 15500, z0: 5000, z1: 14500 }, ground: 0x7f9a5a, beach: 0xd6c69a, mc: '#6f8a4c', tree: 'pine', nt: 90,
     cities: [{ id: 15, name: '잉카 밸리', cx: 14000, cz: 7500, n: 5, theme: 'pine', sub: '페루 · 산골 마을' }],
-    ap: { name: '잉카 밸리 공항', x: 14500, z: 13200 }, lm: { k: 'terraces', x: 13500, z: 11000, name: '산 위의 계단식 유적' }, an: [['llama', 10, 13600, 9800, 500]], food: ['🐟', '세비체', '신선한 생선을 라임즙에 버무려요', 30] },
+    ap: { name: '잉카 밸리 공항', x: 14500, z: 13200 }, lm: { k: 'terraces', x: 13500, z: 11000, name: '산 위의 계단식 유적' }, an: [['llama', 10, 13600, 9800, 500]], food: ['세비체', '신선한 생선을 라임즙에 버무려요', 30] },
   { key: 'br', cont: '남아메리카', name: '브라질', greet: 'Olá! (올라)', desc: '해변과 열대 우림', culture: '둥근 바위산과 긴 해변, 삼바 축제와 축구의 나라예요.',
     land: { x0: 15500, x1: 19500, z0: 5000, z1: 14500 }, ground: 0x5f9a45, beach: 0xeadaa8, mc: '#4f8a3c', tree: 'jungle', nt: 220,
     cities: [{ id: 16, name: '아마레 비치', cx: 17500, cz: 7000, n: 7, theme: 'resort', sub: '브라질 · 해변 도시' }],
-    ap: { name: '아마레 국제공항', x: 16200, z: 12000 }, lm: { k: 'sugarloaf', x: 19000, z: 9600, name: '둥근 바위산과 언덕 마을' }, an: [], food: ['🍖', '슈하스코', '큰 꼬치에 꿴 고기를 숯불에 구워요', 35] },
+    ap: { name: '아마레 국제공항', x: 16200, z: 12000 }, lm: { k: 'sugarloaf', x: 19000, z: 9600, name: '둥근 바위산과 언덕 마을' }, an: [], food: ['슈하스코', '큰 꼬치에 꿴 고기를 숯불에 구워요', 35] },
   // ---- 유럽 ----
   { key: 'uk', cont: '유럽', name: '영국', greet: 'Hello! (헬로)', desc: '안개 낀 초록 섬', culture: '커다란 시계탑과 빨간 2층 버스, 홍차의 나라예요.',
     land: { x0: -23500, x1: -21000, z0: -11500, z1: -7000 }, ground: 0x6f9a55, beach: 0xcdbb8c, mc: '#5f8a4c', tree: 'decid', nt: 70,
     cities: [{ id: 17, name: '로열 브릿지', cx: -22200, cz: -9800, n: 6, theme: 'old', sub: '영국 · 벽돌 거리' }],
-    ap: { name: '로열 브릿지 공항', x: -23200, z: -7600 }, lm: { k: 'clock', x: -21700, z: -8300, name: '커다란 시계탑' }, an: [], food: ['🐟', '피시 앤 칩스', '튀긴 생선과 감자튀김을 같이 먹어요', 25] },
+    ap: { name: '로열 브릿지 공항', x: -23200, z: -7600 }, lm: { k: 'clock', x: -21700, z: -8300, name: '커다란 시계탑' }, an: [], food: ['피시 앤 칩스', '튀긴 생선과 감자튀김을 같이 먹어요', 25] },
   { key: 'eu', cont: '유럽', name: '프랑스', greet: 'Bonjour! (봉주르)', desc: '카페와 철탑의 거리', culture: '높은 철탑과 거리 카페, 빵과 미술관의 나라예요.',
     land: { x0: -20500, x1: -16500, z0: -11500, z1: -7000 }, ground: 0x76a05a, beach: 0xcdbb8c, mc: '#668f4f', tree: 'decid', nt: 90,
     cities: [{ id: 12, name: '벨몬트', cx: -18500, cz: -9500, n: 7, theme: 'old', sub: '프랑스 · 붉은 벽돌 구시가지' }],
-    ap: { name: '벨몬트 공항', x: -20200, z: -7800 }, lm: { k: 'eiffel', x: -17300, z: -8000, name: '높은 철탑과 거리 카페' }, an: [], food: ['🥐', '크루아상과 바게트', '버터 향 가득한 빵을 커피와 먹어요', 20] },
+    ap: { name: '벨몬트 공항', x: -20200, z: -7800 }, lm: { k: 'eiffel', x: -17300, z: -8000, name: '높은 철탑과 거리 카페' }, an: [], food: ['크루아상과 바게트', '버터 향 가득한 빵을 커피와 먹어요', 20] },
   { key: 'it', cont: '유럽', name: '이탈리아', greet: 'Ciao! (차오)', desc: '오래된 유적과 언덕', culture: '옛 원형 경기장과 피자, 젤라토의 나라예요.',
     land: { x0: -18500, x1: -14500, z0: -7000, z1: -3000 }, ground: 0x8aa25e, beach: 0xd9c79a, mc: '#7a9250', tree: 'cypress', nt: 90,
     cities: [{ id: 18, name: '비아 로사', cx: -17000, cz: -5200, n: 6, theme: 'old', sub: '이탈리아 · 돌길 옛 도시' }],
-    ap: { name: '비아 로사 공항', x: -18200, z: -3700 }, lm: { k: 'colosseum', x: -15700, z: -4300, name: '옛 원형 경기장' }, an: [], food: ['🍕', '피자와 젤라토', '얇은 화덕 피자와 쫀득한 아이스크림이에요', 25] },
+    ap: { name: '비아 로사 공항', x: -18200, z: -3700 }, lm: { k: 'colosseum', x: -15700, z: -4300, name: '옛 원형 경기장' }, an: [], food: ['피자와 젤라토', '얇은 화덕 피자와 쫀득한 아이스크림이에요', 25] },
   { key: 'ru', cont: '유럽', name: '러시아', greet: 'Привет! (프리벳)', desc: '눈 덮인 숲', culture: '알록달록한 양파 모양 지붕과 긴 겨울, 눈 덮인 숲의 나라예요.',
     land: { x0: -10000, x1: 5000, z0: -17500, z1: -12500 }, ground: 0xe6edf2, beach: 0xc9d2d8, mc: '#d8e2ea', tree: 'snowpine', nt: 260,
     cities: [{ id: 19, name: '스노우그라드', cx: -3000, cz: -15000, n: 6, theme: 'old', sub: '러시아 · 눈의 도시' }],
-    ap: { name: '스노우그라드 공항', x: 2000, z: -15800 }, lm: { k: 'onion', x: -1200, z: -14000, name: '양파 지붕 성당' }, an: [], food: ['🍲', '보르시', '빨간 비트로 끓인 따뜻한 수프예요', 25] },
+    ap: { name: '스노우그라드 공항', x: 2000, z: -15800 }, lm: { k: 'onion', x: -1200, z: -14000, name: '양파 지붕 성당' }, an: [], food: ['보르시', '빨간 비트로 끓인 따뜻한 수프예요', 25] },
   // ---- 아시아 ----
   { key: 'cn', cont: '아시아', name: '중국', greet: '你好! (니하오)', desc: '긴 성벽과 대나무 숲', culture: '끝없이 이어진 성벽과 붉은 누각, 판다와 만두의 나라예요.',
     land: { x0: -14500, x1: -7000, z0: -12000, z1: -5500 }, ground: 0x86a05a, beach: 0xd6c69a, mc: '#76904c', tree: 'bamboo', nt: 160,
     cities: [{ id: 20, name: '롱청', cx: -11000, cz: -9000, n: 7, theme: 'old', sub: '중국 · 용의 도시' }],
-    ap: { name: '롱청 공항', x: -13800, z: -6500 }, lm: { k: 'wall', x: -9000, z: -7200, name: '긴 성벽과 붉은 누각' }, an: [['panda', 6, -9300, -6600, 160]], food: ['🥟', '딤섬과 만두', '얇은 피에 소를 넣고 쪄 먹어요', 20] },
+    ap: { name: '롱청 공항', x: -13800, z: -6500 }, lm: { k: 'wall', x: -9000, z: -7200, name: '긴 성벽과 붉은 누각' }, an: [['panda', 6, -9300, -6600, 160]], food: ['딤섬과 만두', '얇은 피에 소를 넣고 쪄 먹어요', 20] },
   { key: 'jp', cont: '아시아', name: '일본', greet: 'こんにちは! (곤니치와)', desc: '벚꽃과 설산의 섬', culture: '벚꽃과 오층탑, 붉은 문, 눈 덮인 높은 산의 나라예요.',
     land: { x0: 6500, x1: 10500, z0: -11500, z1: -4500 }, ground: 0x7aa25a, beach: 0xd6c69a, mc: '#6a924c', tree: 'cherry', nt: 150,
     cities: [{ id: 21, name: '사쿠라 시', cx: 8500, cz: -8500, n: 7, theme: 'modern', sub: '일본 · 벚꽃 도시' }],
-    ap: { name: '사쿠라 공항', x: 7000, z: -10700 }, lm: { k: 'japan', x: 7600, z: -6700, name: '오층탑과 붉은 문, 설산' }, an: [['deer', 8, 7900, -6200, 220]], food: ['🍣', '스시와 라멘', '밥 위에 생선을 올린 초밥과 따끈한 국수예요', 35] },
+    ap: { name: '사쿠라 공항', x: 7000, z: -10700 }, lm: { k: 'japan', x: 7600, z: -6700, name: '오층탑과 붉은 문, 설산' }, an: [['deer', 8, 7900, -6200, 220]], food: ['스시와 라멘', '밥 위에 생선을 올린 초밥과 따끈한 국수예요', 35] },
   { key: 'in', cont: '아시아', name: '인도', greet: 'नमस्ते! (나마스테)', desc: '흰 궁전과 야자수', culture: '흰 대리석 돔 궁전과 향신료 가득한 커리의 나라예요.',
     land: { x0: -13000, x1: -7000, z0: -1000, z1: 5500 }, ground: 0xb8a060, beach: 0xe0cc9a, mc: '#a08c50', tree: 'palm', nt: 130,
     cities: [{ id: 22, name: '라자푸르', cx: -10000, cz: 1000, n: 6, theme: 'old', sub: '인도 · 향신료 시장 도시' }],
-    ap: { name: '라자푸르 공항', x: -12600, z: 4200 }, lm: { k: 'taj', x: -8300, z: 3300, name: '흰 대리석 돔 궁전' }, an: [['elephant', 4, -8800, 1600, 260]], food: ['🍛', '커리와 난', '향신료로 끓인 커리를 화덕 빵에 찍어 먹어요', 25] },
+    ap: { name: '라자푸르 공항', x: -12600, z: 4200 }, lm: { k: 'taj', x: -8300, z: 3300, name: '흰 대리석 돔 궁전' }, an: [['elephant', 4, -8800, 1600, 260]], food: ['커리와 난', '향신료로 끓인 커리를 화덕 빵에 찍어 먹어요', 25] },
   // ---- 아프리카 ----
   { key: 'eg', cont: '아프리카', name: '이집트', greet: 'مرحبا! (마르하반)', desc: '모래 사막과 피라미드', culture: '사막 위 거대한 피라미드와 스핑크스, 낙타의 나라예요.',
     land: { x0: -21000, x1: -15000, z0: -1500, z1: 4000 }, ground: 0xd8c08a, beach: 0xe6d4a4, mc: '#c4ac76', tree: 'palm', nt: 60,
     cities: [{ id: 23, name: '나일 시티', cx: -17000, cz: 2600, n: 5, theme: 'sub', sub: '이집트 · 강가의 도시' }],
-    ap: { name: '나일 공항', x: -15600, z: 1200 }, lm: { k: 'pyramids', x: -19300, z: 400, name: '피라미드와 스핑크스' }, an: [['camel', 8, -18600, 1600, 400]], food: ['🍚', '코샤리', '쌀·렌틸콩·파스타에 토마토 소스를 얹어요', 15] },
+    ap: { name: '나일 공항', x: -15600, z: 1200 }, lm: { k: 'pyramids', x: -19300, z: 400, name: '피라미드와 스핑크스' }, an: [['camel', 8, -18600, 1600, 400]], food: ['코샤리', '쌀·렌틸콩·파스타에 토마토 소스를 얹어요', 15] },
   { key: 'ke', cont: '아프리카', name: '케냐', greet: 'Jambo! (잠보)', desc: '넓은 초원 사바나', culture: '아카시아 나무가 선 초원과 기린·코끼리·얼룩말의 나라예요.',
     land: { x0: -21000, x1: -15000, z0: 4000, z1: 10500 }, ground: 0xc8b464, beach: 0xdcca96, mc: '#b4a050', tree: 'acacia', nt: 130,
     cities: [{ id: 24, name: '사바나 타운', cx: -17000, cz: 8500, n: 5, theme: 'sub', sub: '케냐 · 초원의 마을' }],
-    ap: { name: '사바나 공항', x: -15600, z: 5400 }, lm: { k: 'safari', x: -18800, z: 6600, name: '사파리 캠프와 눈 덮인 산' }, an: [['giraffe', 7, -19200, 7400, 700], ['elephant', 5, -18400, 5600, 600], ['zebra', 9, -19600, 8800, 600]], food: ['🍖', '냐마초마', '숯불에 구운 고기를 옥수수 반죽과 먹어요', 20] },
+    ap: { name: '사바나 공항', x: -15600, z: 5400 }, lm: { k: 'safari', x: -18800, z: 6600, name: '사파리 캠프와 눈 덮인 산' }, an: [['giraffe', 7, -19200, 7400, 700], ['elephant', 5, -18400, 5600, 600], ['zebra', 9, -19600, 8800, 600]], food: ['냐마초마', '숯불에 구운 고기를 옥수수 반죽과 먹어요', 20] },
   // ---- 오세아니아 ----
   { key: 'au', cont: '오세아니아', name: '호주', greet: "G'day! (그다이)", desc: '붉은 흙의 아웃백', culture: '붉은 사막 한가운데 거대한 바위와 캥거루의 나라예요.',
     land: { x0: 3500, x1: 9500, z0: 10500, z1: 16500 }, ground: 0xc8743c, beach: 0xe6cf9a, mc: '#b4643a', tree: 'euca', nt: 120,
     cities: [{ id: 25, name: '선샤인 베이', cx: 7000, cz: 11800, n: 7, theme: 'modern', sub: '호주 · 바닷가 도시' }],
-    ap: { name: '선샤인 공항', x: 4100, z: 11300 }, lm: { k: 'monolith', x: 5600, z: 15000, name: '붉은 거대 바위' }, an: [['kangaroo', 10, 6200, 14000, 900]], food: ['🥧', '미트파이', '다진 고기를 넣어 구운 파이예요', 20] },
+    ap: { name: '선샤인 공항', x: 4100, z: 11300 }, lm: { k: 'monolith', x: 5600, z: 15000, name: '붉은 거대 바위' }, an: [['kangaroo', 10, 6200, 14000, 900]], food: ['미트파이', '다진 고기를 넣어 구운 파이예요', 20] },
   { key: 'isl', cont: '오세아니아', name: '남쪽 섬나라', greet: 'Bula! (불라)', desc: '야자수 해변', culture: '바다 위 오두막과 야자수, 코코넛의 섬나라예요.',
     land: { x0: -2600, x1: 2600, z0: 5600, z1: 9600 }, ground: 0x86b85a, beach: 0xeadaa8, mc: '#6f9e52', tree: 'palm', nt: 110,
     cities: [{ id: 13, name: '팜 아일랜드', cx: 0, cz: 7600, n: 7, theme: 'resort', sub: '남쪽 섬나라 · 야자수 해변' }],
-    ap: { name: '팜 아일랜드 공항', x: -1800, z: 6300 }, lm: { k: 'bungalow', x: 900, z: 9600, name: '바다 위 오두막' }, an: [], food: ['🥥', '코코넛과 열대 과일', '시원한 코코넛 물과 망고를 먹어요', 15] },
+    ap: { name: '팜 아일랜드 공항', x: -1800, z: 6300 }, lm: { k: 'bungalow', x: 900, z: 9600, name: '바다 위 오두막' }, an: [], food: ['코코넛과 열대 과일', '시원한 코코넛 물과 망고를 먹어요', 15] },
   // ---- 남극 ----
   { key: 'aq', cont: '남극', name: '남극', greet: '남극 기지에 온 걸 환영해요', desc: '끝없는 얼음 땅', culture: '얼음과 펭귄, 과학자들의 연구 기지만 있는 하얀 대륙이에요.',
     land: { x0: -16000, x1: 16000, z0: 18500, z1: 22000 }, ground: 0xf2f6f9, beach: 0xd8e4ec, mc: '#eef3f7', tree: '', nt: 0,
-    cities: [], ap: { name: '남극 기지 활주로', x: -2600, z: 19500 }, lm: { k: 'station', x: 200, z: 19700, name: '남극 연구 기지' }, an: [['penguin', 14, 600, 18800, 260], ['penguin', 10, 3200, 18800, 260]], food: ['🍵', '뜨거운 수프', '연구원들이 끓여 준 몸 녹이는 수프예요', 10] },
+    cities: [], ap: { name: '남극 기지 활주로', x: -2600, z: 19500 }, lm: { k: 'station', x: 200, z: 19700, name: '남극 연구 기지' }, an: [['penguin', 14, 600, 18800, 260], ['penguin', 10, 3200, 18800, 260]], food: ['뜨거운 수프', '연구원들이 끓여 준 몸 녹이는 수프예요', 10] },
 ];
 const CONTS = ['아시아', '유럽', '아프리카', '북아메리카', '남아메리카', '오세아니아', '남극'];
 for (const A of ABROAD){
@@ -325,7 +325,7 @@ function buildAirport(ap, home, snow){
   absign(x + 76, z - 70, ap.name, '#0f3d5e', '#e6f3ff', 0);
   const A = { ...ap, home, tx: x + 79, tz: z - 40 }; AIRPORTS.push(A);
   addInter(A.tx, A.tz, `${ap.name} · 항공권 카운터`, () => openTicket(A), 0x5ab4ff);
-  const b = { title: ap.name, type: 'plane', x, z: z + RW_HALF - 24, vx: x, vz: z + RW_HALF - 24, yaw: Math.PI, paint: ['#1f6fb2', '#c0392b', '#138a72', '#e8a317'][AIRPORTS.length % 4], veh: null, icon: '✈' }; BASES.push(b); A.base = b;
+  const b = { title: ap.name, type: 'plane', x, z: z + RW_HALF - 24, vx: x, vz: z + RW_HALF - 24, yaw: Math.PI, paint: ['#1f6fb2', '#c0392b', '#138a72', '#e8a317'][AIRPORTS.length % 4], veh: null, icon: '공' }; BASES.push(b); A.base = b;
   addInter(A.tx, A.tz + 9, '여객기 직접 몰기', () => boardPlane(b), 0xa78bff);
   return A;
 }
@@ -344,7 +344,7 @@ function buildStall(A, x, z){
     showBanner(`${ic} ${nm}`, `${A.name} · ${ds}`, 'win'); sfx('cash'); if (!FOOD_GOT.has(A.key)){ FOOD_GOT.add(A.key); if (FOOD_GOT.size >= 5) achieve('foodie'); } updateHUD(true); }, 0xffb347);
 }
 function photoSpot(A, x, z){
-  addInter(x, z, `📸 ${A.lm.name} 사진 찍기`, () => { showCenter(`📸 ${A.lm.name}`, `${A.name} · ${A.culture}`, 'win', 3.2); sfx('mission');
+  addInter(x, z, `${A.lm.name} 사진 찍기`, () => { showCenter(`${A.lm.name}`, `${A.name} · ${A.culture}`, 'win', 3.2); sfx('mission');
     if (!PHOTO_GOT.has(A.key)){ PHOTO_GOT.add(A.key); player.money += 200; notify(`관광 사진 ${PHOTO_GOT.size}/${ABROAD.length} · +$200`, 2.5); if (PHOTO_GOT.size >= 8) achieve('photo8'); } }, 0xff7ad9, 3);
 }
 const LM_PHOTO = { statue: [0, 20], stepPyr: [0, 44], terraces: [0, 80], sugarloaf: [-420, 330], clock: [0, 18], eiffel: [0, 34], colosseum: [0, 70], onion: [0, 30], japan: [-20, 10], wall: [0, 18], taj: [26, 70], pyramids: [150, 70], safari: [0, 34], monolith: [0, 170], bungalow: [0, -14], station: [10, -16] };
@@ -355,7 +355,7 @@ function buildAbroad(){
   for (const A of ABROAD){
     const L = A.land, g = new GeoBuilder(), w = L.x1 - L.x0, d = L.z1 - L.z0, cx = (L.x0 + L.x1) / 2, cz = (L.z0 + L.z1) / 2;
     g.add(new THREE.BoxGeometry(w + 70, 4, d + 70), M4(cx, -2.6, cz), col(A.beach)); g.add(new THREE.BoxGeometry(w, 4, d), M4(cx, -2.03, cz), col(A.ground));
-    const m = new THREE.Mesh(g.build(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95 })); m.receiveShadow = true; scene.add(m);
+    const m = new THREE.Mesh(g.build(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95 })); m.receiveShadow = true; scene.add(m); A.gmesh = m;
     const ap = buildAirport(A.ap, false, A.key === 'aq' || A.key === 'ru');
     const lg = new GeoBuilder(); LMB[A.lm.k](lg, A.lm.x, A.lm.z); const lm = new THREE.Mesh(lg.build(), A.lm.k === 'monolith' || A.lm.k === 'sugarloaf' ? rock : LM_MAT); lm.castShadow = lm.receiveShadow = true; scene.add(lm);
     const po = LM_PHOTO[A.lm.k] || [0, 30]; photoSpot(A, A.lm.x + po[0], A.lm.z + po[1]); A.photo = { x: A.lm.x + po[0], z: A.lm.z + po[1] };
@@ -372,28 +372,24 @@ function buildAbroad(){
   }
   const h = findRunway([[1500, -1450], [-1500, -1450], [2300, -1500], [-2300, -1500], [1400, -3600], [-1200, -3700]]);
   if (h) buildAirport({ name: '하버 국제공항', x: h.x, z: h.z }, true);
-  for (const A of ABROAD){ const L = A.land; ABROAD_MAPS.push({ draw(ctx, ox, oy, k){ const sx = ox + (L.x0 - MX0) * k, sy = oy + (L.z0 - MZ0) * k; ctx.fillStyle = A.mc; ctx.fillRect(sx, sy, (L.x1 - L.x0) * k, (L.z1 - L.z0) * k);
-    ctx.fillStyle = '#9097a0'; for (const c of A.cities){ const hw = (c.n * 40 + 8) * k; ctx.fillRect(ox + (c.cx - MX0) * k - hw, oy + (c.cz - MZ0) * k - hw, hw * 2, hw * 2); }
-    if (k > .03){ ctx.fillStyle = '#ff7ad9'; ctx.beginPath(); ctx.arc(ox + (A.lm.x - MX0) * k, oy + (A.lm.z - MZ0) * k, Math.max(4, 9 * Math.min(1, k * 6)), 0, 7); ctx.fill(); } } }); }
+  for (const A of ABROAD){ const L = A.land; ABROAD_MAPS.push({ draw(ctx, ox, oy, k){ const sx = ox + (L.x0 - MX0) * k, sy = oy + (L.z0 - MZ0) * k; ctx.fillStyle = mapMix(A.mc); ctx.fillRect(sx, sy, (L.x1 - L.x0) * k, (L.z1 - L.z0) * k);
+    ctx.fillStyle = MAP_C.city; for (const c of A.cities){ const hw = (c.n * 40 + 8) * k; ctx.fillRect(ox + (c.cx - MX0) * k - hw, oy + (c.cz - MZ0) * k - hw, hw * 2, hw * 2); }
+    if (k > .03){ ctx.fillStyle = '#8a6414'; ctx.beginPath(); ctx.arc(ox + (A.lm.x - MX0) * k, oy + (A.lm.z - MZ0) * k, Math.max(4, 9 * Math.min(1, k * 6)), 0, 7); ctx.fill(); } } }); }
 }
 // ---------- 항공권 ----------
 function openTicket(from){
   const P = player; if (P.inCar) return;
   if (W.stars > 0) return notify('수배 중에는 비행기를 탈 수 없어요', 2.5);
-  uiOpen = 'ticket'; paused = true; inp.fire = inp.aim = false; for (const k in keys) keys[k] = false; if (document.pointerLockElement) document.exitPointerLock?.();
-  $('shop').classList.remove('hidden'); $('shopTitle').textContent = '✈ 항공권'; $('shopMoney').textContent = '$' + P.money.toLocaleString();
-  const Ls = $('shopList'); Ls.innerHTML = ''; const note = (t, css) => { const e = document.createElement('p'); e.style.cssText = css; e.textContent = t; Ls.append(e); };
-  note(`${from.name} 출발 · 표를 사면 바로 날아가요`, 'margin:0 0 6px;color:#cfe3f5;font-size:13px;font-weight:700');
-  const row = (A, cn, sub) => { const dist = Math.hypot(A.x - from.x, A.z - from.z), price = Math.round((800 + dist * .1) / 50) * 50;
-    const b = document.createElement('button'), left = document.createElement('div'), nm = document.createElement('b'), ds = document.createElement('span'), pr = document.createElement('em');
-    nm.textContent = `✈ ${cn} · ${A.name}`; ds.textContent = `${sub} · 약 ${(dist / 1000).toFixed(1)}km`; pr.textContent = '$' + price.toLocaleString(); left.append(nm, ds); b.append(left, pr); b.disabled = P.money < price;
-    b.addEventListener('click', () => { if (P.money < price) return; P.money -= price; closeUI(); flyTo(A, cn, price); }); Ls.append(b); };
-  const home = AIRPORTS.find(a => a.home); if (home && home !== from){ note('우리나라', 'margin:8px 0 4px;color:#ffd27a;font-size:12px;font-weight:900'); row(home, '우리나라', '하버 시티 근처'); }
-  for (const ct of CONTS){ const L = ABROAD.filter(A => A.cont === ct && A.apObj && A.apObj !== from); if (!L.length) continue; note(ct, 'margin:8px 0 4px;color:#ffd27a;font-size:12px;font-weight:900');
-    for (const A of L) row(A.apObj, A.name, A.cities.length ? A.cities.map(c => c.name).join(' · ') : A.desc); }
+  const L = uiSheet('ticket', '항공권', true); L.append(uiEl('p', '', `${from.name}에서 출발해요. ${P.money < 1600 ? '돈이 모자라면 추천 거리에서 AI의 1위를 맞혀 보세요. 한 문제에 $300씩 받아요.' : '표를 사면 바로 날아가요.'}`));
+  const row = (A, cn, sub, key) => { const dist = Math.hypot(A.x - from.x, A.z - from.z), price = Math.round((800 + dist * .1) / 50) * 50;
+    return uiRow(cn, `${sub} · ${(dist / 1000).toFixed(1)}km`, '$' + price.toLocaleString(), P.money < price, () => { if (P.money < price) return; P.money -= price; closeUI(); flyTo(A, cn, price); }, rankLine(key)); };
+  const home = AIRPORTS.find(a => a.home), part = (t, rows) => { const s = uiEl('section'); s.append(uiEl('h3', '', t), ...rows); L.append(s); };
+  if (home && home !== from) part('우리나라', [row(home, '우리나라', '하버시티 근처', 'home')]);
+  for (const ct of CONTS){ const rows = ABROAD.filter(A => A.cont === ct && A.apObj && A.apObj !== from).map(A => row(A.apObj, A.name, A.cities.length ? A.cities.map(c => c.name).join(', ') : A.desc, A.key)); if (rows.length) part(ct, rows); }
+  const src = rankSource(); if (src) L.append(src);
 }
 function flyTo(A, cn, price){
-  const P = player, f = $('fade'); f.classList.add('on'); showCenter('✈ 비행 중…', `${cn} · ${A.name}`, 'win', 2.4); sfx('mission');
+  const P = player, f = $('fade'); f.classList.add('on'); showCenter('비행 중…', `${cn} · ${A.name}`, 'win', 2.4); sfx('mission');
   setTimeout(() => {
     const q = { x: A.tx - 5, z: A.tz + 4 }; collideCircle(q, .4); P.pos.set(q.x, groundY(q.x, q.z), q.z); P.vx = P.vz = 0; P.yaw = Math.atan2(A.base.vx - q.x, A.base.vz - q.z); cam.yaw = P.yaw; camSm = null; baseVehicle(A.base);
     for (const h of ALLIES){ h.hidden = true; h.group.visible = false; }
@@ -405,7 +401,7 @@ function flyTo(A, cn, price){
 }
 const VISITED_AB = new Set();
 function markVisit(C){ if (VISITED_AB.has(C.key)) return; VISITED_AB.add(C.key); if (VISITED_AB.size >= 3) achieve('worldtrip'); if (CONTS.every(ct => ABROAD.some(A => A.cont === ct && VISITED_AB.has(A.key)))) achieve('world7'); }
-ACH.push(['flyer', '첫 해외여행', '항공권을 사서 비행기를 타 봤다'], ['worldtrip', '세 나라 여행', '다른 나라 세 곳 가 보기'], ['world7', '7대륙 정복', '7개 대륙을 모두 가 보기'], ['pilot2', '기장님', '여객기를 몰고 하늘을 날았다'],
+ACH.push(['flyer', '첫 해외여행', '항공권 사서 비행기 타기'], ['worldtrip', '세 나라 여행', '다른 나라 세 곳 가 보기'], ['world7', '7대륙 정복', '7개 대륙을 모두 가 보기'], ['pilot2', '기장님', '여객기 몰고 날아 보기'],
   ['ocean', '대양 횡단', '여객기를 직접 몰고 다른 나라에 도착'], ['photo8', '세계 사진가', '랜드마크 8곳에서 사진 찍기'], ['foodie', '세계 미식가', '다섯 나라 음식 맛보기']);
 let abT = 0, abHere = null;
 function abroadFrame(dt){
@@ -424,21 +420,19 @@ const extraSnapA2 = extraSnap;
 extraSnap = function(){ return { ...extraSnapA2(), vab: [...VISITED_AB], lmp: [...PHOTO_GOT], fdg: [...FOOD_GOT] }; };
 
 function openPassport(){
-  const P = player; uiOpen = 'passport'; paused = true; inp.fire = inp.aim = false; for (const k in keys) keys[k] = false; if (document.pointerLockElement) document.exitPointerLock?.();
-  $('shop').classList.remove('hidden'); $('shopTitle').textContent = '🛂 여권'; $('shopMoney').textContent = `${VISITED_AB.size}/${ABROAD.length}개 나라`;
-  const Ls = $('shopList'); Ls.innerHTML = ''; const p = document.createElement('p'); p.style.cssText = 'margin:0 0 6px;color:#cfe3f5;font-size:13px;font-weight:700'; p.textContent = `사진 ${PHOTO_GOT.size}곳 · 음식 ${FOOD_GOT.size}가지 · 가 본 나라는 밝게 표시돼요`; Ls.append(p);
-  for (const A of ABROAD){ const b = document.createElement('button'), left = document.createElement('div'), nm = document.createElement('b'), ds = document.createElement('span'), pr = document.createElement('em');
-    nm.textContent = `${VISITED_AB.has(A.key) ? '✔ ' : ''}${A.name} · ${A.cont}`; ds.textContent = `${A.greet} · ${A.food[0]} ${A.food[1]} · ${A.lm.name}`; pr.textContent = PHOTO_GOT.has(A.key) ? '📸' : '';
-    left.append(nm, ds); b.append(left, pr); b.disabled = !VISITED_AB.has(A.key); b.addEventListener('click', () => closeUI()); Ls.append(b); }
+  const L = uiSheet('passport', '여권', true); $('shopMoney').textContent = `${VISITED_AB.size}/${ABROAD.length}개 나라에 가 봤어요`;
+  L.append(uiEl('p', '', `명소 사진 ${PHOTO_GOT.size}곳, 대표 음식 ${FOOD_GOT.size}가지를 모았어요.`));
+  for (const A of ABROAD){ const on = VISITED_AB.has(A.key), got = [PHOTO_GOT.has(A.key) && '사진', FOOD_GOT.has(A.key) && '음식', PASS_STAMP.has(A.key) && '도장'].filter(Boolean).join(' · ');
+    const b = uiRow(A.name, on ? `${A.greet} · ${A.food[0]} · ${A.lm.name}` : `${A.cont} · 아직 안 가 봤어요`, on ? got || '입국' : '', !on); b.className = 'no'; L.append(b); }
 }
 // ---------- 도시 이동은 같은 나라 안에서만 (바다 건너는 비행기로) ----------
 const storyCityLockedA2 = storyCityLocked;
 storyCityLocked = function(g){ return g && g.abroad ? false : storyCityLockedA2(g); };
 renderCityList = function(){
   const box = $('citylist'); if (!box) return; box.innerHTML = '';
-  const P = player, px = P.inCar ? P.car.x : P.pos.x, pz = P.inCar ? P.car.z : P.pos.z, here = gridAt(px, pz, 20), mine = landKey(px, pz);
+  const { x: px, z: pz } = herePos(), here = gridAt(px, pz, 20), mine = landKey(px, pz);
   for (const g of CITIES){ const far = (g.abroad || 'home') !== mine; if (far && g.abroad) continue; const lock = !far && storyCityLocked(g), b = document.createElement('button'), nm = document.createElement('b'), sp = document.createElement('span');
-    nm.textContent = g.name; sp.textContent = far ? '✈ 공항에서 비행기로' : lock ? '🔒 스토리 진행 후' : g === here ? '지금 여기' : '$' + cityTravelCost(g); b.append(nm, sp);
+    nm.textContent = g.name; sp.textContent = far ? '공항에서 비행기로' : lock ? '스토리 진행 후' : g === here ? '지금 여기' : '$' + cityTravelCost(g); b.append(nm, sp);
     b.disabled = g === here || lock || far; b.addEventListener('click', () => cityTravel(g)); box.append(b); }
 };
 const mapLabelsA2 = mapLabels;
@@ -454,9 +448,9 @@ regionAt = function(x, z){
 };
 const phoneAppsA2 = phoneApps;
 phoneApps = function(){ return [...phoneAppsA2(),
-  ['✈️', '공항 찾기', () => { const p = nowPos(), a = nearestOf(AIRPORTS.map(q => ({ x: q.tx, z: q.tz })), p.x, p.z); if (a){ setGps(a); phoneMsg('지도', '가까운 공항을 표시했어요'); } closeUI(); }],
-  ['🛂', '여권', () => { closeUI(); openPassport(); }],
-  ['📸', '근처 명소', () => { const p = nowPos(), A = abroadAt(p.x, p.z, 400); if (A){ setGps({ x: A.photo.x, z: A.photo.z }); phoneMsg('지도', `${A.lm.name}을(를) 표시했어요`); } else phoneMsg('지도', '다른 나라에 가면 명소를 알려 줄게요'); closeUI(); }]]; };
+  ['가기', '공항', () => { const p = nowPos(), a = nearestOf(AIRPORTS.map(q => ({ x: q.tx, z: q.tz })), p.x, p.z); if (a){ setGps(a); phoneMsg('지도', '가까운 공항을 표시했어요'); } closeUI(); }],
+  ['수첩', '여권', () => { closeUI(); openPassport(); }],
+  ['가기', '근처 명소', () => { const p = nowPos(), A = abroadAt(p.x, p.z, 400); if (A){ setGps({ x: A.photo.x, z: A.photo.z }); phoneMsg('지도', `${A.lm.name}을(를) 표시했어요`); } else phoneMsg('지도', '다른 나라에 가면 명소를 알려 줄게요'); closeUI(); }]]; };
 const storyMapIconA2 = storyMapIcon;
 storyMapIcon = function(icon){ storyMapIconA2(icon); for (const A of ABROAD) icon(A.lm.x, A.lm.z, '★', '#c2185b', 12); };
 TIPS.push('공항 항공권 카운터에서 7개 대륙 16개 나라로 바로 날아갈 수 있어요.', '여객기는 활주로에서 시속 200km 넘게 달린 뒤 상승해야 떠요.', '나라마다 대표 음식 가게와 사진 명소가 있어요. 휴대폰 여권 앱에서 확인해요.', '하늘에서 여객기를 내리면 낙하산으로 뛰어내려요.');

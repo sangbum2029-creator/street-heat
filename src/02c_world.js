@@ -195,7 +195,7 @@ function buildCountryside(){
     for (const [x, z] of [[cx - 13, cz - 7], [cx - 13, cz + 7], [cx + 1, cz - 7], [cx + 1, cz + 7]]) solidBox(ch.det, x - .25, x + .25, z - .25, z + .25, 0, 5.6, col(0xf0f0f0));
     solidBox(ch.det, cx - 15, cx + 3, cz - 9, cz + 9, 5.6, 6.5, col(0xd23a2a)); solidBox(ch.det, cx - 15.05, cx + 3.05, cz - 9.05, cz + 9.05, 6.5, 6.75, col(0xf4f4f4));
     for (const [x, z] of [[cx - 9, cz - 3.5], [cx - 9, cz + 3.5], [cx - 3, cz - 3.5], [cx - 3, cz + 3.5]]){ solidBox(ch.det, x - .5, x + .5, z - .3, z + .3, 0, 1.6, col(0xdedede)); solidBox(ch.det, x - .52, x + .52, z - .32, z + .32, 1.3, 1.55, col(0xd23a2a)); XB.push({ x0: x - .5, x1: x + .5, z0: z - .3, z1: z + .3, h: 1.6 }); }
-    boxWalls(ch.shop, cx + 8, cx + 27, cz - 11, cz + 6, -.05, 4.65, WHITE, 0, 16, 4.2); boxTop(ch.det, cx + 8, cx + 27, cz - 11, cz + 6, 4.6, col(0x5f5d5a)); aoRing(ch.ao, cx + 8, cx + 27, cz - 11, cz + 6, -.02);
+    shopWalls(ch.shop, cx + 8, cx + 27, cz - 11, cz + 6, 4.6, 0); boxTop(ch.det, cx + 8, cx + 27, cz - 11, cz + 6, 4.6, col(0x5f5d5a)); aoRing(ch.ao, cx + 8, cx + 27, cz - 11, cz + 6, -.02);
     XB.push({ x0: cx + 8, x1: cx + 27, z0: cz - 11, z1: cz + 6, h: 4.6 });
     const sx = cx - rx * 24 + vx * 18, sz = cz - rz * 24 + vz * 18; solidBox(ch.det, sx - .3, sx + .3, sz - .3, sz + .3, 0, 11, col(0x55595e)); XB.push({ x0: sx - .3, x1: sx + .3, z0: sz - .3, z1: sz + .3, h: 11 });
     for (const [rot, off] of [[Math.atan2(-rx, -rz), -.08], [Math.atan2(rx, rz), .08]]){ const m = new THREE.Mesh(new THREE.PlaneGeometry(8, 2.6), new THREE.MeshBasicMaterial({ map: signTex('휴게소 · 주유소', '#d23a2a', '#ffffff') })); m.position.set(sx - rx * off, 10.4, sz - rz * off); m.rotation.y = rot; scene.add(m); }

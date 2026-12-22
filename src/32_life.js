@@ -12,7 +12,7 @@ function startEvent(){
     const th = spawnHuman('civ', pt.x + RR(-2, 2), pt.z + RR(-2, 2), { route: false }); th.mission = 'event'; th.state = 'flee'; th.fleeT = 20; th.threat = { x: p.x, z: p.z }; th.anim.panic = false;
     popText(v.group.position.x, 2.4, v.group.position.z, '도둑이야! 가방 돌려줘요!', '#ffd27a'); sfx('star');
     EV.cur = { kind: 'thief', th, t: 0, cleanup(){ if (th.mission === 'event') th.mission = null; } };
-    showBanner('길거리 사건', '소매치기를 잡아라!', 'streak'); return true;
+    showBanner('길거리 사건', '소매치기를 잡으세요!', 'streak'); return true;
   }
   if (k < .7){
     const s = randomRoadSpot(90, 170, p.x, p.z); if (!s) return false;
@@ -50,7 +50,7 @@ function eventFrame(dt){
     if (c.dead || c.hp < c.maxHp * .3 || (P.car === c)){
       if (!c.dead){ c.ai = null; c.vF *= .3; }
       const total = Math.round(RR(2200, 3400)); for (let i = 0; i < 5; i++){ const a = i / 5 * 6.28; dropPickup('cash', c.x + Math.cos(a) * 3.5, c.z + Math.sin(a) * 3.5, Math.round(total / 5)); }
-      E.cleanup(); EV.cur = null; EV.nextT = RR(100, 180); showCenter('돈가방이 쏟아졌다!', `현금 $${total.toLocaleString()} 줍기`, 'win', 3); stats.events = (stats.events || 0) + 1; if (stats.events >= 5) achieve('event5'); dailyEvent('event', 1); return null;
+      E.cleanup(); EV.cur = null; EV.nextT = RR(100, 180); showCenter('돈가방이 쏟아졌어요!', `현금 $${total.toLocaleString()} 줍기`, 'win', 3); stats.events = (stats.events || 0) + 1; if (stats.events >= 5) achieve('event5'); dailyEvent('event', 1); return null;
     }
     return { txt: `<b>길거리 사건</b> 현금 수송차 멈춰 세우기 · ${Math.round(d)}m · 차 상태 ${Math.round(c.hp / c.maxHp * 100)}%`, x: c.x, z: c.z };
   }

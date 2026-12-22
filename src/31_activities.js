@@ -1,5 +1,5 @@
 // =================== 업데이트 ④⑤⑥⑦ 은행 털기 · 튜닝샵 · 휴대폰 · 오늘의 도전 ===================
-const nowPos = () => player.inCar ? { x: player.car.x, z: player.car.z } : { x: player.pos.x, z: player.pos.z };
+const nowPos = () => { const q = herePos(); return { x: q.x, z: q.z }; };
 function lowerWanted(){ const s = W.stars - 1; if (s <= 0) clearWanted(); else { W.stars = s; W.heat = STAR_T[s - 1]; W.escT = 0; updateHUD(true); } }
 
 // ---------- ⑦ 오늘의 도전 ----------
@@ -71,9 +71,9 @@ function heistFrame(dt){
     const d = Math.hypot(p.x - B.x, p.z - B.z), here = d < 14 && !P.inCar;
     if (here) HEIST.t += dt;
     HEIST.spawnT -= dt; if (HEIST.spawnT <= 0){ HEIST.spawnT = 9; for (let i = 0; i < 2; i++){ const a = rand() * 6.28, h = spawnHuman('cop', B.x + Math.cos(a) * 30, B.z + Math.sin(a) * 30, { route: false, swat: HEIST.t > 20 }); setHostile(h); } }
-    if (HEIST.t >= HEIST.need){ HEIST.stage = 'escape'; addHeat(10, 4); sfx('cash'); showCenter('돈가방 확보!', `$${HEIST.cash.toLocaleString()} · 경찰을 따돌려라`, 'win', 3); }
+    if (HEIST.t >= HEIST.need){ HEIST.stage = 'escape'; addHeat(10, 4); sfx('cash'); showCenter('돈가방 확보!', `$${HEIST.cash.toLocaleString()} · 경찰을 따돌리세요`, 'win', 3); }
     STORY.tgt = null;
-    return { txt: `<b>은행 털기</b> 금고 여는 중 ${Math.floor(HEIST.t / HEIST.need * 100)}%` + (here ? ' · 버텨라!' : ` · 금고 앞으로 돌아가요 (${Math.round(d)}m)`), x: B.x, z: B.z };
+    return { txt: `<b>은행 털기</b> 금고 여는 중 ${Math.floor(HEIST.t / HEIST.need * 100)}%` + (here ? ' · 버티세요!' : ` · 금고 앞으로 돌아가요 (${Math.round(d)}m)`), x: B.x, z: B.z };
   }
   if (W.stars === 0){ HEIST.on = false; B.cd = gameT + 480; P.money += HEIST.cash; stats.heists = (stats.heists || 0) + 1; achieve('heist'); dailyEvent('heist', 1);
     showCenter('은행 털기 성공', `+$${HEIST.cash.toLocaleString()}`, 'win', 4); sfx('cash'); updateHUD(true); saveLocal(); return null; }
@@ -90,7 +90,7 @@ const TUNE_DEF = [
   { k: 'nitro', n: '니트로', d: '더 빨리 차고 더 오래 가요', p: [1000, 2500, 5000] },
 ];
 function renderTune(){
-  const P = player; $('shopTitle').textContent = '튜닝샵'; $('shopMoney').textContent = '$' + P.money.toLocaleString();
+  const P = player; $('shopTitle').textContent = '튜닝샵'; $('shopMoney').textContent = uiMoney();
   const L = $('shopList'); L.innerHTML = '';
   const note = document.createElement('p'); note.className = 'tnote'; note.textContent = '튜닝은 어떤 차를 타도 적용돼요 (헬기·보트 제외 · 저장돼요)'; L.append(note);
   for (const it of TUNE_DEF){
@@ -128,53 +128,62 @@ function phoneMsg(who, txt){ notify(`${who}: ${txt}`, 3.2); }
 function phoneApps(){
   const P = player, p = nowPos();
   return [
-    ['📞', '연락처', () => { PHONE.view = 'contacts'; renderPhone(); }],
-    ['🏆', '오늘의 도전', () => { PHONE.view = 'daily'; renderPhone(); }],
-    ['🔧', nearGarage() ? '튜닝샵' : '튜닝샵 (정비소 근처)', () => { if (!nearGarage()) return phoneMsg('정비소', '가게로 직접 오세요! 지도에 표시했어요'), setGps(nearestGarage(p.x, p.z)), closeUI(); closeUI(); openUI('tune'); }],
-    ['🏦', '은행 찾기', () => { const b = nearestOf(BANKS, p.x, p.z); if (b){ setGps(b); phoneMsg('지도', `${b.name}을(를) 표시했어요`); } closeUI(); }],
-    ['🚁', '헬기장 찾기', () => { const h = nearestOf(HPADS.map(q => ({ x: q.h.x + 5, z: q.h.z })), p.x, p.z); if (h){ setGps(h); phoneMsg('지도', '가까운 병원 옥상 헬기장을 표시했어요'); } closeUI(); }],
-    ['🚤', '부두 찾기', () => { const q = nearestOf(PIERS.map(r => ({ x: r.x - r.dx * 6, z: r.z - r.dz * 6 })), p.x, p.z); if (q){ setGps(q); phoneMsg('지도', '가까운 부두를 표시했어요'); } closeUI(); }],
-    ['🗺', '지도', () => { closeUI(); openUI('map'); }],
+    ['할 일', '연락처', () => { PHONE.view = 'contacts'; renderPhone(); }],
+    ['할 일', '오늘의 도전', () => { PHONE.view = 'daily'; renderPhone(); }],
+    ['할 일', nearGarage() ? '튜닝샵' : '튜닝샵 (정비소 근처)', () => { if (!nearGarage()) return phoneMsg('정비소', '가게로 직접 오세요! 지도에 표시했어요'), setGps(nearestGarage(p.x, p.z)), closeUI(); closeUI(); openUI('tune'); }],
+    ['가기', '은행', () => { const b = nearestOf(BANKS, p.x, p.z); if (b){ setGps(b); phoneMsg('지도', `${b.name}을(를) 표시했어요`); } closeUI(); }],
+    ['가기', '헬기장', () => { const h = nearestOf(HPADS.map(q => ({ x: q.h.x + 5, z: q.h.z })), p.x, p.z); if (h){ setGps(h); phoneMsg('지도', '가까운 병원 옥상 헬기장을 표시했어요'); } closeUI(); }],
+    ['가기', '부두', () => { const q = nearestOf(PIERS.map(r => ({ x: r.x - r.dx * 6, z: r.z - r.dz * 6 })), p.x, p.z); if (q){ setGps(q); phoneMsg('지도', '가까운 부두를 표시했어요'); } closeUI(); }],
+    ['할 일', '지도', () => { closeUI(); openUI('map'); }],
   ];
 }
 function setGps(q){ WP = { x: q.x, z: q.z }; }
 function phoneContacts(){
   const P = player;
   return [
-    ['👩‍💻', '미나', '차 가져다주기', () => { PHONE.view = 'mina'; renderPhone(); }],
-    ['🧰', '정비사 오 씨', '출장 수리 $300', () => {
+    ['미나', '차 가져다주기', () => { PHONE.view = 'mina'; renderPhone(); }],
+    ['정비사 오 씨', '출장 수리 $300', () => {
       const p = nowPos(); let c = P.inCar ? P.car : null; if (!c){ let bd = 15; for (const q of cars){ if (q.dead || q.remote || !q.everPlayer) continue; const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < bd){ bd = d; c = q; } } }
       if (!c) return phoneMsg('정비사', '고칠 차가 근처에 없는데요?'); if (c.hp >= c.maxHp) return phoneMsg('정비사', '멀쩡한데요!'); if (P.money < 300) return phoneMsg('정비사', '$300은 있어야 해요');
       P.money -= 300; c.hp = c.maxHp; c.fireT = -1; sfx('mission'); phoneMsg('정비사', '뚝딱! 새 차처럼 고쳐놨어요'); closeUI(); updateHUD(true); }],
-    ['🕵️', '강 형사', '수배 한 단계 낮추기', () => {
+    ['강 형사', '수배 한 단계 낮추기', () => {
       if (W.stars === 0) return phoneMsg('강 형사', '지금은 아무도 자네를 안 쫓네'); const price = 600 * W.stars, w = phoneCD('cop');
       if (w) return phoneMsg('강 형사', `너무 자주 연락하면 곤란해. ${w}초 뒤에`); if (P.money < price) return phoneMsg('강 형사', `$${price.toLocaleString()}는 있어야 손을 써 주지`);
       P.money -= price; phoneCD('cop', 120); lowerWanted(); phoneMsg('강 형사', '무전을 좀 돌려놨네. 조심하게'); closeUI(); }],
-    ['🔫', '무기상 장 씨', '탄약 보급 $350', () => {
+    ['무기상 장 씨', '탄약 보급 $350', () => {
       if (P.money < 350) return phoneMsg('무기상', '$350 가져와'); const w = phoneCD('ammo'); if (w) return phoneMsg('무기상', `배달 중이야. ${w}초만 기다려`);
       P.money -= 350; phoneCD('ammo', 45); for (const k in P.weapons){ const W0 = WEAPONS[k]; if (W0 && !W0.melee && W0.clip) P.weapons[k].ammo += W0.clip * 2; } P.grenades = Math.min(9, P.grenades + 2); sfx('reload'); phoneMsg('무기상', '탄약 넉넉히 넣어 뒀어'); closeUI(); updateHUD(true); }],
   ];
 }
+function phoneHead(t){ const h = uiEl('div', 'phh'), b = uiEl('button', 'phb', '뒤로'); b.addEventListener('click', () => { PHONE.view = 'home'; renderPhone(); }); h.append(b, uiEl('b', '', t)); return h; }
+// 첫 화면: 왼쪽은 지금 할 일, 오른쪽은 갈 곳과 수첩
+const PHONE_SIDE = { '오늘의 도전': () => `${DAILY.ids.filter(k => DAILY.done[k]).length}/3`, 스토리: () => STORY.done ? '완료' : `제${STORY.ch + 1}장`, 연락처: () => `${phoneContacts().length}명`, 여권: () => `${VISITED_AB.size}/${ABROAD.length}개 나라` };
+function phoneHome(B){
+  const p = nowPos(), r = regionAt(p.x, p.z), L = phoneApps(), of = g => L.filter(a => a[0] === g), left = uiEl('div', 'phg'), right = uiEl('div', 'phg');
+  const row = ([, nm, fn]) => { const b = uiEl('button', 'pha', nm); if (PHONE_SIDE[nm]) b.append(uiEl('span', '', PHONE_SIDE[nm]())); b.addEventListener('click', fn); return b; };
+  left.append(uiEl('p', 'phn', r ? r[0] : '길 위'), uiEl('p', 'phi', `${$('clock').textContent} · $${player.money.toLocaleString()}${W.stars ? ` · 수배 ${W.stars}단계` : ''}`));
+  for (const [, nm, fn] of of('추천')){ const b = uiEl('button', 'phr'); b.append(uiEl('b', '', nm), uiEl('span', '', '그 나라 말로 물으면 AI가 무엇을 추천하는지 맞혀요')); b.addEventListener('click', fn); left.append(b); }
+  const rank = ['오늘의 도전', '스토리', '연락처', '지도']; left.append(uiEl('h3', '', '할 일'), ...of('할 일').sort((a, b) => (rank.indexOf(a[1]) + 9) % 9 - (rank.indexOf(b[1]) + 9) % 9).map(row));
+  const q = uiEl('div', 'phq'); for (const [, nm, fn] of of('가기')){ const b = uiEl('button', '', nm); b.addEventListener('click', fn); q.append(b); }
+  right.append(uiEl('h3', '', '가까운 곳 찾기'), q, uiEl('h3', '', '수첩'), ...of('수첩').map(row)); B.append(left, right);
+}
 function renderPhone(){
   const B = $('phBody'); B.innerHTML = ''; const P = player;
   const d = new Date(); $('phTime').textContent = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-  const head = (t, back) => { const h = document.createElement('div'); h.className = 'phh'; if (back){ const b = document.createElement('button'); b.textContent = '‹'; b.className = 'phb'; b.addEventListener('click', () => { PHONE.view = 'home'; renderPhone(); }); h.append(b); } const s = document.createElement('b'); s.textContent = t; h.append(s); B.append(h); };
-  if (PHONE.view === 'home'){
-    head(`$${P.money.toLocaleString()}`); const grid = document.createElement('div'); grid.className = 'phg';
-    for (const [ic, nm, fn] of phoneApps()){ const b = document.createElement('button'); b.className = 'pha'; const i = document.createElement('i'); i.textContent = ic; const s = document.createElement('span'); s.textContent = nm; b.append(i, s); b.addEventListener('click', fn); grid.append(b); }
-    B.append(grid);
-    const dn = DAILY.ids.filter(k => DAILY.done[k]).length, t = document.createElement('p'); t.className = 'pht'; t.textContent = `오늘의 도전 ${dn}/3 완료`; B.append(t);
+  const head = t => B.append(phoneHead(t));
+  B.className = PHONE.view === 'home' ? 'home' : '';
+  if (PHONE.view === 'home'){ phoneHome(B);
   } else if (PHONE.view === 'contacts'){
-    head('연락처', true);
-    for (const [ic, nm, sub, fn] of phoneContacts()){ const b = document.createElement('button'); b.className = 'phc'; const i = document.createElement('i'); i.textContent = ic; const t = document.createElement('div'); const n = document.createElement('b'); n.textContent = nm; const s = document.createElement('span'); s.textContent = sub; t.append(n, s); b.append(i, t); b.addEventListener('click', fn); B.append(b); }
+    head('연락처');
+    for (const [nm, sub, fn] of phoneContacts()){ const b = document.createElement('button'); b.className = 'phc'; const i = document.createElement('i'); i.textContent = nm.replace(/^(정비사|무기상|강) /, '')[0]; const t = document.createElement('div'); const n = document.createElement('b'); n.textContent = nm; const s = document.createElement('span'); s.textContent = sub; t.append(n, s); b.append(i, t); b.addEventListener('click', fn); B.append(b); }
   } else if (PHONE.view === 'mina'){
-    head('미나 · 어떤 차?', true);
+    head('미나에게 부탁할 차');
     for (const [type, nm, price] of CARS_MINA){ const b = document.createElement('button'); b.className = 'phc'; const t = document.createElement('div'); const n = document.createElement('b'); n.textContent = nm; const s = document.createElement('span'); s.textContent = '$' + price.toLocaleString(); t.append(n, s); b.append(t); b.disabled = P.money < price;
       b.addEventListener('click', () => minaCar(type, nm, price)); B.append(b); }
   } else if (PHONE.view === 'daily'){
-    head('오늘의 도전', true);
+    head('오늘의 도전');
     for (const id of DAILY.ids){ const def = DAILY_POOL.find(d => d.id === id), v = Math.min(def.goal, Math.floor(DAILY.prog[id] || 0)), done = DAILY.done[id];
-      const r = document.createElement('div'); r.className = 'phd' + (done ? ' ok' : ''); const n = document.createElement('b'); n.textContent = (done ? '✅ ' : '') + def.n; const s = document.createElement('span'); s.textContent = `${v.toLocaleString()}/${def.goal.toLocaleString()}${def.unit || ''} · 보상 $${def.r.toLocaleString()}`;
+      const r = document.createElement('div'); r.className = 'phd' + (done ? ' ok' : ''); const n = document.createElement('b'); n.textContent = (done ? '✓ ' : '') + def.n; const s = document.createElement('span'); s.textContent = `${v.toLocaleString()}/${def.goal.toLocaleString()}${def.unit || ''} · 보상 $${def.r.toLocaleString()}`;
       const bar = document.createElement('i'); bar.style.setProperty('--p', (v / def.goal * 100) + '%'); r.append(n, s, bar); B.append(r); }
     const t = document.createElement('p'); t.className = 'pht'; t.textContent = '3개 모두 끝내면 보너스 $2,000 · 자정에 새 도전'; B.append(t);
   }
@@ -233,4 +242,4 @@ extrasInit = function(d){
 const extraSnapA0 = extraSnap;
 extraSnap = function(){ return { ...extraSnapA0(), tune: { ...TUNE } }; };
 const startGameA0 = startGame;
-startGame = function(){ startGameA0(); setTimeout(() => { if (DAILY.ids.length && !DAILY.all) notify('📱 오늘의 도전 3개가 휴대폰에 도착했어요 (' + (IS_TOUCH ? '휴대폰 버튼' : 'B키') + ')', 4); }, 5200); };
+startGame = function(){ startGameA0(); setTimeout(() => { if (DAILY.ids.length && !DAILY.all) notify('오늘의 도전 3개가 휴대폰에 도착했어요 (' + (IS_TOUCH ? '휴대폰 버튼' : 'B키') + ')', 4); }, 5200); };

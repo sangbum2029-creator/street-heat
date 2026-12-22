@@ -69,7 +69,7 @@ function startIntercity(){
   showCenter('새 미션', `장거리 배달: 의약품을 ${MS.dname}으로`, 'win', 3); sfx('mission');
 }
 function updateIntercity(dt){
-  const P = player, px = P.inCar ? P.car.x : P.pos.x, pz = P.inCar ? P.car.z : P.pos.z;
+  const P = player, { x: px, z: pz } = herePos();
   if (MS.stage === 'pick'){ const d = Math.hypot(px - MS.px, pz - MS.pz); objText = `<b>장거리 배달</b> 의약품 상자 받기 · ${Math.round(d)}m`;
     if (d < 6){ MS.stage = 'drop'; MS.mx = MS.dx; MS.mz = MS.dz; MS.timeLeft = Math.round(Math.hypot(MS.dx - px, MS.dz - pz) / 12 + 75); marker.position.set(MS.mx, groundY(MS.mx, MS.mz), MS.mz); notify(`상자를 실었어요! ${MS.dname}까지 시간 안에 가세요`, 3.5); sfx('pick'); } return; }
   MS.timeLeft -= dt; const d = Math.hypot(px - MS.dx, pz - MS.dz);
@@ -83,12 +83,12 @@ function startRampage(){
   const mx = (best.x0 + best.x1) / 2, mz = best.z1 + 2;
   Object.assign(MS, { type: 'rampage', stage: 'go', mx, mz, kills: 0, reward: 2400 + MS.n * 100, timeLeft: 90 });
   marker.visible = true; marker.position.set(mx, 0, mz);
-  showCenter('새 미션', '갱단 소탕전: 바이퍼스 구역으로 가라', 'win', 3); sfx('mission');
+  showCenter('새 미션', '갱단 소탕전: 바이퍼스 구역으로 가세요', 'win', 3); sfx('mission');
 }
 function updateRampage(dt){
-  const P = player, px = P.inCar ? P.car.x : P.pos.x, pz = P.inCar ? P.car.z : P.pos.z;
+  const P = player, { x: px, z: pz } = herePos();
   if (MS.stage === 'go'){ const d = Math.hypot(px - MS.mx, pz - MS.mz); objText = `<b>갱단 소탕전</b> 바이퍼스 구역까지 ${Math.round(d)}m`;
-    if (d < 30){ MS.stage = 'fight'; MS.timeLeft = 90; marker.visible = false; MS.mx = undefined; showCenter('소탕 시작!', '90초 안에 갱단 10명을 쓰러뜨려라', 'win', 2.5); sfx('star'); } return; }
+    if (d < 30){ MS.stage = 'fight'; MS.timeLeft = 90; marker.visible = false; MS.mx = undefined; showCenter('소탕 시작!', '90초 안에 갱단 10명을 쓰러뜨리세요', 'win', 2.5); sfx('star'); } return; }
   MS.timeLeft -= dt; objText = `<b>갱단 소탕전</b> ${MS.kills} / 10 처치 · ${Math.max(0, Math.ceil(MS.timeLeft))}초`;
   const alive = humans.filter(h => h.mission && !h.dead && (h.kind === 'gang' || h.kind === 'boss')).length;
   if (alive < 4 && MS.kills + alive < 12){ const a = rand() * 6.28, d = RR(18, 30), q = { x: px + Math.cos(a) * d, z: pz + Math.sin(a) * d }; collideCircle(q, .5); const g = spawnHuman('gang', q.x, q.z, { mission: true }); g.home = { x: q.x, z: q.z }; setHostile(g); }
@@ -122,7 +122,7 @@ function updateVig(dt){
   const P = player, c = P.inCar ? P.car : null, V = UPP.vig;
   if (!c || !c.police || c.dead || W.stars > 0){ if (V.on){ V.on = false; VIG_BEAM.visible = false; if (V.car && !V.car.dead && V.car.ai) V.car.ai.fast = 0; V.car = null; } V.t = 8; return; }
   if (!V.on){ V.t -= dt; if (V.t > 0) return; const s = randomRoadSpot(120, 220, c.x, c.z); if (!s){ V.t = 3; return; }
-    V.car = createCar('muscle', s.x, s.z, s.yaw, { occupants: 1, paint: '#1a1a1a' }); startAIFromSpot(V.car, s); V.car.ai.fast = 999; V.car.vF = 14; V.on = true; V.time = 120; VIG_BEAM.visible = true; notify('경찰 무전: 수배 차량 발견! 파란 빛기둥의 차를 멈춰라', 3.5); sfx('star'); return; }
+    V.car = createCar('muscle', s.x, s.z, s.yaw, { occupants: 1, paint: '#1a1a1a' }); startAIFromSpot(V.car, s); V.car.ai.fast = 999; V.car.vF = 14; V.on = true; V.time = 120; VIG_BEAM.visible = true; notify('경찰 무전: 수배 차량 발견! 파란 빛기둥의 차를 멈춰 세우세요', 3.5); sfx('star'); return; }
   const q = V.car; VIG_BEAM.position.set(q.x, q.y, q.z); V.time -= dt;
   const d = Math.hypot(q.x - c.x, q.z - c.z); if (!MS.active) objText = `<b>자경단</b> 수배 차량 저지 · ${Math.round(d)}m · 차량 ${Math.max(0, Math.round(q.hp / q.maxHp * 100))}% · ${Math.ceil(V.time)}초`;
   if (q.dead || q.hp < q.maxHp * .35 || !cars.includes(q)){ if (cars.includes(q)){ P.money += 700; popText(c.x, 3, c.z, '+$700'); notify('수배 차량 저지 성공 +$700'); sfx('mission'); stats.vigil++; if (stats.vigil >= 3) achieve('vigil3'); if (q.ai) q.ai = null; q.occupants = 0; } V.on = false; V.t = 25; VIG_BEAM.visible = false; V.car = null; updateHUD(true); return; }

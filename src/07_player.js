@@ -90,10 +90,10 @@ function tryEnterCar(){
     const ex = c.x + lx * (c.t.W / 2 + .7), ez = c.z + lz * (c.t.W / 2 + .7);
     if (c.police){
       for (let i = 0; i < Math.max(1, c.occupants); i++){ const cop = spawnHuman('cop', ex + i * .8 * Math.sin(c.yaw), ez + i * .8 * Math.cos(c.yaw), { route: false }); setHostile(cop); }
-      addHeat(3, 2); notify('경찰차를 탈취했다! 수배 레벨 상승');
+      addHeat(3, 2); notify('경찰차를 빼앗았어요! 수배 단계가 올라요');
     } else {
       const d = spawnHuman('civ', ex, ez, { route: false }); d.state = 'flee'; d.fleeT = 12; d.threat = { x: c.x, z: c.z }; d.anim.panic = true;
-      if (copsNear(c, 35)){ addHeat(1.2, 1); notify('경찰이 차량 탈취를 목격했다'); }
+      if (copsNear(c, 35)){ addHeat(1.2, 1); notify('경찰이 차를 빼앗는 걸 봤어요'); }
     }
   }
   else if (!c.everPlayer && !c.special && !c.police && !c.t.bike && rand() < .45) startAlarm(c);
@@ -102,7 +102,7 @@ function tryEnterCar(){
   P.inCar = true; P.car = c; P.vx = P.vz = 0; P.anim.aim = 0;
   sfx('door'); cam.carLook = 0;
   if (c.special) missionEvent('enter', c);
-  notify(`${c.t.name}에 탔다`);
+  notify(`${c.t.name}에 탔어요`);
 }
 function playerExitCar(eject){
   const P = player, c = P.car; if (!c) return;
@@ -143,7 +143,7 @@ function weaponTick(dt){
   P.aimHold = .7;
   if (P.fireT > 0) return;
   if (!P.inCar && P.anim.aim < .55) return;
-  if (s.clip <= 0){ if (s.ammo > 0) startReload(); else { sfx('empty'); notify('탄약이 없다', 1); } P.fireT = .3; if (!w.auto) inp.fire = false; return; }
+  if (s.clip <= 0){ if (s.ammo > 0) startReload(); else { sfx('empty'); notify('탄약이 없어요', 1); } P.fireT = .3; if (!w.auto) inp.fire = false; return; }
   s.clip--; P.fireT = w.rate;
   playerShoot(w);
   if (!w.auto && !IS_TOUCH) inp.fire = false;
@@ -230,11 +230,11 @@ function addHeat(n, minStars = 1){
   let s = 0; for (const t of STAR_T) if (W.heat >= t) s++;
   s = Math.max(s, minStars, W.stars);
   if (W.heat < STAR_T[s - 1]) W.heat = STAR_T[s - 1];
-  if (s > W.stars){ sfx('star'); notify('경찰 무전: ' + pick(['용의자 발견, 추적 개시', '총격 신고 접수, 출동한다', '지원 병력 요청', '용의자 위험 인물로 분류', '전 차량 해당 지역으로 집결']), 3); }
+  if (s > W.stars){ sfx('star'); notify('경찰 무전: ' + pick(['용의자 발견, 추적 개시', '총소리 신고가 들어왔어요. 출동합니다', '지원 병력 요청', '용의자 위험 인물로 분류', '전 차량 해당 지역으로 집결']), 3); }
   W.stars = Math.min(5, s); W.escT = 0;
   updateHUD(true);
 }
-function clearWanted(silent){ const had = W.stars > 0; W.heat = 0; W.stars = 0; W.escT = 0; if (had && !silent){ notify('경찰을 따돌렸다! 수배 해제'); sfx('pick'); } updateHUD(true); }
+function clearWanted(silent){ const had = W.stars > 0; W.heat = 0; W.stars = 0; W.escT = 0; if (had && !silent){ notify('경찰을 따돌렸어요! 수배가 풀렸어요'); sfx('pick'); } updateHUD(true); }
 function updateWanted(dt){
   if (W.stars === 0){ W.blink = false; return; }
   W.seenT -= dt;

@@ -128,7 +128,7 @@ function carPhysics(c, dt, thr, st, hb, boost){
     if (n){
       c.x += _cp.x - ox; c.z += _cp.z - oz;
       const vn = c.vx * n.x + c.vz * n.z;
-      if (vn < 0){ c.vx -= n.x * vn * 1.35; c.vz -= n.z * vn * 1.35; carDamage(c, Math.max(0, -vn - 4) * 3.5, null); if (t.bike && -vn > 9 && c.driver === 'player'){ playerExitCar(true); damagePlayer(14 + -vn, { x: c.x, z: c.z }); notify('오토바이에서 떨어졌다!'); } if (-vn > 5 && c.crashT <= 0){ sfx('crash', c.x, c.z, clamp(-vn / 15, .3, 1)); c.crashT = .4; if (c.driver === 'player') shake = Math.max(shake, clamp(-vn / 30, .1, .6)); } }
+      if (vn < 0){ c.vx -= n.x * vn * 1.35; c.vz -= n.z * vn * 1.35; carDamage(c, Math.max(0, -vn - 4) * 3.5, null); if (t.bike && -vn > 9 && c.driver === 'player'){ playerExitCar(true); damagePlayer(14 + -vn, { x: c.x, z: c.z }); notify('오토바이에서 떨어졌어요!'); } if (-vn > 5 && c.crashT <= 0){ sfx('crash', c.x, c.z, clamp(-vn / 15, .3, 1)); c.crashT = .4; if (c.driver === 'player') shake = Math.max(shake, clamp(-vn / 30, .1, .6)); } }
     }
   }
   c.crashT -= dt;

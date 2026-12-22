@@ -281,7 +281,7 @@ function armsFrame(dt){
   const px = P.inCar ? P.car.x : P.pos.x, pz = P.inCar ? P.car.z : P.pos.z;
   for (const b of BASES){ const d = Math.hypot(b.vx - px, b.vz - pz); if (d < 200 && (!b.veh || !cars.includes(b.veh) || b.veh.dead || (Math.hypot(b.veh.x - b.vx, b.veh.z - b.vz) > 15 && !b.veh.driver))) baseVehicle(b); }
 }
-ACH.push(['space', '우주 비행사', '우주선으로 고도 1500m'], ['tankd', '전차 지휘관', '탱크를 몰았다'], ['navy', '제독', '대형 전함을 몰았다']);
+ACH.push(['space', '우주 비행사', '우주선으로 고도 1500m'], ['tankd', '전차 지휘관', '탱크 몰아 보기'], ['navy', '제독', '대형 전함 몰아 보기']);
 const updateExtrasW0 = updateExtras;
 updateExtras = function(dt){ updateExtrasW0(dt); try { armsFrame(dt); const P = player; if (P.inCar){ if (P.car.type === 'tank') achieve('tankd'); if (P.car.type === 'warship' && Math.abs(P.car.vF) > 2) achieve('navy'); } } catch (e){ if (!BASES.err){ BASES.err = 1; console.warn('armsFrame', e); } } };
 const extrasInitW0 = extrasInit;
@@ -291,8 +291,8 @@ storyMapIcon = function(icon){ storyMapIconW0(icon); for (const b of BASES) icon
 CARS_MINA.push(['tank', '탱크', 8000], ['spaceship', '우주선', 25000]);
 const phoneAppsW0 = phoneApps;
 phoneApps = function(){ const p = nowPos(); const go = (type, msg) => () => { const b = nearestOf(BASES.filter(q => q.type === type), p.x, p.z); if (b){ setGps({ x: b.x, z: b.z }); phoneMsg('지도', msg); } else phoneMsg('지도', '찾지 못했어요'); closeUI(); };
-  return [...phoneAppsW0(), ['🪖', '군사 기지', go('tank', '군사 기지를 표시했어요')], ['⚓', '해군 부두', go('warship', '해군 부두를 표시했어요')], ['🚀', '우주 기지', go('spaceship', '우주 기지를 표시했어요')]]; };
+  return [...phoneAppsW0(), ['가기', '군사 기지', go('tank', '군사 기지를 표시했어요')], ['가기', '해군 부두', go('warship', '해군 부두를 표시했어요')], ['가기', '우주 기지', go('spaceship', '우주 기지를 표시했어요')]]; };
 const phoneContactsW0 = phoneContacts;
-phoneContacts = function(){ const P = player; return [...phoneContactsW0(), ['🔬', '비밀 연구소', '레이저 발사기 $12,000', () => { if (P.weapons.laser) return phoneMsg('연구소', '이미 갖고 있잖아요. 탄약은 무기상에게!'); if (P.money < 12000) return phoneMsg('연구소', '$12,000이 필요해요');
+phoneContacts = function(){ const P = player; return [...phoneContactsW0(), ['비밀 연구소', '레이저 발사기 $12,000', () => { if (P.weapons.laser) return phoneMsg('연구소', '이미 갖고 있잖아요. 탄약은 무기상에게!'); if (P.money < 12000) return phoneMsg('연구소', '$12,000이 필요해요');
   P.money -= 12000; P.weapons.laser = { clip: 40, ammo: 80 }; swapWeapon('laser'); sfx('cash'); phoneMsg('연구소', '레이저 발사기를 보냈어요. 조심해서 쓰세요!'); closeUI(); updateHUD(true); }]]; };
 TIPS.push('병원 옥상 헬기에는 기관총·로켓·레이저가 달려 있어요. X키나 무기 버튼으로 바꿔요.', '군사 기지에서 탱크를, 해군 부두에서 전함을 탈 수 있어요.', '우주 기지의 우주선으로 아주 높이 올라가면 우주에 닿아요.', '레이저 발사기는 총포상이나 휴대폰 비밀 연구소에서 구해요.');

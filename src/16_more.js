@@ -7,7 +7,7 @@ function attachRider(c){
 }
 // ---------- 차 도난 경보 ----------
 const alarms = [];
-function startAlarm(c){ c.alarmT = 6; c.alarmBeep = 0; alarms.push(c); notify('차 도난 경보가 울린다!', 2); if (copsNear(c, 45)) addHeat(1, 1); }
+function startAlarm(c){ c.alarmT = 6; c.alarmBeep = 0; alarms.push(c); notify('차 도난 경보가 울려요!', 2); if (copsNear(c, 45)) addHeat(1, 1); }
 function updateAlarms(dt){
   for (let i = alarms.length - 1; i >= 0; i--){ const c = alarms[i]; c.alarmT -= dt; c.alarmBeep -= dt;
     if (c.alarmBeep <= 0){ c.alarmBeep = .45; sfx('horn', c.x, c.z, .8); c.lights.visible = !c.lights.visible; scareAround(c.x, c.z, 15); }
@@ -32,9 +32,9 @@ function updateStores(dt){
     if (s.cd > 0 || P.inCar || P.dead){ s.t = 0; continue; }
     const d = Math.hypot(P.pos.x - s.x, P.pos.z - s.z);
     if (d > 3.2){ s.t = 0; continue; }
-    if (!w || w.melee || P.anim.aim < .5){ if (d < 2.2) hud.hint.innerHTML = IS_TOUCH ? '총을 겨누면(조준) 계산대를 털 수 있다' : '<kbd>오른쪽 클릭</kbd> 총을 겨눠 계산대 털기'; s.t = 0; continue; }
+    if (!w || w.melee || P.anim.aim < .5){ if (d < 2.2) hud.hint.innerHTML = IS_TOUCH ? '조준하면 계산대를 털 수 있어요' : '<kbd>오른쪽 클릭</kbd> 총을 겨눠 계산대 털기'; s.t = 0; continue; }
     s.t += dt; hud.hint.innerHTML = `계산대 터는 중… ${Math.max(0, 3 - s.t).toFixed(1)}초`;
-    if (s.t > 3){ s.t = 0; s.cd = 240; const cash = Math.round(RR(250, 750)); P.money += cash; addHeat(4.5, 2); sfx('cash'); popText(s.x, 2.2, s.z, `+$${cash}`); notify(`편의점을 털었다! +$${cash}`); scareAround(s.x, s.z, 30); updateHUD(true); }
+    if (s.t > 3){ s.t = 0; s.cd = 240; const cash = Math.round(RR(250, 750)); P.money += cash; addHeat(4.5, 2); sfx('cash'); popText(s.x, 2.2, s.z, `+$${cash}`); notify(`편의점을 털었어요! +$${cash}`); scareAround(s.x, s.z, 30); updateHUD(true); }
   }
 }
 // ---------- 옷가게 ----------
@@ -64,13 +64,14 @@ function wearOutfit(o){
   let geo = GEO_CACHE.get(full.key); if (!geo){ geo = makeHumanGeo(full); GEO_CACHE.set(full.key, geo); }
   player.mesh.geometry = geo; player.outfitSel = o.n; netOutfit(o);
 }
+const uiSwatch = c => { const i = uiEl('i', 'sw'); i.style.background = c; return i; };
 function renderClothes(){
-  const P = player; $('shopTitle').textContent = '옷가게'; $('shopMoney').textContent = '$' + P.money.toLocaleString();
+  const P = player; $('shopTitle').textContent = '옷가게'; $('shopMoney').textContent = uiMoney();
   const L = $('shopList'); L.innerHTML = '';
   OUTFITS.forEach(o => { const b = document.createElement('button'), left = document.createElement('div'), nm = document.createElement('b'), ds = document.createElement('span'), pr = document.createElement('em');
     const on = P.outfitSel === o.n; nm.textContent = o.n; ds.textContent = on ? '입고 있음' : '바로 갈아입기'; pr.textContent = on ? '✓' : '$150'; left.append(nm, ds); b.append(left, pr);
-    b.style.borderLeft = `8px solid ${o.top}`; b.disabled = on || P.money < 150;
-    b.addEventListener('click', () => { if (P.money < 150) return; P.money -= 150; wearOutfit(o); sfx('pick'); notify(`${o.n}(으)로 갈아입었다`); if (W.stars > 0 && !copsNear(P.pos, 40)){ clearWanted(true); notify('옷을 바꿔 경찰이 못 알아본다'); } renderClothes(); updateHUD(true); saveLocal(); });
+    nm.prepend(uiSwatch(o.top)); b.disabled = on || P.money < 150;
+    b.addEventListener('click', () => { if (P.money < 150) return; P.money -= 150; wearOutfit(o); sfx('pick'); notify(`${o.n}(으)로 갈아입었어요`); if (W.stars > 0 && !copsNear(P.pos, 40)){ clearWanted(true); notify('옷을 바꿔 경찰이 못 알아봐요'); } renderClothes(); updateHUD(true); saveLocal(); });
     L.append(b); });
 }
 // ---------- 택시 일 ----------
@@ -78,26 +79,26 @@ const TX = { active: false, stage: '', ped: null, tx: undefined, tz: undefined, 
 function taxiCancel(msg){ if (TX.ped && !TX.ped.dead){ TX.ped.state = 'walk'; TX.ped.taxiWait = false; assignRoute(TX.ped); } TX.active = false; TX.ped = null; TX.tx = TX.tz = undefined; TX.wait = 5; if (msg) notify(msg); if (!MS.active) marker.visible = false; }
 function updateTaxi(dt){
   const P = player, inTaxi = P.inCar && P.car.type === 'taxi' && !P.car.dead;
-  if (!inTaxi){ if (TX.active) taxiCancel('택시에서 내려 손님을 놓쳤다'); TX.told = false; return; }
-  if (!TX.told){ TX.told = true; notify('택시 일 시작: 보라색 경로를 따라 손님을 태우세요', 4); }
+  if (!inTaxi){ if (TX.active) taxiCancel('택시에서 내려 손님을 놓쳤어요'); TX.told = false; return; }
+  if (!TX.told){ TX.told = true; notify('택시 일 시작: 지도의 붉은 길을 따라 손님을 태우세요', 4); }
   const c = P.car;
   if (!TX.active){ TX.wait -= dt; if (TX.wait > 0) return;
     const pt = sidewalkPoint(45, 110, c.x, c.z); if (!pt) return;
     const h = spawnHuman('civ', pt.x, pt.z, { route: false }); h.state = 'taxiwait'; h.taxiWait = true; h.anim.hold = 'phone'; h.mission = 'taxi';
     TX.active = true; TX.stage = 'find'; TX.ped = h; TX.tx = pt.x; TX.tz = pt.z; sfx('star'); return; }
   if (TX.stage === 'find'){
-    const h = TX.ped; if (!h || h.dead || !humans.includes(h)){ taxiCancel('손님이 사라졌다'); return; }
+    const h = TX.ped; if (!h || h.dead || !humans.includes(h)){ taxiCancel('손님이 사라졌어요'); return; }
     TX.tx = h.group.position.x; TX.tz = h.group.position.z;
     const d = Math.hypot(c.x - TX.tx, c.z - TX.tz);
     objText = `<b>택시</b> 손님에게 가기 · ${Math.round(d)}m`;
     if (d < 9 && Math.abs(c.vF) < 2.2){ removeHuman(h); TX.ped = null; sfx('door');
       const s = (rand() < .22 && intercitySpot(c.x, c.z)) || randomRoadSpot(250, 750, c.x, c.z, true) || randomRoadSpot(120, 900, c.x, c.z, true); TX.tx = s.x; TX.tz = s.z;
-      TX.dist = Math.hypot(s.x - c.x, s.z - c.z); TX.timeLeft = Math.round(TX.dist / 11 + 25); TX.stage = 'ride'; notify('손님이 탔다. 목적지로!'); }
+      TX.dist = Math.hypot(s.x - c.x, s.z - c.z); TX.timeLeft = Math.round(TX.dist / 11 + 25); TX.stage = 'ride'; notify('손님이 탔어요. 목적지로 가세요'); }
   } else {
     TX.timeLeft -= dt; const d = Math.hypot(c.x - TX.tx, c.z - TX.tz);
     objText = `<b>택시</b> 목적지까지 ${Math.round(d)}m · 남은 시간 ${Math.max(0, Math.ceil(TX.timeLeft))}초`;
     if (d < 9 && Math.abs(c.vF) < 3){ const fare = Math.round(40 + TX.dist * .9 + Math.max(0, TX.timeLeft) * 4); P.money += fare; sfx('cash'); popText(c.x, 2.5, c.z, `+$${fare}`); notify(`요금 $${fare} 받음`); stats.earned += 0; TX.active = false; TX.tx = TX.tz = undefined; TX.wait = 4; marker.visible = false; updateHUD(true); return; }
-    if (TX.timeLeft <= 0){ taxiCancel('너무 늦어서 손님이 화를 내며 내렸다'); return; }
+    if (TX.timeLeft <= 0){ taxiCancel('너무 늦어서 손님이 화를 내며 내렸어요'); return; }
   }
   marker.visible = true; marker.position.set(TX.tx, groundY(TX.tx, TX.tz), TX.tz);
 }

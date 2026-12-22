@@ -15,19 +15,19 @@ const phoneAppsM0 = phoneApps;
 phoneApps = function(){
   const p = nowPos();
   return [...phoneAppsM0(),
-    ['🔩', '정비소 찾기', () => { const G = nearestGarage(p.x, p.z); if (G){ setGps(G); phoneMsg('지도', '가까운 정비소를 표시했어요'); } closeUI(); }],
-    ['🏥', '병원 찾기', () => { const H = nearestHosp(p.x, p.z); if (H){ setGps(H); phoneMsg('지도', '가까운 병원을 표시했어요'); } closeUI(); }],
-    ['🚕', '택시 (정비소까지 $120)', () => { const P = player; if (P.inCar) return phoneMsg('택시', '차에서 내려서 불러 주세요'); if (W.stars) return phoneMsg('택시', '경찰에 쫓기는 손님은 못 태워요'); if (P.money < 120) return phoneMsg('택시', '$120이에요');
+    ['가기', '정비소', () => { const G = nearestGarage(p.x, p.z); if (G){ setGps(G); phoneMsg('지도', '가까운 정비소를 표시했어요'); } closeUI(); }],
+    ['가기', '병원', () => { const H = nearestHosp(p.x, p.z); if (H){ setGps(H); phoneMsg('지도', '가까운 병원을 표시했어요'); } closeUI(); }],
+    ['할 일', '정비소까지 택시 $120', () => { const P = player; if (P.inCar) return phoneMsg('택시', '차에서 내려서 불러 주세요'); if (W.stars) return phoneMsg('택시', '경찰에 쫓기는 손님은 못 태워요'); if (P.money < 120) return phoneMsg('택시', '$120이에요');
       const G = nearestGarage(p.x, p.z); if (!G) return; P.money -= 120; const q = { x: G.x - 6, z: G.z - 5.5 }; collideCircle(q, .4); const f = $('fade'); f.classList.add('on'); closeUI();
       setTimeout(() => { P.pos.set(q.x, groundY(q.x, q.z), q.z); camSm = null; updateChunks(true); setTimeout(() => f.classList.remove('on'), 300); phoneMsg('택시', '정비소 앞에 내려 드렸어요'); }, 450); }],
-    ['🎯', '스토리 목표', () => { if (STORY.on && STORY.tgt){ setGps(STORY.tgt); phoneMsg('지도', '스토리 목표를 표시했어요'); } else phoneMsg('휴대폰', '지금은 스토리 목표가 없어요'); closeUI(); }],
+    ['가기', '스토리 목표', () => { if (STORY.on && STORY.tgt){ setGps(STORY.tgt); phoneMsg('지도', '스토리 목표를 표시했어요'); } else phoneMsg('휴대폰', '지금은 스토리 목표가 없어요'); closeUI(); }],
   ];
 };
 const MORE = { earned: 0, lastMoney: null, flashT: 0, milestone: 0, heists: 0, wasStars: 0, chute: false, airT: 0, roofs: 0, tuneSum: 0, newDaily: true };
 const renderPhoneM0 = renderPhone;
 renderPhone = function(){
   renderPhoneM0(); const v = PHONE.view, B = $('phBody');
-  if (v === 'home'){ MORE.newDaily = false; $('bPhone').classList.remove('dot'); const t = document.createElement('p'); t.className = 'pht'; t.textContent = `수배 ${'★'.repeat(W.stars) || '없음'} · 오늘 번 돈 $${Math.round(MORE.earned).toLocaleString()}`; B.insertBefore(t, B.children[2] || null); }
+  if (v === 'home'){ MORE.newDaily = false; $('bPhone').classList.remove('dot'); }
   if (v === 'daily'){ const n = new Date(), m = new Date(n); m.setHours(24, 0, 0, 0); const left = Math.max(0, m - n), t = document.createElement('p'); t.className = 'pht'; t.textContent = `새 도전까지 ${Math.floor(left / 3600000)}시간 ${Math.floor(left / 60000) % 60}분`; B.append(t); }
   if (v === 'stats'){ for (const [a, c] of [['운전', `${((stats.driveDist || 0) / 1000).toFixed(1)}km`], ['비행', `${((stats.heliDist || 0) / 1000).toFixed(1)}km`], ['걷기', `${((stats.walkDist || 0) / 1000).toFixed(1)}km`], ['미나 배달', `${stats.minaN || 0}번`]]){ const r = document.createElement('div'); r.className = 'phd'; const x = document.createElement('b'); x.textContent = a; const y = document.createElement('span'); y.textContent = c; r.append(x, y); B.append(r); } }
 };
@@ -124,4 +124,4 @@ const extrasInitM0 = extrasInit;
 extrasInit = function(d){ extrasInitM0(d); MORE.heists = stats.heists || 0; MORE.milestone = Math.floor((player ? player.money : 0) / 50000); MORE.tuneSum = TUNE.eng + TUNE.hand + TUNE.body + TUNE.nitro; MORE.roofs = 0; };
 // [100] 시작할 때 새 기능 안내
 const startGameM0 = startGame;
-startGame = function(){ startGameM0(); MORE.lastMoney = player.money; setTimeout(() => notify(`새 기능: 📱 휴대폰(${IS_TOUCH ? '위쪽 버튼' : 'B키'}) · 🚁 병원 옥상 헬기장 · 🚤 부두 보트 · ⤴ 국도 옆 점프대`, 5), 9000); };
+startGame = function(){ startGameM0(); MORE.lastMoney = player.money; setTimeout(() => notify(`${IS_TOUCH ? '위쪽 휴대폰 버튼으로' : 'B키로'} 휴대폰을 열면 추천 거리, 지도, 갈 곳이 다 있어요`, 5), 9000); };

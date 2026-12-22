@@ -101,7 +101,7 @@ function updateTags(){
     if (_tv.z > 1 || d > 170 || Math.abs(_tv.x) > 1.1 || Math.abs(_tv.y) > 1.1){ t.style.display = 'none'; continue; }
     t.style.display = ''; t.style.transform = `translate(${(_tv.x * W2 + W2).toFixed(1)}px,${(-_tv.y * H2 + H2).toFixed(1)}px) translate(-50%,-100%) scale(${clamp(1.25 - d / 160, .62, 1.1).toFixed(2)})`;
     p.hpEl.style.width = clamp(p.hp, 0, 100) + '%';
-    const lbl = (p.crown ? '👑 ' : '') + (p.flags & 8 ? '🕊 ' : '') + p.name + (p.ws ? ' ' + '★'.repeat(p.ws) : '') + (d > 60 ? ` · ${Math.round(d)}m` : '');
+    const lbl = (p.crown ? '1등 ' : '') + (p.flags & 8 ? '평화 ' : '') + p.name + (p.ws ? ' ' + '★'.repeat(p.ws) : '') + (d > 60 ? ` · ${Math.round(d)}m` : '');
     if (p.nameEl.textContent !== lbl) p.nameEl.textContent = lbl;
   }
 }
@@ -150,7 +150,7 @@ function updateNetUI(){
   const pill = $('netpill'), on = NET.on, n = NET.peers.size + 1;
   pill.classList.toggle('hidden', !NET.want && !on);
   let top = NET.k, topP = null; for (const p of NET.peers.values()){ p.crown = false; if (p.k > top){ top = p.k; topP = p; } } if (topP && top > 0) topP.crown = true; NET.crown = !topP && NET.k > 0;
-  pill.textContent = on ? `온라인 · 채널 ${NET.ch} · ${n}명 · 처치 ${NET.k}${NET.crown ? ' 👑' : ''}${NET.peace ? ' · 🕊 평화' : ''}${NET.rtt ? ` · ${NET.rtt}ms` : ''}` : NET.status || '오프라인';
+  pill.textContent = on ? `온라인 · 채널 ${NET.ch} · ${n}명 · 처치 ${NET.k}${NET.crown ? ' (1등)' : ''}${NET.peace ? ' · 평화' : ''}${NET.rtt ? ` · ${NET.rtt}ms` : ''}` : NET.status || '오프라인';
   pill.classList.toggle('off', !on);
   $('bChat').classList.toggle('hidden', !on);
   const b = $('bNet'); if (b) b.textContent = NET.want ? '온라인 나가기' : '온라인 접속';
@@ -158,9 +158,9 @@ function updateNetUI(){
 }
 function renderNetList(){
   const L = $('netlist'); L.innerHTML = '';
-  const pb = document.createElement('button'); pb.className = 'nlb'; pb.textContent = NET.peace ? '🕊 평화 모드 끄기 (PvP 켜기)' : '🕊 평화 모드 켜기 (총격 안 받음)'; pb.addEventListener('click', e => { e.stopPropagation(); NET.peace = !NET.peace; notify(NET.peace ? '평화 모드: 다른 플레이어와 서로 맞지 않아요' : '평화 모드를 껐어요', 2.5); updateNetUI(); renderNetList(); }); L.appendChild(pb);
+  const pb = document.createElement('button'); pb.className = 'nlb'; pb.textContent = NET.peace ? '평화 모드 끄기 (PvP 켜기)' : '평화 모드 켜기 (총격 안 받음)'; pb.addEventListener('click', e => { e.stopPropagation(); NET.peace = !NET.peace; notify(NET.peace ? '평화 모드: 다른 플레이어와 서로 맞지 않아요' : '평화 모드를 껐어요', 2.5); updateNetUI(); renderNetList(); }); L.appendChild(pb);
   const rows = [{ name: NET.name + ' (나)', k: NET.k }, ...[...NET.peers.values()].map(p => ({ name: p.name, k: p.k, p }))].sort((a, b) => b.k - a.k);
-  for (const r of rows){ const d = document.createElement('div'), b = document.createElement('b'), s = document.createElement('span'); b.textContent = (r.p ? (r.p.crown ? '👑 ' : '') : NET.crown ? '👑 ' : '') + r.name; if (r.p) b.style.color = nameColor(r.p.id); s.textContent = '처치 ' + r.k; d.append(b, s);
+  for (const r of rows){ const d = document.createElement('div'), b = document.createElement('b'), s = document.createElement('span'); b.textContent = (r.p ? r.p.crown : NET.crown) ? `1등 ${r.name}` : r.name; if (r.p) b.style.color = nameColor(r.p.id); s.textContent = '처치 ' + r.k; d.append(b, s);
     if (r.p){ const tb = document.createElement('button'); tb.className = 'nlt'; tb.textContent = '이동'; tb.addEventListener('click', e => { e.stopPropagation(); netTeleport(r.p); }); d.appendChild(tb); } L.appendChild(d); }
 }
 function addFeed(kf, text, me, name){
@@ -206,5 +206,5 @@ function netTeleport(p){
 }
 function netPing(w){ if (NET.on && w) netSend({ t: 'ping', x: r2(w.x), z: r2(w.z) }); }
 const PING_BEAM = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 70, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0x39d0ff, transparent: true, opacity: .3, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })); PING_BEAM.geometry.translate(0, 35, 0);
-function addPing(x, z, name){ NET.pings = NET.pings.filter(q => { if (q.name === name) scene.remove(q.b); return q.name !== name; }); const b = PING_BEAM.clone(); b.position.set(x, groundY(x, z), z); scene.add(b); NET.pings.push({ x, z, name, t: 20, b }); addFeed(null, '지도에 위치를 표시했어요 📍', false, name); tone(990, 1320, .1, .04, 'sine'); }
+function addPing(x, z, name){ NET.pings = NET.pings.filter(q => { if (q.name === name) scene.remove(q.b); return q.name !== name; }); const b = PING_BEAM.clone(); b.position.set(x, groundY(x, z), z); scene.add(b); NET.pings.push({ x, z, name, t: 20, b }); addFeed(null, '지도에 위치를 표시했어요 ', false, name); tone(990, 1320, .1, .04, 'sine'); }
 function updatePings(dt){ for (let i = NET.pings.length - 1; i >= 0; i--){ const q = NET.pings[i]; q.t -= dt; if (q.t <= 0){ scene.remove(q.b); NET.pings.splice(i, 1); } } }

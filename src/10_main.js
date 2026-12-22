@@ -76,6 +76,9 @@ function menuCamera(dt){
 
 // =================== 루프 ===================
 let last = performance.now();
+// 한 부분에서 문제가 나도 게임은 계속 돌게 한다. 같은 문제는 한 번만 기록한다
+const GUARD = {};
+function guard(k, f){ try { f(); } catch (e){ if (!GUARD[k]){ GUARD[k] = 1; console.error('[' + k + ']', e); } } }
 function step(dt){
   frameNo++;
   if (player && player.dead && player.deadT < 2) dt *= .4;
@@ -87,14 +90,13 @@ function step(dt){
     separateHumans();
     updateCars(dt, gameT);
     for (let i = helis.length - 1; i >= 0; i--) updateHeli(helis[i], dt);
-    updateWanted(dt); updateSpawner(dt); updatePickups(dt); updateMission(dt);
-    updateExtras(dt);
+    guard('수배', () => updateWanted(dt)); guard('등장', () => updateSpawner(dt)); guard('줍기', () => updatePickups(dt)); guard('미션', () => updateMission(dt)); guard('추가 기능', () => updateExtras(dt));
     updateCamera(dt);
     dmgFlash = Math.max(0, dmgFlash - dt * 1.4);
     hud.vig.style.opacity = Math.min(1, dmgFlash + (player.hp < 25 && !player.dead ? .35 + Math.sin(gameT * 6) * .15 : 0));
     let sv = 0; for (const c of cars) if (c.police && (c.siren || c.ai?.mode === 'chase') && !c.dead){ const dd = Math.hypot(c.x - camera.position.x, c.z - camera.position.z); sv = Math.max(sv, clamp(1 - dd / 120, 0, 1)); }
     audioTick(player.inCar ? clamp(Math.abs(player.car.vF) / player.car.t.vmax, 0, 1) : 0, player.inCar, sv, gameT, player.inCar ? (player.car.t.eng || 1) : 1);
-    updateHUD(); drawRadar();
+    guard('화면', () => { updateHUD(); drawRadar(); });
     const fp = player.inCar ? player.car : player.pos; updateSun(fp.x, fp.z);
   } else if (!started){ menuCamera(dt); updateEnv(dt * .5); updateSun(0, 0); for (const c of cars) if (c.ai && c.ai.mode === 'traffic') trafficAI(c, dt); for (let i = 0; i < humans.length; i++) updateHuman(humans[i], dt, i); }
   updateFX(dt);
@@ -121,15 +123,24 @@ function startGame(){
   started = true; paused = false; camSm = null; last = performance.now();
   cam.yaw = player.yaw; cam.pitch = -.12;
   tryLock();
-  setTimeout(() => notify(IS_TOUCH ? '왼쪽 엄지로 이동, 오른쪽을 끌어 시점 회전' : 'WASD 이동 · 마우스 시점 · 클릭 사격', 5), 400);
-  setTimeout(() => notify(IS_TOUCH ? '차 옆에서 탑승 버튼으로 차를 빼앗아요' : '차 옆에서 F를 누르면 차를 빼앗아요', 5), 2600);
+  setTimeout(() => notify(IS_TOUCH ? '왼쪽 엄지로 걷고, 오른쪽을 끌어 둘러봐요' : 'WASD로 걷고, 마우스로 둘러보고, 클릭하면 쏴요', 5), 400);
+  setTimeout(() => notify(IS_TOUCH ? '차 옆에 서면 탈 수 있어요' : '차 옆에서 F를 누르면 차에 타요', 5), 2600);
   updateHUD(true);
 }
 $('bPlay').addEventListener('click', () => { if (!player) return; startGame(); });
 $('bResume').addEventListener('click', () => setPaused(false));
+setOpt('bMute', '소리: 켬'); setOpt('bFull', '전체 화면: 끔');
+$('bGuide').addEventListener('click', () => { $('pause').classList.add('hidden'); openGuide(); uiOpen = 'guideP'; });
+$('bHome').addEventListener('click', goHome);
+// 처음 화면으로: 저장하고 게임 화면을 접는다
+function goHome(){
+  if (ROOM.cur){ const b = ROOM.back; cleanupRoom(); player.pos.set(b.x, groundY(b.x, b.z), b.z); } if (REC.on) recStop(); if (NET.want) netLeave(); saveLocal(); REC.tod = ENV.tod; ENV.tod = 10.4; updateEnv(0, true);
+  $('pause').classList.add('hidden'); $('hud').classList.add('hidden'); $('touch').classList.add('hidden'); $('menu').classList.remove('hidden'); $('menu').scrollTop = 0; paused = started = false; if (STORY.label) STORY.label(); recMenu();
+}
 $('bPause').addEventListener('click', () => setPaused(true));
 $('bPause').addEventListener('touchstart', e => { e.preventDefault(); setPaused(true); }, { passive: false });
-$('bMute').addEventListener('click', () => { setMuted(!AU.muted); $('bMute').textContent = AU.muted ? '소리 켜기' : '소리 끄기'; });
+$('bMute').addEventListener('click', () => { setMuted(!AU.muted); setOpt('bMute', '소리: ' + (AU.muted ? '끔' : '켬')); });
+document.addEventListener('fullscreenchange', () => setOpt('bFull', '전체 화면: ' + (document.fullscreenElement ? '켬' : '끔')));
 $('bFull').addEventListener('click', () => { try { const r = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(); r?.catch?.(() => notify('전체 화면을 쓸 수 없어요')); } catch (e){ notify('전체 화면을 쓸 수 없어요'); } });
 $('bSens').addEventListener('click', () => { SET.sens = (SET.sens + 1) % 3; applySettings(true); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && started && !paused) setPaused(true); });
@@ -154,22 +165,30 @@ function applySave(d){
 setInterval(() => { if (started) saveLocal(); }, 8000);
 addEventListener('pagehide', saveLocal);
 
-function boot(saved){
-  const _t0 = performance.now(); buildCity(); const _t1 = performance.now();
-  envInit(); const _t2 = performance.now();
-  buildMapCanvas(); window.__bootT = { city: _t1 - _t0, env: _t2 - _t1, map: performance.now() - _t2 };
+// 한 단계씩 짓고, 사이마다 화면에 어디까지 왔는지 보여 준다
+async function boot(saved){
+  const L = $('load'), at = async t => { L.textContent = t; if (!TEST) await new Promise(r => setTimeout(r, 30)); }, T = window.__bootT = {}; let t0 = performance.now(); const lap = k => { T[k] = Math.round(performance.now() - t0); t0 = performance.now(); };
+  await at('간판 글씨를 준비하는 중 (1/5)'); if (document.fonts && document.fonts.load) await Promise.race([document.fonts.load('400 40px "Black Han Sans"', '가A'), new Promise(r => setTimeout(r, 2500))]).catch(() => {}); lap('font');
+  await at('길과 건물을 짓는 중 (2/5)'); buildCity(); lap('city');
+  await at('하늘과 간판을 거는 중 (3/5)'); envInit(); lap('env'); buildMapCanvas(); lap('map');
   setParticleScale(); addEventListener('resize', setParticleScale);
   player = makePlayer(POI.hosp.x + 6, POI.hosp.z);
   let d = saved && typeof saved.money === 'number' ? saved : null;
   if (!d){ try { d = JSON.parse(localStorage.getItem('streetheat.v1') || 'null'); } catch (e){ d = null; } }
   applySave(d);
   placeStaticPickups();
-  extrasInit(d);
+  await at('나라 열여섯 곳을 여는 중 (4/5)'); extrasInit(d); lap('lands');
+  await at('사람들을 부르는 중 (5/5)');
   const hb = blocks.find(q => q.bi + ',' + q.bj === HOSP);
   createCar('sports', POI.hosp.x - 2, hb.z1 + 1.7, Math.PI / 2, { paint: '#c0392b' });
-  initialPopulation();
+  initialPopulation(); lap('people');
   window.claude?.hot?.snapshot?.(snapshotState);
-  $('load').textContent = '';
+  L.textContent = '';
   $('bPlay').disabled = false; netInit(); $('bOnline').disabled = false;
   if (!TEST) requestAnimationFrame(frame);
 }
+// 그래픽 장치가 멈추면(휴대폰에서 다른 앱을 오래 썼을 때) 알리고 다시 불러오게 한다
+$('c').addEventListener('webglcontextlost', e => {
+  e.preventDefault(); if (started) saveLocal(); paused = true; const L = uiSheet('lost', '화면이 멈췄어요'); $('shopMoney').textContent = ''; $('bShopX').classList.add('hidden');
+  L.append(uiEl('p', '', '기기가 3D 화면을 잠시 껐어요. 하던 게임은 저장했으니 다시 불러오면 이어서 할 수 있어요.')); const b = uiEl('a', 'rp-go', '다시 불러오기'); b.href = location.href; b.style.textAlign = 'center'; b.style.textDecoration = 'none'; b.addEventListener('click', ev => { ev.preventDefault(); location.reload(); }); L.append(b);
+});

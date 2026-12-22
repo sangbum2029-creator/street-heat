@@ -80,7 +80,7 @@ def summary(d):
             f'<p class="src">출처: {a("https://www.genrank.com/ko-kr", "GenRank.com")}. 한국은 {week(k)}, 일본과 북미는 {week(j)}에 측정했어요. {a("rec/", "모든 비교 보기")}</p>')
 
 
-CSS = '''@font-face{font-family:"Black Han Sans";font-display:swap;src:url(FONT) format("truetype")}
+CSS = '''@font-face{font-family:"Black Han Sans";font-display:swap;src:url(FONT) format("woff2")}
 :root{--paper:#f5eedd;--ink:#1c1a17;--mut:#645c4e;--line:#cdbf9f;--red:#b8301a;--green:#1e6b57;--mark:#ffdf8a}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.65 "Noto Sans KR",system-ui,sans-serif;word-break:keep-all}
 main,header,footer{max-width:1080px;margin:0 auto;padding:0 22px}header{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding-top:22px;font-size:15px}
@@ -112,7 +112,7 @@ def page(d, title, desc, path, body, image, depth):
 <link rel="icon" type="image/png" sizes="192x192" href="{up}icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700;800&display=swap" rel="stylesheet">
-<style>{CSS.replace('FONT', up + 'fonts/BlackHanSans-Regular.ttf')}</style></head>
+<style>{CSS.replace('FONT', up + 'fonts/BlackHanSans.woff2')}</style></head>
 <body><header><a class="logo" href="{up}">STREET <span>HEAT</span></a><a href="{up}rec/">모든 비교</a></header>
 <main>{ex}{body}</main>
 <footer>출처: {a('https://www.genrank.com', 'GenRank.com')}. {esc(NOTE)} {a('https://www.genrank.com/methodology', '측정 방법')}</footer>
@@ -195,8 +195,6 @@ def og_image(path, top, main):
 def main():
     shutil.rmtree(OUT, ignore_errors=True)
     shutil.copytree(os.path.join(ROOT, 'static'), OUT)
-    os.makedirs(os.path.join(OUT, 'fonts'), exist_ok=True)
-    shutil.copy(os.path.join(ROOT, 'tools', 'fonts', 'BlackHanSans-Regular.ttf'), os.path.join(OUT, 'fonts'))
     d = None
     try:
         with open(os.path.join(ROOT, 'data', 'genrank.json'), encoding='utf-8') as f:

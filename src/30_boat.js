@@ -127,7 +127,7 @@ function stuntLand(c, A){
   stats.stunts = (stats.stunts || 0) + 1; stats.bestJump = Math.max(stats.bestJump || 0, Math.round(dist));
   if (typeof dailyEvent === 'function') dailyEvent('stunt', 1);
 }
-ACH.push(['stunt5', '스턴트맨', '서로 다른 점프대 5곳 성공'], ['stuntall', '하늘을 나는 차', '모든 점프대 성공'], ['boat', '바다 사나이', '스피드보트로 바다를 달렸다'], ['pilot', '하늘의 왕', '헬기를 몰았다']);
+ACH.push(['stunt5', '스턴트맨', '서로 다른 점프대 5곳 성공'], ['stuntall', '하늘을 나는 차', '모든 점프대 성공'], ['boat', '바다 사나이', '스피드보트로 바다 달리기'], ['pilot', '하늘의 왕', '헬기 몰아 보기']);
 
 function buildRamps(){
   const ok = (x, z) => onLand(x, z, 4) && !gridAt(x, z, 25) && roadNearest(x, z).d > 21 && hwNearest(x, z).d > 21 && !XB.some(B => x > B.x0 - 14 && x < B.x1 + 14 && z > B.z0 - 14 && z < B.z1 + 14) && !treeNear(x, z, 8);

@@ -40,8 +40,8 @@ function radioTick(){
 
 // ---------- 업적·통계 ----------
 const ACH = [
-  ['steal', '첫 차량 탈취', '차를 처음 빼앗았다'], ['kill', '첫 싸움', '처음으로 적을 쓰러뜨렸다'], ['head10', '명사수', '헤드샷 10회'],
-  ['escape3', '추격 따돌리기', '별 3개 이상에서 수배 해제'], ['star5', '도시 최대 수배범', '별 5개 달성'], ['heli', '헬기 격추', '경찰 헬기를 떨어뜨렸다'],
+  ['steal', '첫 차량 탈취', '차를 처음 빼앗기'], ['kill', '첫 싸움', '처음으로 적을 쓰러뜨리기'], ['head10', '명사수', '헤드샷 10회'],
+  ['escape3', '추격 따돌리기', '별 3개 이상에서 수배 해제'], ['star5', '도시 최대 수배범', '별 5개 달성'], ['heli', '헬기 격추', '경찰 헬기 떨어뜨리기'],
   ['boom10', '폭파 전문가', '차 10대 폭파'], ['mission5', '해결사', '미션 5회 완료'], ['stars5', '수집가', '황금 별 5개 찾기'],
   ['race', '스트리트 레이서', '레이스 우승'], ['spray', '새 출발', '정비소에서 수리·도색'], ['rich', '큰손', '$10,000 모으기'],
 ];
@@ -95,9 +95,9 @@ function applySettings(save){
   if (sun.shadow.mapSize.x !== ms){ sun.shadow.mapSize.set(ms, ms); sun.shadow.map?.dispose(); sun.shadow.map = null; }
   FOV_BASE = [58, 66, 76][SET.fov]; SENS = [.6, 1, 1.5][SET.sens];
   if (AU.out) AU.out.gain.value = AU.muted ? 0 : [0, .35, .7, 1][SET.vol];
-  $('bQual').textContent = '그래픽: ' + (SET.q ? '높음 (자동 해상도)' : '낮음 (빠르게)'); $('bFov').textContent = '시야각: ' + ['좁게', '보통', '넓게'][SET.fov];
-  $('bInv').textContent = '마우스 Y 반전: ' + (SET.inv ? '켬' : '끔'); $('bVol').textContent = '음량: ' + ['꺼짐', '작게', '보통', '크게'][SET.vol];
-  $('bSens').textContent = '시점 감도: ' + ['낮음', '보통', '높음'][SET.sens];
+  setOpt('bQual', '그래픽: ' + (SET.q ? '높음' : '낮음')); setOpt('bFov', '시야각: ' + ['좁게', '보통', '넓게'][SET.fov]);
+  setOpt('bInv', '마우스 Y 반전: ' + (SET.inv ? '켬' : '끔')); setOpt('bVol', '음량: ' + ['꺼짐', '작게', '보통', '크게'][SET.vol]);
+  setOpt('bSens', '시점 감도: ' + ['낮음', '보통', '높음'][SET.sens]);
   setParticleScale();
   if (save) try { localStorage.setItem('streetheat.set', JSON.stringify(SET)); } catch (e){}
 }

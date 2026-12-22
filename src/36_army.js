@@ -66,10 +66,10 @@ function armyFrame(dt){
 
 // ---------- 내 부하 ----------
 const ALLY_DEF = {
-  police: { n: '경찰 부하', icon: '👮', swat: false, w: 'pistol', hp: 170, p: 2000 },
-  army: { n: '군인 부하', icon: '🪖', look: 'army', w: 'rifle', hp: 230, p: 3000 },
-  swat: { n: '특공대 부하', icon: '🛡️', swat: true, w: 'rifle', hp: 270, p: 4000 },
-  martial: { n: '무술인 부하', icon: '🥋', look: 'martial', w: null, hp: 230, p: 2500 },
+  police: { n: '경찰 부하', swat: false, w: 'pistol', hp: 170, p: 2000 },
+  army: { n: '군인 부하', look: 'army', w: 'rifle', hp: 230, p: 3000 },
+  swat: { n: '특공대 부하', swat: true, w: 'rifle', hp: 270, p: 4000 },
+  martial: { n: '무술인 부하', look: 'martial', w: null, hp: 230, p: 2500 },
 };
 const ALLIES = [];
 function hireAlly(k){
@@ -144,7 +144,7 @@ function meetPresident(){
   storyTalk([['대통령', '자네가 열 개의 도시를 누빈다는 그 사람인가? 반갑네.'], ['대통령', '도시를 위해 애써 줘서 고맙네. 정부에서 주는 작은 표창일세.'], ['준', '감사합니다, 대통령님!']],
     () => { PRES.day = todayKey(); player.money += 10000; sfx('cash'); showBanner('대통령 표창', '+$10,000', 'win'); achieve('pres'); updateHUD(true); });
 }
-ACH.push(['pres', '대통령의 손님', '대통령을 만나 표창을 받았다'], ['allies4', '나의 부대', '부하 4명 모으기'], ['jetace', '에이스 파일럿', '전투기를 몰았다'], ['inside', '집순이·집돌이', '집 안에 들어갔다']);
+ACH.push(['pres', '대통령의 손님', '대통령에게 표창 받기'], ['allies4', '나의 부대', '부하 4명 모으기'], ['jetace', '에이스 파일럿', '전투기 몰아 보기'], ['inside', '집순이·집돌이', '집 안에 들어가기']);
 
 // ---------- 나의 전초기지 ----------
 const OUTPOST = { spot: null, ammoT: 0 };
@@ -214,13 +214,13 @@ function doorFrame(dt){
 
 // ---------- 휴대폰: 부하 ----------
 const phoneContactsX0 = phoneContacts;
-phoneContacts = function(){ return [...phoneContactsX0(), ['🧑‍🤝‍🧑', '내 부하', `지금 ${ALLIES.length}/4명 · 모집·해산`, () => { PHONE.view = 'allies'; renderPhone(); }]]; };
+phoneContacts = function(){ return [...phoneContactsX0(), ['내 부하', `지금 ${ALLIES.length}/4명 · 모집·해산`, () => { PHONE.view = 'allies'; renderPhone(); }]]; };
 const renderPhoneX0 = renderPhone;
 renderPhone = function(){
   if (PHONE.view !== 'allies') return renderPhoneX0();
   const B = $('phBody'); B.innerHTML = ''; const P = player;
-  const h = document.createElement('div'); h.className = 'phh'; const bk = document.createElement('button'); bk.textContent = '‹'; bk.className = 'phb'; bk.addEventListener('click', () => { PHONE.view = 'home'; renderPhone(); }); const t = document.createElement('b'); t.textContent = `내 부하 ${ALLIES.length}/4`; h.append(bk, t); B.append(h);
-  for (const k in ALLY_DEF){ const d = ALLY_DEF[k], b = document.createElement('button'); b.className = 'phc'; const i = document.createElement('i'); i.textContent = d.icon; const tx = document.createElement('div'); const n = document.createElement('b'); n.textContent = d.n + ' 모집'; const s = document.createElement('span'); s.textContent = `$${d.p.toLocaleString()} · 체력 ${d.hp} · ${d.w ? WEAPONS[d.w].name : '맨손 무술'}`; tx.append(n, s); b.append(i, tx);
+  B.className = ''; B.append(phoneHead(`내 부하 ${ALLIES.length}/4`));
+  for (const k in ALLY_DEF){ const d = ALLY_DEF[k], b = document.createElement('button'); b.className = 'phc'; const i = document.createElement('i'); i.textContent = d.n[0]; const tx = document.createElement('div'); const n = document.createElement('b'); n.textContent = d.n + ' 모집'; const s = document.createElement('span'); s.textContent = `$${d.p.toLocaleString()} · 체력 ${d.hp} · ${d.w ? WEAPONS[d.w].name : '맨손 무술'}`; tx.append(n, s); b.append(i, tx);
     b.disabled = ALLIES.length >= 4 || P.money < d.p; b.addEventListener('click', () => { hireAlly(k); if (ALLIES.length >= 4) achieve('allies4'); renderPhone(); }); B.append(b); }
   if (ALLIES.length){ const b = document.createElement('button'); b.className = 'phc'; b.textContent = '부하 모두 해산'; b.addEventListener('click', () => { for (const q of ALLIES){ q.mission = null; q.kind = 'civ'; q.ally = null; q.state = 'walk'; q.group.visible = true; assignRoute(q); } ALLIES.length = 0; notify('부하들을 돌려보냈어요', 2); renderPhone(); }); B.append(b); }
   const n = document.createElement('p'); n.className = 'pht'; n.textContent = '부하는 따라다니며 적과 싸워요. 차를 타면 함께 타고, 내리면 옆에 나타나요.'; B.append(n);
@@ -237,5 +237,5 @@ const storyMapIconX0 = storyMapIcon;
 storyMapIcon = function(icon){ storyMapIconX0(icon); if (PRES.spot) icon(PRES.spot.x, PRES.spot.z, '대', '#1c2a4a', 13); };
 const phoneAppsX0 = phoneApps;
 phoneApps = function(){ const go = (q, m) => () => { if (q){ setGps(q); phoneMsg('지도', m); } closeUI(); };
-  return [...phoneAppsX0(), ['🏰', '나의 전초기지', go(OUTPOST.spot, '나의 전초기지를 표시했어요')], ['🏛', '대통령 관저', go(PRES.spot, '대통령 관저를 표시했어요')]]; };
+  return [...phoneAppsX0(), ['가기', '나의 전초기지', go(OUTPOST.spot, '나의 전초기지를 표시했어요')], ['가기', '대통령 관저', go(PRES.spot, '대통령 관저를 표시했어요')]]; };
 TIPS.push('수배 5단계가 되면 군대가 출동해요.', '휴대폰 연락처 "내 부하"에서 경찰·군인·특공대·무술인 부하를 모집해요.', '주택가 집 문 앞에서 집 안으로 들어갈 수 있어요.', '대통령 관저에 가면 대통령이 표창을 줘요 (하루 한 번).', '하버시티 남쪽 바다가 넓어졌어요. 보트로 멀리 나가 보세요.');

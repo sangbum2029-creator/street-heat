@@ -131,10 +131,10 @@ function planeAt(b, cx, cy, cz, w, h, face, cell, A){
 function buildProps2(){
   const r = mulberry32(4242), R2 = (a, b) => a + r() * (b - a);
   // 네온 간판
-  const words = ['노래방', '치킨', 'PC방', '편의점', '카페', '호프', '24시', '분식', '국밥', 'BAR', '네일', '약국'];
-  const neonC = ['#ff3fa4', '#38e8ff', '#ffe23a', '#7dff5a', '#ff8a2a', '#b46bff'];
+  const words = ['노래방', '치킨', 'PC방', '편의점', '카페', '호프', '24시', '분식', '국밥', '서점', '네일', '약국', 'KARAOKE', 'CHICKEN', 'ARCADE', 'MARKET', 'CAFE', 'PUB', '24 HOURS', 'DINER', 'GRILL', 'BOOKS', 'NAILS', 'PHARMACY', 'カラオケ', '焼き鳥', 'ゲーム', 'コンビニ', '喫茶', '居酒屋', '24時間', 'うどん', '食堂', '本', '美容室', '薬'];
+  const neonC = ['#ff5a3c', '#ffe08a', '#7fe0b8', '#ff9a4a', '#ffd23a', '#9fd8ff'], wordAt = g => !g || !g.abroad ? 0 : g.abroad === 'jp' ? 24 : 12;
   const NA = atlasTex(words, 256, 96, 4, (g, w, cw, ch) => { const c = neonC[words.indexOf(w) % neonC.length];
-    g.font = `900 ${ch * .62}px "Black Han Sans","Noto Sans KR",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = `900 ${ch * .62}px "Black Han Sans","Noto Sans KR",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; const ww = g.measureText(w).width; if (ww > cw * .82) g.font = `900 ${ch * .62 * cw * .82 / ww}px "Black Han Sans","Noto Sans KR",sans-serif`;
     g.shadowColor = c; g.shadowBlur = 18; g.strokeStyle = c; g.lineWidth = 5; g.strokeText(w, cw / 2, ch / 2 + 3); g.fillStyle = '#fff'; g.shadowBlur = 8; g.fillText(w, cw / 2, ch / 2 + 3);
     g.strokeStyle = c; g.lineWidth = 4; g.strokeRect(6, 6, cw - 12, ch - 12); });
   const nb = new GeoBuilder(), bb = new GeoBuilder();
@@ -152,12 +152,13 @@ function buildProps2(){
       const faces = [];
       if (B.z1 > blk.z1 - SWK - 3) faces.push(0); if (B.z0 < blk.z0 + SWK + 3) faces.push(1); if (B.x1 > blk.x1 - SWK - 3) faces.push(2); if (B.x0 < blk.x0 + SWK + 3) faces.push(3);
       for (const f of faces){ if (r() > .55 || B.h > 60) continue;
-        const w = 3.6, along = f < 2 ? R2(B.x0 + 3, B.x1 - 3) : R2(B.z0 + 3, B.z1 - 3), cell = Math.floor(r() * words.length);
+        const w = 3.6, along = f < 2 ? R2(B.x0 + 3, B.x1 - 3) : R2(B.z0 + 3, B.z1 - 3), cell = wordAt(blk.g) + Math.floor(r() * 12);
         if (f === 0) planeAt(nb, along, 4.7, B.z1 + .06, w, 1.35, 0, cell, NA); if (f === 1) planeAt(nb, along, 4.7, B.z0 - .06, w, 1.35, 1, cell, NA);
         if (f === 2) planeAt(nb, B.x1 + .06, 4.7, along, w, 1.35, 2, cell, NA); if (f === 3) planeAt(nb, B.x0 - .06, 4.7, along, w, 1.35, 3, cell, NA); }
       if (boards < 34 && B.h > 12 && B.h < 45 && r() < .3 && faces.length){
         boards++; const f = faces[0], cell = Math.floor(r() * ads.length), y = B.h + 4.6, cx = (B.x0 + B.x1) / 2, cz = (B.z0 + B.z1) / 2;
         const ox = f === 2 ? B.x1 - 2 : f === 3 ? B.x0 + 2 : cx, oz = f === 0 ? B.z1 - 2 : f === 1 ? B.z0 + 2 : cz;
+        if (boards % 3 === 0) (CITY.roofs ||= []).push({ x: ox + (f === 2 ? .2 : f === 3 ? -.2 : 0), y, z: oz + (f === 0 ? .2 : f === 1 ? -.2 : 0), ry: [0, Math.PI, Math.PI / 2, -Math.PI / 2][f], g: blk.g });   // 순위를 걸 자리
         planeAt(bb, ox + (f === 2 ? .12 : f === 3 ? -.12 : 0), y, oz + (f === 0 ? .12 : f === 1 ? -.12 : 0), 11, 4.8, f, cell, BA);
         pb.add(new THREE.BoxGeometry(f < 2 ? 11.4 : .2, 5.2, f < 2 ? .2 : 11.4), M4(ox, y, oz), dark);
         for (const s of [-3.5, 3.5]) pb.add(new THREE.BoxGeometry(.25, 2.4, .25), M4(ox + (f < 2 ? s : 0), B.h + 1.2, oz + (f < 2 ? 0 : s)), metal);
@@ -174,7 +175,7 @@ function buildProps2(){
         (CITY.benches ||= []).push({ x: sx + ix, z: sz + iz, yaw: f === 1 ? Math.PI : Math.PI / 2, occ: null });
         pb.add(new THREE.BoxGeometry(f < 2 ? 1.8 : .5, .08, f < 2 ? .5 : 1.8), M4(sx + ix, .62, sz + iz), wood);
         pb.add(new THREE.BoxGeometry(f < 2 ? 1.8 : .08, .45, f < 2 ? .08 : 1.8), M4(sx + ix * 1.18, .9, sz + iz * 1.18), wood); }
-      if (f === 0 && (blk.bi + blk.bj) % 3 === 0){ const [ux, uz] = P(.84);
+      if (f === 0 && (blk.bi + blk.bj) % 3 === 0){ const [ux, uz] = P(.84); (CITY.stops ||= []).push({ x: ux, z: uz, g: blk.g });
         pb.add(new THREE.BoxGeometry(3.6, .1, 1.6), M4(ux, 2.6, uz - .3), green); pb.add(new THREE.BoxGeometry(3.6, 2.3, .06), M4(ux, 1.45, uz - 1.05), glass);
         pb.add(new THREE.BoxGeometry(.1, 2.5, .1), M4(ux - 1.75, 1.35, uz + .4), metal); pb.add(new THREE.BoxGeometry(.1, 2.5, .1), M4(ux + 1.75, 1.35, uz + .4), metal);
         pb.add(new THREE.BoxGeometry(3, .08, .45), M4(ux, .55, uz - .75), wood); }
@@ -214,16 +215,16 @@ function updateEnv(dt, force){
   scene.fog.near = 70 * (1 - rain * .5) * (1 - UPW.fog * .75); scene.fog.far = (LOW ? 330 : 460) * (1 - rain * .42) * (1 - UPW.fog * .6);
   // 빛
   if (e > -.03){ LIGHT_DIR.copy(_sd2); const k = clamp((e + .03) / .15, 0, 1); sun.color.setRGB(1, lerp(.62, .95, clamp(e * 2.2, 0, 1)), lerp(.42, .88, clamp(e * 2.2, 0, 1))); sun.intensity = 3.1 * k * (1 - rain * .65); }
-  else { LIGHT_DIR.copy(MOON); sun.color.setRGB(.62, .72, 1); sun.intensity = .55 * clamp((-e - .03) / .1, 0, 1) * (1 - rain * .5); }
-  hemi.intensity = .22 + 1.35 * w.day + .55 * w.dusk + .2 * rain + (ENV.flash || 0) * 2.5; hemi.color.setRGB(lerp(.35, .8, 1 - w.night), lerp(.42, .83, 1 - w.night), lerp(.7, .92, 1 - w.night));
+  else { LIGHT_DIR.copy(MOON); sun.color.setRGB(.62, .72, 1); sun.intensity = .85 * clamp((-e - .03) / .1, 0, 1) * (1 - rain * .5); }
+  hemi.intensity = .22 + .34 * w.night + 1.35 * w.day + .55 * w.dusk + .2 * rain + (ENV.flash || 0) * 2.5; hemi.color.setRGB(lerp(.35, .8, 1 - w.night), lerp(.42, .83, 1 - w.night), lerp(.7, .92, 1 - w.night));
   const ei = w.night > .6 ? 0 : rain > .5 ? 3 : w.day > .6 ? 2 : 1;
   if (ei !== ENV.envI && ENV.env.length){ ENV.envI = ei; scene.environment = ENV.env[ei]; }
   renderer.toneMappingExposure = 1 + .25 * w.night;
-  for (const m of cityMeshes) m.material.emissiveIntensity = .25 + .4 * w.dusk + 1.7 * ENV.nightish;
+  for (const m of cityMeshes) m.material.emissiveIntensity = (.25 + .4 * w.dusk + 1.7 * ENV.nightish) * (m.material.userData.em || 1);
   if (CITY.lampHeads) CITY.lampHeads.material.color.setScalar(.55 + .45 * ENV.nightish);
   if (lampPools){ lampPools.material.opacity = .85 * ENV.nightish; lampPools.visible = ENV.nightish > .02; }
   HEAD_MAT.opacity = .7 * ENV.nightish;
-  if (neonMesh) neonMesh.material.color.setScalar(.35 + .65 * ENV.nightish);
+  if (neonMesh){ neonMesh.visible = ENV.nightish > .04; neonMesh.material.color.setScalar(ENV.nightish); }
   if (CITY.hills){ const hc = [1.12 * w.dusk + .72 * w.day + .1 * w.night, .78 * w.dusk + .84 * w.day + .12 * w.night, .9 * w.dusk + .98 * w.day + .2 * w.night].map(v => lerp(v, .62 * (1 - w.night * .8), rain * .7)); CITY.hills.material.color.setRGB(...hc, THREE.SRGBColorSpace); }
   if (boardMesh) boardMesh.material.color.setScalar(.75 + .25 * ENV.nightish);
   // 비 효과

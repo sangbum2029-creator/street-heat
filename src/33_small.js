@@ -8,8 +8,8 @@ const phoneContactsS0 = phoneContacts;
 phoneContacts = function(){
   const P = player;
   return [...phoneContactsS0(),
-    ['🍕', '피자 가게', '배달 $60 · 체력 회복', () => { if (P.hp >= 100) return phoneMsg('피자 가게', '배부르신 것 같은데요?'); if (P.money < 60) return phoneMsg('피자 가게', '$60이에요'); P.money -= 60; P.hp = 100; sfx('pick'); phoneMsg('피자 가게', '따끈한 피자 왔습니다! 체력 회복'); closeUI(); updateHUD(true); }],
-    ['🦺', '장비상', '방탄복 배달 $600', () => { if (P.armor >= 100) return phoneMsg('장비상', '이미 입고 계시네요'); if (P.money < 600) return phoneMsg('장비상', '$600 준비해 주세요'); P.money -= 600; P.armor = 100; sfx('pick'); phoneMsg('장비상', '방탄복 배달 완료'); closeUI(); updateHUD(true); }],
+    ['피자 가게', '배달 $60 · 체력 회복', () => { if (P.hp >= 100) return phoneMsg('피자 가게', '배부르신 것 같은데요?'); if (P.money < 60) return phoneMsg('피자 가게', '$60이에요'); P.money -= 60; P.hp = 100; sfx('pick'); phoneMsg('피자 가게', '따끈한 피자 왔습니다! 체력 회복'); closeUI(); updateHUD(true); }],
+    ['장비상', '방탄복 배달 $600', () => { if (P.armor >= 100) return phoneMsg('장비상', '이미 입고 계시네요'); if (P.money < 600) return phoneMsg('장비상', '$600 준비해 주세요'); P.money -= 600; P.armor = 100; sfx('pick'); phoneMsg('장비상', '방탄복 배달 완료'); closeUI(); updateHUD(true); }],
   ];
 };
 // [11~16] 휴대폰 앱: 통계, 날씨, 스토리, 점프대 찾기, 빠른 저장 + 홈 화면에 현재 위치·게임 시각
@@ -17,38 +17,36 @@ const phoneAppsS0 = phoneApps;
 phoneApps = function(){
   const p = nowPos();
   return [...phoneAppsS0(),
-    ['📊', '내 기록', () => { PHONE.view = 'stats'; renderPhone(); }],
-    ['🌤', '날씨', () => { PHONE.view = 'weather'; renderPhone(); }],
-    ['📖', '스토리', () => { PHONE.view = 'story'; renderPhone(); }],
-    ['⤴️', '점프대 찾기', () => { const L = RAMPS.filter(R => !STUNT.done.has(R.id)); const R = nearestOf(L.length ? L : RAMPS, p.x, p.z); if (R){ setGps({ x: R.x - R.dx * 30, z: R.z - R.dz * 30 }); phoneMsg('지도', L.length ? '아직 안 뛴 점프대를 표시했어요' : '점프대를 표시했어요'); } closeUI(); }],
-    ['💾', '빠른 저장', () => { saveLocal(); phoneMsg('휴대폰', '저장했어요'); closeUI(); }],
+    ['수첩', '내 기록', () => { PHONE.view = 'stats'; renderPhone(); }],
+    ['수첩', '날씨', () => { PHONE.view = 'weather'; renderPhone(); }],
+    ['할 일', '스토리', () => { PHONE.view = 'story'; renderPhone(); }],
+    ['가기', '점프대', () => { const L = RAMPS.filter(R => !STUNT.done.has(R.id)); const R = nearestOf(L.length ? L : RAMPS, p.x, p.z); if (R){ setGps({ x: R.x - R.dx * 30, z: R.z - R.dz * 30 }); phoneMsg('지도', L.length ? '아직 안 뛴 점프대를 표시했어요' : '점프대를 표시했어요'); } closeUI(); }],
+    ['수첩', '빠른 저장', () => { saveLocal(); phoneMsg('휴대폰', '저장했어요'); closeUI(); }],
   ];
 };
 const renderPhoneS0 = renderPhone;
 renderPhone = function(){
   const v = PHONE.view;
-  if (v !== 'stats' && v !== 'weather' && v !== 'story'){ renderPhoneS0();
-    if (v === 'home'){ const p = nowPos(), r = regionAt(p.x, p.z), t = document.createElement('p'); t.className = 'pht'; t.textContent = `📍 ${r ? r[0] : '어딘가'} · ${$('clock') ? $('clock').textContent : ''}`; $('phBody').insertBefore(t, $('phBody').children[1] || null); }
-    return; }
+  if (v !== 'stats' && v !== 'weather' && v !== 'story') return renderPhoneS0();
   const B = $('phBody'); B.innerHTML = '';
-  const h = document.createElement('div'); h.className = 'phh'; const b = document.createElement('button'); b.textContent = '‹'; b.className = 'phb'; b.addEventListener('click', () => { PHONE.view = 'home'; renderPhone(); }); const s = document.createElement('b'); h.append(b, s); B.append(h);
+  B.className = ''; const title = t => B.prepend(phoneHead(t));
   const row = (a, c) => { const r = document.createElement('div'); r.className = 'phd'; const n = document.createElement('b'); n.textContent = a; const t = document.createElement('span'); t.textContent = c; r.append(n, t); B.append(r); };
-  if (v === 'stats'){ s.textContent = '내 기록';
+  if (v === 'stats'){ title('내 기록');
     row('스턴트 점프', `${stats.stunts || 0}번 · 최고 ${stats.bestJump || 0}m · 점프대 ${STUNT.done.size}/${RAMPS.length}`); row('은행 털기', `${stats.heists || 0}번 성공`); row('길거리 사건', `${stats.events || 0}번 해결`);
     row('보트', `${((stats.boatDist || 0) / 1000).toFixed(1)}km 달림`); row('낙하산', `${stats.chutes || 0}번 착지`); row('여행', `${VISITED.size}/10 도시 방문`); row('튜닝', `엔진 ${TUNE.eng} · 핸들링 ${TUNE.hand} · 차체 ${TUNE.body} · 니트로 ${TUNE.nitro}`); }
-  else if (v === 'weather'){ s.textContent = '날씨'; row('지금', $('clock') ? $('clock').textContent : '-'); row('팁', '비가 오면 길이 미끄러워요. 밤에는 헬기에서 보는 야경이 멋져요.'); }
-  else { s.textContent = '스토리';
+  else if (v === 'weather'){ title('날씨'); row('지금', $('clock') ? $('clock').textContent : '-'); row('팁', '비가 오면 길이 미끄러워요. 밤에는 헬기에서 보는 야경이 멋져요.'); }
+  else { title('스토리');
     if (STORY.done) row('스토리 완료', '열 개의 도시를 모두 지났어요. 튜닝 20% 할인 중!');
     else if (STORY.on) row(`제${STORY.ch + 1}장 · ${SCH[STORY.ch] ? SCH[STORY.ch].title : ''}`, objText ? objText.replace(/<[^>]+>/g, '') : '진행 중');
-    else row(`제${STORY.ch + 1}장부터 이어할 수 있어요`, '메인 메뉴의 스토리 모드에서 시작해요'); }
+    else row(`제${STORY.ch + 1}장부터 이어할 수 있어요`, '처음 화면의 스토리 모드에서 시작해요'); }
 };
 // [17~21] 큰 지도에 헬기장·부두·점프대·은행·길거리 사건 표시
 const storyMapIconS0 = storyMapIcon;
 storyMapIcon = function(icon){
   storyMapIconS0(icon);
   for (const q of HPADS) icon(q.h.x + 5, q.h.z, 'H', '#2e86de', 12);
-  for (const q of PIERS) icon(q.x - q.dx * 6, q.z - q.dz * 6, '⚓', '#0f3d5e', 12);
-  for (const R of RAMPS) icon(R.x, R.z, '⤴', STUNT.done.has(R.id) ? '#2f9e44' : '#d49a00', 11);
+  for (const q of PIERS) icon(q.x - q.dx * 6, q.z - q.dz * 6, '항', '#0f3d5e', 12);
+  for (const R of RAMPS) icon(R.x, R.z, '뛰', STUNT.done.has(R.id) ? '#2f9e44' : '#d49a00', 11);
   for (const b of BANKS) icon(b.x, b.z, '$', '#1b6b3a', 12);
   if (EV.cur && ACTG.tgt) icon(ACTG.tgt.x, ACTG.tgt.z, '!', '#d93a2b', 14);
 };
@@ -79,7 +77,7 @@ startHeist = function(bank){ startHeistS0(bank); if (HEIST.on && HEIST.bank === 
 // [39~40] 길거리 사건 3연속 해결 보너스 $500, 소매치기 잡으면 시민 박수
 const evRewardS0 = evReward;
 evReward = function(cash, msg){ evRewardS0(cash, msg); EV.streak = (EV.streak || 0) + 1; if (EV.streak % 3 === 0){ player.money += 500; setTimeout(() => showBanner('사건 3연속 해결!', '보너스 +$500', 'win'), 1800); }
-  if (msg.includes('소매치기')){ const p = player.pos; popText(p.x + 2, p.y + 2.4, p.z, '최고예요! 👏', '#7cf29a'); } vib(100); };
+  if (msg.includes('소매치기')){ const p = player.pos; popText(p.x + 2, p.y + 2.4, p.z, '최고예요!', '#7cf29a'); } vib(100); };
 const evFailS0 = evFail;
 evFail = function(msg){ EV.streak = 0; return evFailS0(msg); };
 // [41] 스토리를 끝내면 튜닝 20% 할인
