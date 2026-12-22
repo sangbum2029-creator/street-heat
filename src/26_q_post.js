@@ -58,12 +58,12 @@ const PP_M = {
     { t: { value: null }, b1: { value: null }, b2: { value: null }, aa: { value: 0 }, expo: { value: 1 }, bloom: { value: .3 }, sat: { value: 1.1 }, con: { value: 1.06 }, vig: { value: .22 }, warm: { value: 1 }, time: { value: 0 }, res: { value: new THREE.Vector2() } }),
 };
 PP.q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), PP_M.final); PP.q.frustumCulled = false; PP.scene.add(PP.q);
-function ppRT(w, h, ms){ const r = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: !!ms, samples: ms || 0 }); r.texture.minFilter = r.texture.magFilter = THREE.LinearFilter; r.texture.generateMipmaps = false; return r; }
+function ppRT(w, h, ms = 0, depth = false){ const r = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: depth, samples: ms }); r.texture.minFilter = r.texture.magFilter = THREE.LinearFilter; r.texture.generateMipmaps = false; return r; }
 const _ppv = new THREE.Vector2();
 function ppSize(){
   renderer.getDrawingBufferSize(_ppv); const w = _ppv.x | 0, h = _ppv.y | 0; if (w === PP.w && h === PP.h && PP.rt) return;
   PP.w = w; PP.h = h;
-  if (!PP.rt){ PP.rt = ppRT(w, h, PP.ms ?? 4); PP.b = [ppRT(1, 1), ppRT(1, 1), ppRT(1, 1), ppRT(1, 1)]; }
+  if (!PP.rt){ PP.rt = ppRT(w, h, PP.ms ?? 4, true); PP.b = [ppRT(1, 1), ppRT(1, 1), ppRT(1, 1), ppRT(1, 1)]; }
   PP.rt.setSize(w, h);
   const w4 = Math.max(1, w >> 2), h4 = Math.max(1, h >> 2), w8 = Math.max(1, w >> 3), h8 = Math.max(1, h >> 3);
   PP.b[0].setSize(w4, h4); PP.b[1].setSize(w4, h4); PP.b[2].setSize(w8, h8); PP.b[3].setSize(w8, h8);
