@@ -272,6 +272,7 @@ body.recmode #feed div{background:var(--paper);color:var(--ink2)}
 </div>
 <style>
 /* 창: 종이 한 장. 시작 화면, 일시정지, 휴대폰, 지도, 가게가 같은 종이를 써요 */
+*{scrollbar-width:thin;scrollbar-color:#1c1a1770 transparent}
 .scr{z-index:5;position:fixed;inset:0;display:flex;align-items:flex-start;justify-content:center;padding:calc(16px + var(--st)) calc(14px + var(--sr)) calc(16px + var(--sb)) calc(14px + var(--sl));overflow-y:auto;touch-action:pan-y;background:#1c1a17b8;color:var(--ink2)}
 .rp{margin:auto;width:min(640px,100%);background:var(--paper);color:var(--ink2);border-radius:4px;user-select:text;-webkit-user-select:text}
 .rp-h{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding:20px 24px 14px;border-bottom:2px solid var(--ink2)}

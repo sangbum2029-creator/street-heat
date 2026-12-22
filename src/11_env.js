@@ -41,14 +41,15 @@ function buildEnvMaps(){
 // ---------- 가로등 불빛 웅덩이 / 헤드라이트 ----------
 function radialTex(inner, outer, size = 128, cone = false){
   const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d');
-  if (cone){ const gr = g.createLinearGradient(0, size, 0, 0); gr.addColorStop(0, 'rgba(255,240,200,.9)'); gr.addColorStop(1, 'rgba(255,240,200,0)');
-    g.fillStyle = gr; g.beginPath(); g.moveTo(size * .42, size); g.lineTo(size * .58, size); g.lineTo(size, 0); g.lineTo(0, 0); g.closePath(); g.fill(); }
+  // 전조등이 길에 비친 모양: 차 쪽(아래)은 좁고 밝고, 멀수록 넓고 옅다. 여러 겹으로 그려 가장자리를 부드럽게 한다
+  if (cone){ const gr = g.createLinearGradient(0, size, 0, 0); for (const [t, a] of [[0, 0], [.06, .1], [.2, .1], [.55, .045], [.96, 0]]) gr.addColorStop(t, `rgba(255,240,205,${a})`); g.fillStyle = gr;
+    for (const x0 of [.37, .63]) for (let k = 0; k < 8; k++){ const n = .1 - k * .01, f = .36 - k * .035, x = x0 + (x0 - .5) * .12; g.beginPath(); g.moveTo(size * (x0 - n), size); g.lineTo(size * (x0 + n), size); g.lineTo(size * (x + f), 0); g.lineTo(size * (x - f), 0); g.closePath(); g.fill(); } }
   else { const gr = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2); gr.addColorStop(0, inner); gr.addColorStop(1, outer); g.fillStyle = gr; g.fillRect(0, 0, size, size); }
   return new THREE.CanvasTexture(c);
 }
 let lampPools = null, rainMesh = null, carSpot = null;
-const HEAD_GEO = new THREE.PlaneGeometry(4.2, 10).rotateX(-Math.PI / 2);
-const HEAD_MAT = new THREE.MeshBasicMaterial({ map: radialTex(0, 0, 128, true), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+const HEAD_GEO = new THREE.PlaneGeometry(6.4, 13).rotateX(-Math.PI / 2).rotateY(Math.PI);
+const HEAD_MAT = new THREE.MeshBasicMaterial({ map: radialTex(0, 0, 256, true), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
 function buildLights(){
   const L = CITY.lamps, m = new THREE.Matrix4(), g = new THREE.PlaneGeometry(9, 9).rotateX(-Math.PI / 2);
   lampPools = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ map: radialTex('rgba(255,214,150,.75)', 'rgba(255,214,150,0)'), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }), L.length);
