@@ -162,7 +162,7 @@ const updateHUDH0 = updateHUD;
 updateHUD = function(force){
   updateHUDH0(force); const P = player; if (!P) return;
   const fly = P.inCar && P.car && P.car.t.fly;
-  if (IS_TOUCH){ if (fly){ if (tb.jump.textContent !== '상승') tb.jump.textContent = '상승'; if (tb.brake.textContent !== '하강') tb.brake.textContent = '하강'; } else if (tb.brake.textContent === '하강') tb.brake.textContent = '제동'; }
+  if (IS_TOUCH){ if (fly){ tbSet(tb.jump, '상승'); tbSet(tb.brake, '하강'); } }
   altEl.classList.toggle('hidden', !fly);
   if (fly){ const a = Math.max(0, Math.round(P.car.y - surfY(P.car.x, P.car.z))), s = `고도 ${a}m`; if (altEl.textContent !== s) altEl.textContent = s; }
 };
@@ -252,7 +252,7 @@ function updateSkydive(dt){
   if (!CHUTE.grp) CHUTE.grp = chuteMesh();
   const G = CHUTE.grp; G.visible = CHUTE.open;
   if (CHUTE.open){ const s = Math.min(1, .15 + CHUTE.ot * 2.2); G.scale.set(s, Math.min(1, .3 + CHUTE.ot * 2), s); G.position.copy(P.pos); G.rotation.set(0, P.yaw, clamp((P.vx * Math.cos(P.yaw) - P.vz * Math.sin(P.yaw)) * -.02, -.2, .2)); }
-  hud.hint.innerHTML = CHUTE.open ? `고도 ${Math.max(0, Math.round(alt))}m` : `고도 ${Math.max(0, Math.round(alt))}m · ${IS_TOUCH ? '점프' : 'Space'}로 낙하산`;
+  hintNow(CHUTE.open ? `고도 ${Math.max(0, Math.round(alt))}m` : `고도 ${Math.max(0, Math.round(alt))}m · ${IS_TOUCH ? '점프' : 'Space'}로 낙하산`);
 }
 function landSkydive(f, vy){
   const P = player, open = CHUTE.open;

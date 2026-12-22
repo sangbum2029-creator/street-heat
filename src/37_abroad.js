@@ -339,9 +339,9 @@ const FOOD_GOT = new Set(), PHOTO_GOT = new Set();
 function buildStall(A, x, z){
   const g = new GeoBuilder(); gBox(g, 5, 2.4, 3, x, 1.2, z, 0xf4efe6); gBox(g, 5.6, .2, 3.8, x, 2.9, z + .3, 0xc0392b); gBox(g, 5.8, .5, .3, x, 2.5, z + 2.1, 0xf2c230);
   for (const s of [-1, 1]) gCyl(g, .06, .06, 2.8, x + s * 2.6, 1.4, z + 2.1, 0x777777, 5); const m = new THREE.Mesh(g.build(), LM_MAT); scene.add(m); xbox(x - 2.5, x + 2.5, z - 1.5, z + 1.5, 2.6);
-  const [ic, nm, ds, pr] = A.food;
-  addInter(x, z + 3.2, `${ic} ${nm} 사 먹기 · $${pr}`, () => { const P = player; if (P.money < pr) return notify(`$${pr}이(가) 필요해요`, 2); P.money -= pr; P.hp = Math.min(P.maxHp || 100, P.hp + 50);
-    showBanner(`${ic} ${nm}`, `${A.name} · ${ds}`, 'win'); sfx('cash'); if (!FOOD_GOT.has(A.key)){ FOOD_GOT.add(A.key); if (FOOD_GOT.size >= 5) achieve('foodie'); } updateHUD(true); }, 0xffb347);
+  const [nm, ds, pr] = A.food;
+  addInter(x, z + 3.2, `${nm} 사 먹기 · $${pr}`, () => { const P = player; if (P.money < pr) return notify(`$${J(pr, '이')} 필요해요`, 2); P.money -= pr; P.hp = Math.min(P.maxHp || 100, P.hp + 50);
+    showBanner(nm, `${A.name} · ${ds}`, 'win'); sfx('cash'); eat(foodKind(nm), nm); if (!FOOD_GOT.has(A.key)){ FOOD_GOT.add(A.key); if (FOOD_GOT.size >= 5) achieve('foodie'); } updateHUD(true); }, 0xffb347);
 }
 function photoSpot(A, x, z){
   addInter(x, z, `${A.lm.name} 사진 찍기`, () => { showCenter(`${A.lm.name}`, `${A.name} · ${A.culture}`, 'win', 3.2); sfx('mission');
@@ -379,9 +379,8 @@ function buildAbroad(){
 // ---------- 항공권 ----------
 function openTicket(from){
   const P = player; if (P.inCar) return;
-  if (W.stars > 0) return notify('수배 중에는 비행기를 탈 수 없어요', 2.5);
-  const L = uiSheet('ticket', '항공권', true); L.append(uiEl('p', '', `${from.name}에서 출발해요. ${P.money < 1600 ? '돈이 모자라면 추천 거리에서 AI의 1위를 맞혀 보세요. 한 문제에 $300씩 받아요.' : '표를 사면 바로 날아가요.'}`));
-  const row = (A, cn, sub, key) => { const dist = Math.hypot(A.x - from.x, A.z - from.z), price = Math.round((800 + dist * .1) / 50) * 50;
+  const L = uiSheet('ticket', '항공권', true); L.append(uiEl('p', '', `${from.name}에서 출발해요. ${W.stars > 0 ? `수배 중이라 가짜 여권 값이 붙어요 (표 값의 ${W.stars * 40}%). ` : ''}${P.money < 1600 ? '돈이 모자라면 추천 거리에서 AI의 1위를 맞혀 보세요. 한 문제에 $300씩 받아요.' : '표를 사면 바로 날아가요.'}`));
+  const row = (A, cn, sub, key) => { const dist = Math.hypot(A.x - from.x, A.z - from.z), price = Math.round((800 + dist * .1) * (1 + W.stars * .4) / 50) * 50;
     return uiRow(cn, `${sub} · ${(dist / 1000).toFixed(1)}km`, '$' + price.toLocaleString(), P.money < price, () => { if (P.money < price) return; P.money -= price; closeUI(); flyTo(A, cn, price); }, rankLine(key)); };
   const home = AIRPORTS.find(a => a.home), part = (t, rows) => { const s = uiEl('section'); s.append(uiEl('h3', '', t), ...rows); L.append(s); };
   if (home && home !== from) part('우리나라', [row(home, '우리나라', '하버시티 근처', 'home')]);
@@ -396,7 +395,7 @@ function flyTo(A, cn, price){
     updateChunks(true); radarRefresh(true); updateHUD(true);
     setTimeout(() => f.classList.remove('on'), 400); const C = ABROAD.find(q => q.apObj === A);
     showBanner(`${cn} 도착!`, C ? `${C.greet} · ${A.name}` : `${A.name}${price ? ` · -$${price.toLocaleString()}` : ''}`, 'win');
-    if (C) markVisit(C); achieve('flyer'); saveLocal();
+    if (C) markVisit(C); achieve('flyer'); arrive(C ? C.key : 'home', A); saveLocal();
   }, 2200);
 }
 const VISITED_AB = new Set();
@@ -450,7 +449,7 @@ const phoneAppsA2 = phoneApps;
 phoneApps = function(){ return [...phoneAppsA2(),
   ['가기', '공항', () => { const p = nowPos(), a = nearestOf(AIRPORTS.map(q => ({ x: q.tx, z: q.tz })), p.x, p.z); if (a){ setGps(a); phoneMsg('지도', '가까운 공항을 표시했어요'); } closeUI(); }],
   ['수첩', '여권', () => { closeUI(); openPassport(); }],
-  ['가기', '근처 명소', () => { const p = nowPos(), A = abroadAt(p.x, p.z, 400); if (A){ setGps({ x: A.photo.x, z: A.photo.z }); phoneMsg('지도', `${A.lm.name}을(를) 표시했어요`); } else phoneMsg('지도', '다른 나라에 가면 명소를 알려 줄게요'); closeUI(); }]]; };
+  ['가기', '근처 명소', () => { const p = nowPos(), A = abroadAt(p.x, p.z, 400); if (A){ setGps({ x: A.photo.x, z: A.photo.z }); phoneMsg('지도', `${J(A.lm.name, '을')} 표시했어요`); } else phoneMsg('지도', '다른 나라에 가면 명소를 알려 줄게요'); closeUI(); }]]; };
 const storyMapIconA2 = storyMapIcon;
 storyMapIcon = function(icon){ storyMapIconA2(icon); for (const A of ABROAD) icon(A.lm.x, A.lm.z, '★', '#c2185b', 12); };
 TIPS.push('공항 항공권 카운터에서 7개 대륙 16개 나라로 바로 날아갈 수 있어요.', '여객기는 활주로에서 시속 200km 넘게 달린 뒤 상승해야 떠요.', '나라마다 대표 음식 가게와 사진 명소가 있어요. 휴대폰 여권 앱에서 확인해요.', '하늘에서 여객기를 내리면 낙하산으로 뛰어내려요.');

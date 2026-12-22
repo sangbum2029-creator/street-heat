@@ -79,26 +79,25 @@ let last = performance.now();
 // 한 부분에서 문제가 나도 게임은 계속 돌게 한다. 같은 문제는 한 번만 기록한다
 const GUARD = {};
 function guard(k, f){ try { f(); } catch (e){ if (!GUARD[k]){ GUARD[k] = 1; console.error('[' + k + ']', e); } } }
+// 사람 한 명에게 문제가 생기면 그 사람만 진정시키고 나머지는 그대로 움직인다
+function moveHumans(dt){ for (let i = 0; i < humans.length; i++){ const h = humans[i]; try { updateHuman(h, dt, i); } catch (e){ guard('인물', () => { throw e; }); h.hostile = false; h.anim.aim = 0; if (!h.dead){ h.home = h.home || { x: h.group.position.x, z: h.group.position.z }; h.state = h.route ? 'walk' : 'loiter'; } } } }
 function step(dt){
   frameNo++;
   if (player && player.dead && player.deadT < 2) dt *= .4;
   if (SLOW.t > 0){ SLOW.t -= dt; if (!NET.on) dt *= .3; }
   if (started && !paused){
     gameT += dt;
-    updatePlayer(dt);
-    for (let i = 0; i < humans.length; i++) updateHuman(humans[i], dt, i);
-    separateHumans();
-    updateCars(dt, gameT);
-    for (let i = helis.length - 1; i >= 0; i--) updateHeli(helis[i], dt);
+    guard('플레이어', () => updatePlayer(dt)); moveHumans(dt);
+    guard('사람 간격', separateHumans); guard('자동차', () => updateCars(dt, gameT)); guard('헬기', () => { for (let i = helis.length - 1; i >= 0; i--) updateHeli(helis[i], dt); });
     guard('수배', () => updateWanted(dt)); guard('등장', () => updateSpawner(dt)); guard('줍기', () => updatePickups(dt)); guard('미션', () => updateMission(dt)); guard('추가 기능', () => updateExtras(dt));
-    updateCamera(dt);
+    guard('카메라', () => updateCamera(dt));
     dmgFlash = Math.max(0, dmgFlash - dt * 1.4);
     hud.vig.style.opacity = Math.min(1, dmgFlash + (player.hp < 25 && !player.dead ? .35 + Math.sin(gameT * 6) * .15 : 0));
     let sv = 0; for (const c of cars) if (c.police && (c.siren || c.ai?.mode === 'chase') && !c.dead){ const dd = Math.hypot(c.x - camera.position.x, c.z - camera.position.z); sv = Math.max(sv, clamp(1 - dd / 120, 0, 1)); }
     audioTick(player.inCar ? clamp(Math.abs(player.car.vF) / player.car.t.vmax, 0, 1) : 0, player.inCar, sv, gameT, player.inCar ? (player.car.t.eng || 1) : 1);
     guard('화면', () => { updateHUD(); drawRadar(); });
     const fp = player.inCar ? player.car : player.pos; updateSun(fp.x, fp.z);
-  } else if (!started){ menuCamera(dt); updateEnv(dt * .5); updateSun(0, 0); for (const c of cars) if (c.ai && c.ai.mode === 'traffic') trafficAI(c, dt); for (let i = 0; i < humans.length; i++) updateHuman(humans[i], dt, i); }
+  } else if (!started){ menuCamera(dt); updateEnv(dt * .5); updateSun(0, 0); for (const c of cars) if (c.ai && c.ai.mode === 'traffic') trafficAI(c, dt); moveHumans(dt); }
   updateFX(dt);
 }
 function updateWheelsMatrices(){ for (const c of cars) c.group.updateMatrixWorld(); }
@@ -106,7 +105,7 @@ function render(){ updateWheelsMatrices(); updateWheels(); renderer.render(scene
 function frame(now){
   requestAnimationFrame(frame);
   const dt = Math.min(.05, (now - last) / 1000); last = now;
-  step(dt); render();
+  guard('프레임', () => step(dt)); render();
 }
 
 // =================== 메뉴 / 일시정지 ===================
@@ -124,7 +123,6 @@ function startGame(){
   cam.yaw = player.yaw; cam.pitch = -.12;
   tryLock();
   setTimeout(() => notify(IS_TOUCH ? '왼쪽 엄지로 걷고, 오른쪽을 끌어 둘러봐요' : 'WASD로 걷고, 마우스로 둘러보고, 클릭하면 쏴요', 5), 400);
-  setTimeout(() => notify(IS_TOUCH ? '차 옆에 서면 탈 수 있어요' : '차 옆에서 F를 누르면 차에 타요', 5), 2600);
   updateHUD(true);
 }
 $('bPlay').addEventListener('click', () => { if (!player) return; startGame(); });
@@ -144,7 +142,6 @@ document.addEventListener('fullscreenchange', () => setOpt('bFull', '전체 화�
 $('bFull').addEventListener('click', () => { try { const r = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(); r?.catch?.(() => notify('전체 화면을 쓸 수 없어요')); } catch (e){ notify('전체 화면을 쓸 수 없어요'); } });
 $('bSens').addEventListener('click', () => { SET.sens = (SET.sens + 1) % 3; applySettings(true); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && started && !paused) setPaused(true); });
-if (IS_TOUCH){ $('ctlT').textContent = '모바일 조작'; $('ctlL').innerHTML = [['왼쪽 엄지', '이동 · 운전'], ['오른쪽 드래그', '시점 회전'], ['발사', '누르는 동안 자동 조준 사격'], ['조준', '줌 켜기/끄기'], ['탑승', '차 빼앗기 · 내리기'], ['무기 · 장전', '무기 교체 · 재장전'], ['브레이크', '운전 중 드리프트']].map(([a, b]) => `<li><kbd>${a}</kbd><span>${b}</span></li>`).join(''); }
 
 // =================== 저장 (새 버전으로 바뀌어도 진행 유지) ===================
 function snapshotState(){
@@ -153,8 +150,8 @@ function snapshotState(){
 }
 function saveLocal(){ try { localStorage.setItem('streetheat.v1', JSON.stringify(snapshotState())); } catch (e){} }
 function applySave(d){
-  if (!d || typeof d.money !== 'number') return;
-  player.money = Math.max(0, d.money | 0);
+  if (!d || typeof d !== 'object') return;
+  player.money = Math.max(0, d.money | 0) || 0; if (d.money === null) player.money = 300;
   if (d.weapons) for (const k of WORDER) if (d.weapons[k]) player.weapons[k] = { clip: d.weapons[k].clip | 0, ammo: d.weapons[k].ammo | 0 };
   if (d.cur && player.weapons[d.cur]){ player.cur = d.cur; player.gun.geometry = GUN_GEO[d.cur]; }
   if (d.hp > 0) player.hp = Math.min(100, d.hp); if (d.armor >= 0) player.armor = Math.min(100, d.armor);
@@ -173,7 +170,7 @@ async function boot(saved){
   await at('하늘과 간판을 거는 중 (3/5)'); envInit(); lap('env'); buildMapCanvas(); lap('map');
   setParticleScale(); addEventListener('resize', setParticleScale);
   player = makePlayer(POI.hosp.x + 6, POI.hosp.z);
-  let d = saved && typeof saved.money === 'number' ? saved : null;
+  let d = saved && 'money' in saved ? saved : null;
   if (!d){ try { d = JSON.parse(localStorage.getItem('streetheat.v1') || 'null'); } catch (e){ d = null; } }
   applySave(d);
   placeStaticPickups();

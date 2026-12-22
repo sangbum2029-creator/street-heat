@@ -92,7 +92,7 @@ function damageHuman(h, dmg, src, dir, head){
   }
   if (h.hp <= 0) killHuman(h, src, dir);
 }
-function setHostile(h){ if (h.dead) return; h.hostile = true; h.state = 'attack'; if (h.weapon){ h.anim.hold = WEAPONS[h.weapon].hold === 'rifle' ? 'rifle' : 'pistol'; h.gun.geometry = GUN_GEO[h.weapon]; } }
+function setHostile(h){ if (h.dead || (!h.weapon && h.kind === 'civ')) return; h.hostile = true; h.state = 'attack'; if (h.weapon){ h.anim.hold = WEAPONS[h.weapon].hold === 'rifle' ? 'rifle' : 'pistol'; h.gun.geometry = GUN_GEO[h.weapon]; } }
 function killHuman(h, src, dir, fling){
   if (h.dead) return; upOnKill(h, src);
   h.dead = true; h.anim.dead = true; h.anim.deadT = 0; h.deadT = 0; h.hp = 0; h.vx = h.vz = 0;
@@ -152,7 +152,7 @@ function npcShoot(h, tg){
   if (tg && !tg.isPlayer) return npcShootNpc(h, tg);
   const w = WEAPONS[h.weapon];
   h.gun.updateMatrixWorld(); _mz.set(0, .03, w.muzzle); h.gun.localToWorld(_mz);
-  const tp = player.inCar ? _tg.set(player.car.x, 1, player.car.z) : _tg.set(player.pos.x, player.pos.y + 1.2, player.pos.z);
+  const tp = player.inCar ? _tg.set(player.car.x, 1, player.car.z) : _tg.set(player.pos.x, player.pos.y + (player.cover ? .5 : 1.2), player.pos.z);
   const dist = _mz.distanceTo(tp);
   const pv = player.inCar ? Math.abs(player.car.vF) : Math.hypot(player.vx, player.vz);
   const acc = clamp((h.kind === 'cop' ? .38 : .32) - dist * .007 - pv * .025 + W.stars * .025, .05, .5);
@@ -223,8 +223,8 @@ function updateHuman(h, dt, i){
     if (!h.goal || h.idleT < 0){ h.goal = { x: h.home.x + RR(-6, 6), z: h.home.z + RR(-6, 6) }; h.idleT = RR(3, 8); }
     const dx = h.goal.x - p.x, dz = h.goal.z - p.z, dd = Math.hypot(dx, dz);
     if (dd > .6){ tvx = dx / dd * 1.1; tvz = dz / dd * 1.1; }
-    if ((h.scanT = (h.scanT || 0) - dt) < 0){ h.scanT = 1.2; if (nearestFoe(h, 25)) setHostile(h); }
-    if (!player.dead && dPl < 9){ h.annoy = (h.annoy || 0) + dt; if (h.annoy > 4){ setHostile(h); notify('바이퍼스 갱단이 덤벼들어요!'); } } else h.annoy = Math.max(0, (h.annoy || 0) - dt);
+    if (h.kind !== 'civ' && (h.scanT = (h.scanT || 0) - dt) < 0){ h.scanT = 1.2; if (nearestFoe(h, 25)) setHostile(h); }
+    if (h.kind !== 'civ' && !player.dead && dPl < 9){ h.annoy = (h.annoy || 0) + dt; if (h.annoy > 4){ setHostile(h); notify('바이퍼스 갱단이 덤벼들어요!'); } } else h.annoy = Math.max(0, (h.annoy || 0) - dt);
     if (!player.dead && dPl < 16) faceYaw = Math.atan2(tx - p.x, tz - p.z);
   } else if (h.state === 'flee'){
     h.fleeT -= dt;

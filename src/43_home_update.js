@@ -65,7 +65,7 @@ const GUIDE = [
   ['우리나라', '우리나라에도 박물관·구청·은행·병원 같은 기관과 한옥 마을, 궁궐, 전망 타워, 연병장이 생겼어요. 노스밸리 근처를 둘러보세요.'],
   ['저장', '호텔·민박·집에서 쉬면 저장돼요. 휴대폰의 저장 앱으로도 저장할 수 있어요.'],
 ];
-function openGuide(){ const L = uiSheet('svc', '게임 가이드'); $('shopMoney').textContent = '누르면 펼쳐져요'; GUIDE.forEach(([n, d], i) => { const e = uiEl('details'); e.open = !i; e.append(uiEl('summary', '', n), uiEl('p', '', d)); L.append(e); }); }
+function openGuide(){ const L = uiSheet('svc', '게임 가이드'); $('shopMoney').textContent = '누르면 펼쳐져요'; GUIDE.forEach(([n, d], i) => { const e = uiEl('details'); e.open = !i; e.append(uiEl('summary', '', n), typeof d === 'function' ? d() : uiEl('p', '', d)); L.append(e); }); }
 const phoneAppsHM = phoneApps;
 phoneApps = function(){ return [['수첩', '게임 가이드', () => { closeUI(); setTimeout(openGuide, 60); }], ...phoneAppsHM()]; };
 TIPS.push('휴대폰의 게임 가이드 앱에 조작법과 기능이 정리돼 있어요.', '우리나라에도 기관·한옥 마을·궁궐·전망 타워·연병장이 생겼어요.');

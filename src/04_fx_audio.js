@@ -113,7 +113,7 @@ function audioInit(){
     const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
     const ctx = AU.ctx = new C();
     const comp = ctx.createDynamicsCompressor(); comp.connect(ctx.destination);
-    AU.out = ctx.createGain(); AU.out.gain.value = AU.muted ? 0 : .7; AU.out.connect(comp);
+    AU.out = ctx.createGain(); AU.out.gain.value = AU.muted ? 0 : .7; AU.mf = ctx.createBiquadFilter(); AU.mf.type = 'lowpass'; AU.mf.frequency.value = 20000; AU.out.connect(AU.mf); AU.mf.connect(comp);
     const nb = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), d = nb.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = rand() * 2 - 1;
     AU.noise = nb;
@@ -129,7 +129,7 @@ function audioInit(){
     AU.siren.connect(sf); sf.connect(AU.sirenG); AU.sirenG.connect(AU.out); AU.siren.start();
     // 도시 배경음
     const amb = ctx.createBufferSource(); amb.buffer = nb; amb.loop = true; const af = ctx.createBiquadFilter(); af.type = 'lowpass'; af.frequency.value = 320;
-    const ag = ctx.createGain(); ag.gain.value = .05; amb.connect(af); af.connect(ag); ag.connect(AU.out); amb.start();
+    const ag = ctx.createGain(); ag.gain.value = .05; amb.connect(af); af.connect(ag); ag.connect(AU.out); amb.start(); AU.ambF = af; AU.ambG = ag;
   } catch (e){ AU.ctx = null; }
 }
 function setMuted(m){ AU.muted = m; if (AU.out) AU.out.gain.value = m ? 0 : [0, .35, .7, 1][SET.vol]; }
@@ -163,7 +163,12 @@ function sfx(type, x, z, v = 1){
     case 'shotgun': noiseHit(.38, 1500, 'lowpass', 1.2 * vol); tone(100, 30, .25, .8 * vol); break;
     case 'boom': noiseHit(1.8, 500, 'lowpass', 1.6 * vol); tone(70, 20, 1.2, 1 * vol); noiseHit(.4, 2500, 'lowpass', .6 * vol); break;
     case 'hit': tone(1700, 1500, .05, .18 * vol); break;
-    case 'kill': tone(1200, 1800, .09, .2 * vol); break;
+    case 'kill': tone(1200, 1800, .09, .2 * vol); tone(300, 90, .12, .25 * vol); break;
+    case 'head': tone(2300, 2300, .05, .16 * vol, 'triangle'); tone(3100, 2900, .09, .12 * vol, 'triangle', .04); break;
+    case 'scrape': noiseHit(.16, 2600, 'bandpass', .5 * vol, 3); noiseHit(.12, 5200, 'highpass', .22 * vol); break;
+    case 'stamp': tone(150, 60, .09, .7 * vol); noiseHit(.07, 700, 'lowpass', .8 * vol); break;
+    case 'bars': tone(620, 580, .12, .22 * vol, 'square'); tone(930, 900, .2, .1 * vol, 'square', .01); break;
+    case 'whoosh': noiseHit(.22, 1400, 'bandpass', .5 * vol, 1.4); break;
     case 'pick': tone(880, 880, .08, .2 * vol, 'triangle'); tone(1320, 1320, .12, .2 * vol, 'triangle', .08); break;
     case 'cash': tone(1400, 1400, .05, .15 * vol, 'square'); tone(2100, 2100, .12, .12 * vol, 'square', .06); break;
     case 'empty': noiseHit(.03, 4000, 'highpass', .4 * vol); break;

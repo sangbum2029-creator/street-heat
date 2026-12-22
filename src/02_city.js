@@ -27,9 +27,10 @@ const chunkAt = (x, z) => chunks[clamp(Math.floor((x - RC[0]) / (CELL * CHB)), 0
 const GA = { id: 0, name: '하버시티', N, RX: RC, RZ: RC, cx: 0, cz: 0, x0: RC[0] - HR, x1: RC[N] + HR, z0: RC[0] - HR, z1: RC[N] + HR, blockAt, bix: bIndex, biz: bIndex, chunkAt, gw: { i: N / 2, j: 0, out: 3, inn: 1, s: 1 } };
 const GRIDS = [GA];
 function gridAt(x, z, m = 0){ for (const g of GRIDS) if (x > g.x0 - m && x < g.x1 + m && z > g.z0 - m && z < g.z1 + m) return g; return null; }
-let chunkT = 0;
+let chunkT = 0, chunkHot = 0;
+// 순간 이동한 뒤에는 카메라가 따라올 때까지 몇 프레임 동안 매번 다시 본다
 function updateChunks(force){
-  chunkT -= 1; if (chunkT > 0 && !force) return; chunkT = 12;
+  if (force) chunkHot = 4; chunkT -= 1; if (chunkT > 0 && !force) return; chunkT = chunkHot-- > 0 ? 1 : 12;
   const cx = camera.position.x, cz = camera.position.z, far = (scene.fog ? scene.fog.far : 450) + 10;
   for (const c of chunks){ const dx = Math.max(c.x0 - cx, 0, cx - c.x1), dz = Math.max(c.z0 - cz, 0, cz - c.z1); c.group.visible = Math.hypot(dx, dz) < far; }
 }

@@ -94,7 +94,7 @@ const ROOM_FURN = {
 // ---------- 들어가기 · 나가기 ----------
 function enterRoom(s, tpl, svc, door, label){
   const P = player; if (P.inCar || P.dead) return;
-  if (W.stars > 0 && svc !== 'police' && svc !== 'court') return notify('수배 중에는 들어갈 수 없어요 (경찰청·법원은 들어갈 수 있어요)', 2.5);
+  if (W.stars > 0 && svc !== 'police' && svc !== 'court' && svc !== 'embassy') return notify('수배 중에는 대사관, 경찰청, 법원에만 들어갈 수 있어요', 2.5);
   const R = ROOMS[tpl]; if (!R) return; const f = $('fade'); f.classList.add('on');
   setTimeout(() => {
     ROOM.cur = R; ROOM.site = s; ROOM.svc = svc; ROOM.label = label || s.name; ROOM.back = { x: door.x, z: door.z };
@@ -125,7 +125,7 @@ function openSvc(title, sub, items){
 }
 function stampPass(A){ if (VISITED_AB.has(A.key) && PASS_STAMP.has(A.key)) return notify('이미 도장을 받았어요', 2); PASS_STAMP.add(A.key); markVisit(A); player.money += 100; showBanner('여권 도장 쾅!', `${A.name} 입국 도장을 받았어요 · +$100`, 'win'); }
 const PASS_STAMP = new Set();
-function grantVisa(A, how){ let n = 0; for (const b of BORDERS) if (b.a === A.key || b.b === A.key){ BORDER_OK.add(b.name); n++; } showBanner('비자 발급', n ? `${A.name} 국경 ${n}곳을 통과할 수 있어요 (${how})` : `${A.name}은(는) 육지 국경이 없어요. 공항과 항구로 다니면 돼요`, 'win'); }
+function grantVisa(A, how){ let n = 0; for (const b of BORDERS) if (b.a === A.key || b.b === A.key){ BORDER_OK.add(b.name); n++; } showBanner('비자 발급', n ? `${A.name} 국경 ${n}곳을 통과할 수 있어요 (${how})` : `${J(A.name, '은')} 육지 국경이 없어요. 공항과 항구로 다니면 돼요`, 'win'); }
 function trainTo(A){ const L = [{ n: A.ap.name, x: A.apObj.tx - 5, z: A.apObj.tz + 4 }, { n: A.lm.name, x: A.photo.x, z: A.photo.z + 6 }];
   const rs = SITES.find(s => s.A === A && s.fk === 'resid'); if (rs) L.push({ n: rs.name, x: rs.x + 8, z: rs.z + 30 }); for (const c of A.cities.slice(1)) L.push({ n: c.name, x: c.cx + c.n * 40 + 20, z: c.cz });
   return L.map(q => ({ name: `${q.n}`, desc: '기차를 타고 바로 가요', price: 30, act: () => { ROOM.after = () => { const P = player, f = $('fade'); f.classList.add('on'); setTimeout(() => { const p = { x: q.x, z: q.z }; collideCircle(p, .4); P.pos.set(p.x, groundY(p.x, p.z), p.z); camSm = null; updateChunks(true); radarRefresh(true); setTimeout(() => f.classList.remove('on'), 300); showBanner('도착', q.n, 'win'); }, 500); }; leaveRoom(); } })); }
@@ -139,9 +139,9 @@ function openRoomSvc(kind){
   switch (svc){
     case 'gov': items = [{ name: '여권에 입국 도장 받기', desc: '처음이면 기념금 $100', act: () => stampPass(A) }, { name: '비자 받기', desc: `${A.name} 국경 검문소를 모두 통과할 수 있어요`, price: 100, act: () => grantVisa(A, '정부 청사') }, { name: '공무원과 대화', desc: A.culture, act: () => showCenter(`${A.name} 정부 청사`, A.culture, 'win', 3.4) }]; break;
     case 'immig': items = [{ name: '비자 발급', desc: `${A.name} 국경 검문소 통과 허가`, price: 50, act: () => grantVisa(A, '출입국관리소') }, { name: '국경 안내', desc: BORDERS.filter(b => b.a === A.key || b.b === A.key).map(b => b.name).join(' · ') || '육지 국경이 없는 나라예요', act: () => notify('국경 검문소에서는 국경수비대의 입국 심사를 받아야 지나갈 수 있어요', 3.5) }]; break;
-    case 'leader': items = [{ name: `${LEADER[A.key]}과(와) 악수하기`, desc: '처음이면 환영금 $500', act: () => meetLeader(A) }, { name: '기념 사진 찍기', desc: '집무실에서 함께 사진', act: () => showCenter('기념 사진', `${A.name} ${LEADER[A.key]}과(와) 사진을 찍었어요`, 'win', 3) }]; break;
+    case 'leader': items = [{ name: `${J(LEADER[A.key], '과')} 악수하기`, desc: '처음이면 환영금 $500', act: () => meetLeader(A) }, { name: '기념 사진 찍기', desc: '집무실에서 함께 사진', act: () => showCenter('기념 사진', `${A.name} ${J(LEADER[A.key], '과')} 사진을 찍었어요`, 'win', 3) }]; break;
     case 'mayor': items = [{ name: '시장과 인사하기', desc: '처음이면 +$200', act: () => { if (coolOk('mayor' + A.key, 1e9)){ P.money += 200; notify('+$200', 2); } showCenter('시청', `"${A.greet.split(' (')[0]} 우리 도시를 즐겨 주세요!"`, 'win', 3); } }, { name: '도시 소식 듣기', act: () => notify('소식: ' + pick(NEWS), 3) }]; break;
-    case 'embassy': items = [{ name: '우리나라로 가는 무료 항공권', desc: '하버 국제공항으로 바로 가요', act: () => { const H = AIRPORTS.find(a => a.home); if (H){ ROOM.after = () => flyTo(H, '우리나라', 0); leaveRoom(); } } }, { name: '비자 도움 받기', desc: `${A.name} 국경 통과 허가`, act: () => grantVisa(A, '대사관') }, { name: '영사와 대화', desc: '여행 안전 정보', act: () => showCenter('우리나라 대사관', '수배 중이면 국경을 넘을 수 없어요. 불법 입국은 수배가 붙어요!', 'win', 3.4) }]; break;
+    case 'embassy': items = [...washItems('embassy'), { name: '우리나라로 가는 무료 항공권', desc: '하버 국제공항으로 바로 가요', act: () => { const H = AIRPORTS.find(a => a.home); if (H){ ROOM.after = () => flyTo(H, '우리나라', 0); leaveRoom(); } } }, { name: '비자 도움 받기', desc: `${A.name} 국경 통과 허가`, act: () => grantVisa(A, '대사관') }, { name: '영사와 대화', desc: '여행 안전 정보', act: () => showCenter('우리나라 대사관', '수배 중이면 국경을 넘을 수 없어요. 불법 입국은 수배가 붙어요!', 'win', 3.4) }]; break;
     case 'police': items = [{ name: '자수하기', desc: '수배가 풀리지만 가진 돈의 30%를 내요', act: () => { if (W.stars === 0) return notify('수배 중이 아니에요', 2); P.money = Math.floor(P.money * .7); clearWanted(); showBanner('자수', '수배가 풀렸어요', 'win'); } }, { name: '경찰 업무 돕기', desc: '+$200 (2분에 한 번)', act: () => { if (!coolOk('police', 120)) return notify('조금 뒤에 다시 와 주세요', 2); P.money += 200; notify('서류 정리를 도왔어요 · +$200', 2.5); } }]; break;
     case 'court': items = [{ name: '벌금 내고 수배 풀기', desc: `별 하나에 $300`, price: Math.max(300, W.stars * 300), act: () => { clearWanted(); showBanner('벌금 납부', '수배가 풀렸어요', 'win'); } }, { name: '재판 구경하기', act: () => notify('판사: "모두 조용히 해 주세요!"', 2.5) }]; break;
     case 'fire': items = [{ name: '구급상자 받기', desc: '체력 +50 (1분에 한 번)', act: () => { if (!coolOk('fire', 60)) return notify('조금 뒤에 다시 와 주세요', 2); heal(50); notify('체력 +50', 2); } }, { name: '소방 안전 교육', act: () => notify('불이 나면 낮은 자세로 빠르게 대피해요', 3) }]; break;
@@ -152,7 +152,7 @@ function openRoomSvc(kind){
     case 'museum': items = [{ name: '전시 관람', desc: '처음이면 +$100', act: () => { if (coolOk('mus' + A.key, 1e9)) P.money += 100; showCenter(`${A.name} 국립 박물관`, A.culture, 'win', 3.4); } }]; break;
     case 'library': items = [{ name: '책 읽기', desc: '도움이 되는 정보', act: () => showCenter('책 한 권', pick(TIPS), 'win', 3.6) }]; break;
     case 'class': items = [{ name: '수업 듣기', desc: '장학금 +$50 (2분에 한 번)', act: () => { if (!coolOk('class', 120)) return notify('쉬는 시간이에요', 2); P.money += 50; showCenter('수업', `${A.name} 말 인사: ${A.greet}`, 'win', 3); } }, { name: '도서실', act: () => showCenter('책 한 권', pick(TIPS), 'win', 3.6) }]; break;
-    case 'bank': bankSync(); items = [{ name: '예금하기 (가진 돈 전부)', desc: `잔액 $${BANKACC.bal.toLocaleString()} · 1분마다 이자 0.5%`, act: () => { bankSync(); BANKACC.bal += P.money; P.money = 0; notify(`예금 완료 · 잔액 $${BANKACC.bal.toLocaleString()}`, 2.6); if (BANKACC.bal >= 5000) achieve('saver'); saveLocal(); } },
+    case 'bank': bankSync(); items = [...washItems('bank'), { name: '예금하기 (가진 돈 전부)', desc: `잔액 $${BANKACC.bal.toLocaleString()} · 1분마다 이자 0.5%`, act: () => { bankSync(); BANKACC.bal += P.money; P.money = 0; notify(`예금 완료 · 잔액 $${BANKACC.bal.toLocaleString()}`, 2.6); if (BANKACC.bal >= 5000) achieve('saver'); saveLocal(); } },
       { name: '출금하기 (전부)', desc: '어느 나라 은행에서나 찾을 수 있어요', act: () => { bankSync(); P.money += BANKACC.bal; notify(`$${BANKACC.bal.toLocaleString()} 출금`, 2.4); BANKACC.bal = 0; saveLocal(); } }, { name: '$1,000 출금', act: () => { bankSync(); const n = Math.min(1000, BANKACC.bal); BANKACC.bal -= n; P.money += n; notify(`$${n.toLocaleString()} 출금`, 2); } }]; break;
     case 'hospital': items = [{ name: '치료받기', desc: '체력 가득', price: 50, act: () => { heal(100); notify('치료 완료 · 체력 가득', 2.4); } }, { name: '건강 검진', act: () => notify('검진 결과: 아주 건강해요!', 2.4) }]; break;
     case 'hotel': items = [{ name: '하룻밤 묵기', desc: '아침까지 자고 저장·회복', price: 150, act: () => { const f = $('fade'); f.classList.add('on'); setTimeout(() => { ENV.tod = 8; heal(100); saveLocal(); f.classList.remove('on'); notify('좋은 아침이에요 · 체력 회복, 저장 완료', 2.6); }, 800); } }, { name: '라운지 커피', desc: '체력 +15', price: 10, act: () => heal(15) }]; break;
@@ -209,16 +209,16 @@ function borderCheck(b){
   if (W.stars > 0){ showBanner('입국 거부', '국경수비대: 수배자는 국경을 넘을 수 없어요!', ''); addHeat(6, Math.max(1, W.stars)); return; }
   if (BORDER_OK.has(b.name)) return notify('국경수비대: 이미 허가를 받았어요. 통과하세요', 2.4);
   openSvc('' + b.name, '국경수비대: 여권을 보여 주세요. 심사를 받아야 차단기를 올려 드려요', [
-    { name: '입국 심사 받기', desc: '수수료 $50 · 여권과 짐을 확인해요', price: 50, act: () => { BORDER_OK.add(b.name); showBanner('입국 허가', '국경수비대: 통과하세요. 좋은 여행 되세요!', 'win'); } },
-    { name: '↩ 돌아가기', desc: '허가 없이는 넘어갈 수 없어요', act: () => notify('국경수비대: 허가 없이는 못 지나가요', 2) }]);
+    { name: '입국 심사 받기', desc: '수수료 $50 · 여권과 짐을 확인해요', price: 50, act: () => borderAsk(b) },
+    { name: '돌아가기', desc: '차를 타고 시속 90km 넘게 들이받으면 차단기를 뚫을 수 있어요', act: () => notify('국경수비대: 허가 없이는 못 지나가요', 2) }]);
 }
 function borderFrame(px, pz){
-  for (const b of BORDERS){ if (!b.gate) continue; const want = BORDER_OK.has(b.name) && W.stars === 0;
+  for (const b of BORDERS){ if (!b.gate) continue; const want = (BORDER_OK.has(b.name) && W.stars === 0) || (b.smash || 0) > gameT;
     if (want !== b.open){ b.open = want; const i = XB.indexOf(b.gbox); if (want && i >= 0) XB.splice(i, 1); if (!want && i < 0) XB.push(b.gbox); b.gate.rotation.z = want ? 1.35 : 0; }
     const d = Math.hypot(px - b.x, pz - b.z); if (!b.open && d < 16 && performance.now() - BC.warnT > 5000){ BC.warnT = performance.now(); notify(W.stars > 0 ? '국경수비대: 수배자는 통과할 수 없어요!' : '국경수비대: 멈추세요! 입국 심사를 먼저 받으세요', 2.6); } }
   if (ROOM.cur) return; const A = abroadAt(px, pz); if (!A) return;
   if (BC.last && BC.last !== A.key && Math.hypot(px - BC.lx, pz - BC.lz) < 2500){ const b = BORDERS.find(q => (q.a === BC.last && q.b === A.key) || (q.b === BC.last && q.a === A.key));
-    if (b && !BORDER_OK.has(b.name)){ addHeat(12, 2); showBanner('불법 입국!', `${b.name}을(를) 허가 없이 넘었어요 · 국경수비대가 쫓아와요`, ''); } }
+    if (b && !BORDER_OK.has(b.name)){ addHeat(12, 2); showBanner('불법 입국!', `${J(b.name, '을')} 허가 없이 넘었어요 · 국경수비대가 쫓아와요`, ''); stampBlack(A.key, '국경을 몰래 넘었어요'); } }
   BC.last = A.key; BC.lx = px; BC.lz = pz;
 }
 // ---------- 매 프레임 · 저장 ----------

@@ -89,7 +89,7 @@ function buildCountryLife(A, ap, g, rng){
     absign(p.x - 8, p.z + rad * .55 + 6, name, kind === 'embassy' ? '#1a3a7a' : kind === 'base' || kind === 'policehq' ? '#203040' : '#1a2a4a', '#ffffff', 0, g);
     const s = site(name, p.x, p.z, rad + 6, 'fac', { fk: kind });
     if (kind === 'zoo'){ const mat = HERD_MAT; for (const [k2, cx, cz] of [['giraffe', -30, -25], ['zebra', 30, -25], ['elephant', -30, 25], [A.key === 'au' ? 'kangaroo' : A.key === 'cn' ? 'panda' : 'penguin', 30, 25]]) buildHerd(k2, 3, p.x + cx, p.z + cz, 14, mat).pen = { x0: p.x + cx - 20, x1: p.x + cx + 20, z0: p.z + cz - 16, z1: p.z + cz + 16 }; }
-    if (kind === 'resid'){ s.leader = LEADER[A.key]; const lx = p.x, lz = p.z + 6; addInter(lx, lz + 3.5, `${A.name} ${LEADER[A.key]}과(와) 악수하기`, () => meetLeader(A), 0xffd27a, 2.6); s.lx = lx; s.lz = lz; } }
+    if (kind === 'resid'){ s.leader = LEADER[A.key]; const lx = p.x, lz = p.z + 6; addInter(lx, lz + 3.5, `${A.name} ${J(LEADER[A.key], '과')} 악수하기`, () => meetLeader(A), 0xffd27a, 2.6); s.lx = lx; s.lz = lz; } }
   // 국경 검문소 · 해안 경비대
   for (const b of BORDERS) if (b.a === A.key){ const s = site(b.name, b.x, b.z, 26, 'border', { rot: b.rot }); FAC.border(g, b.x, b.z, P, A, { rot: b.rot, gate: true }); absign(b.x + (b.rot ? 0 : 20), b.z + (b.rot ? 20 : 8), b.name, '#203040', '#ffffff', b.rot ? Math.PI / 2 : 0, g); }
   if (!BORDERS.some(b => b.a === A.key || b.b === A.key) && A.key !== 'aq' && c0 && !(A.skip && A.skip.has('coast'))){ const L = A.land, cands = [[c0.cx, L.z1 - 60, 0], [c0.cx, L.z0 + 60, 0], [L.x0 + 60, c0.cz, Math.PI / 2], [L.x1 - 60, c0.cz, Math.PI / 2]].sort((a, b) => Math.hypot(a[0] - c0.cx, a[1] - c0.cz) - Math.hypot(b[0] - c0.cx, b[1] - c0.cz));
@@ -107,7 +107,7 @@ const BORDERS = [
 ];
 const LEADER_MET = new Set();
 function meetLeader(A){ const t = LEADER[A.key]; showCenter(`${A.name} ${t}`, `"${A.greet.split(' (')[0]} 우리나라에서 온 손님이군요. ${A.name}에 온 걸 환영해요!"`, 'win', 3.4); sfx('mission');
-  if (!LEADER_MET.has(A.key)){ LEADER_MET.add(A.key); player.money += 500; notify(`${A.name} ${t}을(를) 만났어요 · +$500`, 2.6); if (LEADER_MET.size >= 5) achieve('summit'); } }
+  if (!LEADER_MET.has(A.key)){ LEADER_MET.add(A.key); player.money += 500; notify(`${A.name} ${J(t, '을')} 만났어요 · +$500`, 2.6); if (LEADER_MET.size >= 5) achieve('summit'); } }
 ACH.push(['summit', '정상 외교', '다섯 나라 지도자와 악수하기'], ['border5', '국경 통과', '국경 검문소 다섯 곳 지나가기']);
 // ---------- 사람: 가까이 가면 나타난다 ----------
 const POP_KINDS = { shops: 6, mall: 5, park: 6, village: 5, gov: 4, station: 0, hotel: 3, gas: 2, hospital: 3, post: 2, apts: 5, market: 5, embassy: 2, courthouse: 2, inst: 3 };

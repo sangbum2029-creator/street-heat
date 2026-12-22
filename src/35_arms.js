@@ -74,7 +74,7 @@ updateHUD = function(force){
   updateHUDW0(force); const P = player; if (!P) return;
   const armed = P.inCar && P.car && P.car.t.arms && !P.dead;
   vweapEl.classList.toggle('hidden', !armed);
-  if (armed){ hud.cross.style.display = ''; if (IS_TOUCH && tb.aim.textContent !== '무기') tb.aim.textContent = '무기'; }
+  if (armed){ hud.cross.style.display = ''; if (IS_TOUCH) tbSet(tb.aim, '무기'); }
 };
 
 // ---------- 새 탈것 ----------

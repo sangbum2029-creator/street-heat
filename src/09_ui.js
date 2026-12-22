@@ -26,7 +26,7 @@ function setOpt(id, text){ const [a, b] = text.split(': '); $(id).replaceChildre
 // 지도와 거리 계산에 쓰는 내 위치. 건물 안에 있으면 그 건물 문 앞으로 본다
 function herePos(){ return ROOM.cur && ROOM.back ? ROOM.back : player.inCar ? player.car : player.pos; }
 let hitT = 0;
-function hitMarker(kill){ hud.hitm.classList.add('on'); hud.hitm.querySelector('path').setAttribute('stroke', kill ? '#ff4040' : '#fff'); clearTimeout(hitT); hitT = setTimeout(() => hud.hitm.classList.remove('on'), kill ? 220 : 110); }
+function hitMarker(kill, head){ const e = hud.hitm; e.setAttribute('class', ''); void e.getBoundingClientRect(); e.setAttribute('class', 'on' + (kill ? ' kill' : head ? ' head' : '')); clearTimeout(hitT); hitT = setTimeout(() => e.setAttribute('class', ''), kill ? 240 : 120); }
 let centerT = 0;
 function showCenter(big, sub, cls, dur){
   hud.center.className = cls || ''; hud.center.innerHTML = '';
@@ -35,6 +35,9 @@ function showCenter(big, sub, cls, dur){
   hud.center.append(b, s); clearTimeout(centerT); centerT = setTimeout(() => { hud.center.innerHTML = ''; }, dur * 1000);
 }
 let hudT = 0, lastHud = '';
+// 지금 벌어지는 일의 안내는 화면 글보다 먼저 보인다 (깜빡이지 않게 몇 프레임 붙잡아 둔다)
+const HOVER = { t: '', f: -9 };
+function hintNow(html){ HOVER.t = html; HOVER.f = frameNo; if (hud.hint.innerHTML !== html) hud.hint.innerHTML = html; }
 function updateHUD(force){
   hudT -= 1; if (!force && hudT > 0) return; hudT = 6;
   if (!player) return;
@@ -55,15 +58,17 @@ function updateHUD(force){
   $('clock').textContent = clockText();
   if (P.inCar){ $('nbar').firstChild.style.width = P.nitro * 100 + '%'; $('cbar').firstChild.style.width = Math.max(0, P.car.hp / P.car.maxHp * 100) + '%'; }
   let hint = '';
-  if (!P.inCar && !P.dead){ const shop = nearShop() || nearClothes(), c = shop ? null : nearCar(); if (shop) hint = (IS_TOUCH ? '' : '<kbd>F</kbd> ') + (nearShop() ? '총포상 들어가기' : '옷가게 들어가기'); else if (nearInter()){ const it = nearInter(); hint = (IS_TOUCH ? '' : '<kbd>F</kbd> ') + (typeof it.label === 'function' ? it.label() : it.label); } else if (c) hint = (IS_TOUCH ? '' : '<kbd>F</kbd> ') + `${c.t.name} ${c.ai || c.occupants ? '빼앗기' : '타기'}`; tb.car.classList.toggle('lit', !!c || shop); if (IS_TOUCH) tb.car.textContent = shop ? '상점' : '탑승'; }
-  hud.hint.classList.toggle('tap', IS_TOUCH && !!hint); if (hint !== hud.hint.innerHTML) hud.hint.innerHTML = hint;
+  if (!P.inCar && !P.dead){ const shop = nearShop() || nearClothes(), c = shop ? null : nearCar(); if (shop) hint = (IS_TOUCH ? '' : '<kbd>F</kbd> ') + (nearShop() ? '총포상 들어가기' : '옷가게 들어가기'); else if (nearInter()){ const it = nearInter(); hint = (IS_TOUCH ? '' : '<kbd>F</kbd> ') + (typeof it.label === 'function' ? it.label() : it.label); } else if (c) hint = (IS_TOUCH ? '' : '<kbd>F</kbd> ') + `${c.t.name} ${c.ai || c.occupants ? '빼앗기' : '타기'}`; tb.car.classList.toggle('lit', !!c || shop); if (IS_TOUCH) tbSet(tb.car, shop ? '상점' : '탑승'); }
+  const tap = IS_TOUCH && !!hint; if (frameNo - HOVER.f < 3) hint = HOVER.t; hud.hint.classList.toggle('tap', tap); if (hint !== hud.hint.innerHTML) hud.hint.innerHTML = hint;
   hud.speedo.classList.toggle('hidden', !P.inCar);
   if (P.inCar) hud.speedo.firstChild.nodeValue = Math.round(Math.abs(P.car.vF) * 3.6);
   hud.cross.style.display = (P.inCar || P.dead) ? 'none' : '';
-  if (IS_TOUCH){ if (P.inCar) tb.car.textContent = '하차'; tb.brake.classList.toggle('hidden', !P.inCar); tb.gren.classList.toggle('hidden', P.inCar);
-    tb.jump.textContent = P.inCar ? '니트로' : '점프'; tb.aim.textContent = P.inCar ? (P.car.police ? '사이렌' : '경적') : '조준'; tb.reload.textContent = P.inCar ? '라디오' : '장전'; tb.swap.textContent = P.inCar ? '시점' : '무기';
+  if (IS_TOUCH){ if (P.inCar) tbSet(tb.car, '하차'); tb.brake.classList.toggle('hidden', !P.inCar); tb.gren.classList.toggle('hidden', P.inCar);
+    tbSet(tb.jump, P.inCar ? '니트로' : '점프'); tbSet(tb.aim, P.inCar ? (P.car.police ? '사이렌' : '경적') : '조준'); tbSet(tb.reload, P.inCar ? '라디오' : '장전'); tbSet(tb.swap, P.inCar ? '시점' : '무기'); tbSet(tb.brake, '제동');
     tb.aim.classList.toggle('act', !P.inCar && inp.aimToggle); }
 }
+// 터치 단추 이름: 그림은 62_light.js가 그린다
+function tbSet(b, l){ b._want = l; }
 function nearCar(){
   for (const c of cars){ if (c.dead) continue; const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), dx = player.pos.x - c.x, dz = player.pos.z - c.z;
     if (Math.abs(dx * -fz + dz * fx) < c.t.W / 2 + 1.6 && Math.abs(dx * fx + dz * fz) < c.t.L / 2 + .9) return c; }
@@ -143,7 +148,7 @@ function tryLock(){
   try { const r = canvas.requestPointerLock?.(); if (r && r.catch) r.catch(() => { lockFailed = true; }); } catch (e){ lockFailed = true; }
 }
 let lockAt = 0;
-document.addEventListener('pointerlockchange', () => { const was = locked; locked = document.pointerLockElement === canvas; if (locked && !was) lockAt = performance.now(); if (was && !locked && started && !paused && !player.dead && !NET.typing) setPaused(true); });
+document.addEventListener('pointerlockchange', () => { const was = locked; locked = document.pointerLockElement === canvas; if (locked && !was) lockAt = performance.now(); if (was && !locked && started && !paused && !player.dead && !NET.typing && !JAIL.on && !JAIL.go && !document.body.classList.contains('nohud')) setPaused(true); });
 document.addEventListener('pointerlockerror', () => { lockFailed = true; });
 addEventListener('keydown', e => {
   if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;

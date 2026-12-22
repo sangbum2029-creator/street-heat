@@ -137,7 +137,7 @@ function updateSpray(dt){
   if (P.money < 100){ if (sprayT === 0) notify('정비비 $100이 모자라요', 2); sprayT = -9; return; }
   if (copsNear(c, 30) && W.stars > 0){ if (sprayT === 0) notify('경찰이 보고 있어서 정비소를 쓸 수 없어요', 2); sprayT = -9; return; }
   if (sprayT < 0) return;
-  sprayT += dt; hud.hint.innerHTML = '정비 중…';
+  sprayT += dt; hintNow('정비 중…');
   if (sprayT > 1.6){
     P.money -= 100; const paint = pick(PAINT.filter(p => p !== c.paint)); c.paint = paint; const g = carGeo(c.type, paint); c.body.geometry = g.body; c.glass.geometry = g.glass;
     c.hp = c.maxHp; c.fireT = -1; const had = W.stars > 0; clearWanted(true); if (had) notify('도색을 마쳤어요. 경찰이 차를 못 알아봐요');
@@ -229,15 +229,12 @@ function updateEscape(dt){
 let bustT = 0;
 function updateBust(dt){
   const P = player;
-  if (W.stars !== 1 || P.inCar || P.dead || gameT - lastPlayerShotT < 5){ bustT = Math.max(0, bustT - dt * 2); return; }
+  const give = W.stars === 1 || (W.stars > 1 && (P.hp < 40 || Math.hypot(P.vx, P.vz) < .6));
+  if (W.stars < 1 || !give || P.inCar || P.dead || ROOM.cur || gameT - lastPlayerShotT < 5){ bustT = Math.max(0, bustT - dt * 2); return; }
   let near = false; for (const h of humans) if (h.kind === 'cop' && !h.dead && h.hostile && Math.hypot(h.group.position.x - P.pos.x, h.group.position.z - P.pos.z) < 1.8){ near = true; break; }
   bustT = near ? bustT + dt : Math.max(0, bustT - dt);
-  if (near && bustT > .3) hud.hint.innerHTML = '경찰이 붙잡는 중! 도망쳐!';
-  if (bustT > 2){ bustT = 0; const fine = Math.min(P.money, Math.max(50, Math.round(P.money * .1)));
-    P.money -= fine; W.busted = true; clearWanted(true); if (MS.active) missionFail('체포되어 미션 실패');
-    for (const h of humans) if (h.hostile && h.kind === 'cop'){ h.hostile = false; h.state = 'walk'; h.anim.aim = 0; h.anim.hold = null; assignRoute(h); }
-    { const CP = nearestCops(P.pos.x, P.pos.z); P.pos.set(CP.x, .15, CP.z); } P.vx = P.vz = 0; camSm = null;
-    showCenter('체포됨', `벌금 $${fine} · 경찰서에서 풀려났어요`, 'dead', 3.5); sfx('fail'); updateHUD(true); }
+  if (near && bustT > .3) hintNow('경찰이 붙잡는 중! 도망쳐!');
+  if (bustT > 2){ bustT = 0; arrest(); }
 }
 
 // ---------- 묶어서 매 프레임 ----------

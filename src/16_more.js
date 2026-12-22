@@ -32,8 +32,8 @@ function updateStores(dt){
     if (s.cd > 0 || P.inCar || P.dead){ s.t = 0; continue; }
     const d = Math.hypot(P.pos.x - s.x, P.pos.z - s.z);
     if (d > 3.2){ s.t = 0; continue; }
-    if (!w || w.melee || P.anim.aim < .5){ if (d < 2.2) hud.hint.innerHTML = IS_TOUCH ? '조준하면 계산대를 털 수 있어요' : '<kbd>오른쪽 클릭</kbd> 총을 겨눠 계산대 털기'; s.t = 0; continue; }
-    s.t += dt; hud.hint.innerHTML = `계산대 터는 중… ${Math.max(0, 3 - s.t).toFixed(1)}초`;
+    if (!w || w.melee || P.anim.aim < .5){ if (d < 2.2) hintNow(IS_TOUCH ? '조준하면 계산대를 털 수 있어요' : '<kbd>오른쪽 클릭</kbd> 총을 겨눠 계산대 털기'); s.t = 0; continue; }
+    s.t += dt; hintNow(`계산대 터는 중… ${Math.max(0, 3 - s.t).toFixed(1)}초`);
     if (s.t > 3){ s.t = 0; s.cd = 240; const cash = Math.round(RR(250, 750)); P.money += cash; addHeat(4.5, 2); sfx('cash'); popText(s.x, 2.2, s.z, `+$${cash}`); notify(`편의점을 털었어요! +$${cash}`); scareAround(s.x, s.z, 30); updateHUD(true); }
   }
 }
@@ -71,7 +71,7 @@ function renderClothes(){
   OUTFITS.forEach(o => { const b = document.createElement('button'), left = document.createElement('div'), nm = document.createElement('b'), ds = document.createElement('span'), pr = document.createElement('em');
     const on = P.outfitSel === o.n; nm.textContent = o.n; ds.textContent = on ? '입고 있음' : '바로 갈아입기'; pr.textContent = on ? '✓' : '$150'; left.append(nm, ds); b.append(left, pr);
     nm.prepend(uiSwatch(o.top)); b.disabled = on || P.money < 150;
-    b.addEventListener('click', () => { if (P.money < 150) return; P.money -= 150; wearOutfit(o); sfx('pick'); notify(`${o.n}(으)로 갈아입었어요`); if (W.stars > 0 && !copsNear(P.pos, 40)){ clearWanted(true); notify('옷을 바꿔 경찰이 못 알아봐요'); } renderClothes(); updateHUD(true); saveLocal(); });
+    b.addEventListener('click', () => { if (P.money < 150) return; P.money -= 150; wearOutfit(o); sfx('pick'); notify(`${J(o.n, '으로')} 갈아입었어요`); if (W.stars > 0 && !copsNear(P.pos, 40)){ clearWanted(true); notify('옷을 바꿔 경찰이 못 알아봐요'); } renderClothes(); updateHUD(true); saveLocal(); });
     L.append(b); });
 }
 // ---------- 택시 일 ----------

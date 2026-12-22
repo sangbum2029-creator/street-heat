@@ -33,7 +33,7 @@ function netMsg(m){
     case 'leave': { const p = P.get(m.id); if (p){ notify(`${p.name}님이 나갔어요`, 2.5); tone(660, 440, .14, .04, 'sine'); removePeer(p); } updateNetUI(); break; }
     case 's': { const p = P.get(m.id); if (p) pushState(p, m); break; }
     case 'shot': { if (!P.get(m.id) || !Array.isArray(m.f) || !Array.isArray(m.to)) break; const f = V3(+m.f[0], +m.f[1], +m.f[2]), to = V3(+m.to[0], +m.to[1], +m.to[2]); fxTracer(f, to); fxMuzzle(f, false); const w = WEAPONS[m.w]; if (w) sfx(w.snd, f.x, f.z, .8); if (m.k === 'bld') fxImpact(to.x, to.y, to.z, 'bld'); else if (m.k === 'flesh') fxImpact(to.x, to.y, to.z, 'flesh'); break; }
-    case 'hit': if (m.to === NET.id && !player.dead && !NET.peace && gameT >= NET.protT){ const p = P.get(m.id); NET.lastBy = { id: m.id, t: gameT }; damagePlayer(clamp(+m.dmg || 0, 0, 160), p ? { x: p.x, z: p.z } : null); } break;
+    case 'hit': if (m.to === NET.id && !player.dead && !NET.peace && !SZ.in && gameT >= NET.protT){ const p = P.get(m.id); NET.lastBy = { id: m.id, t: gameT }; damagePlayer(clamp(+m.dmg || 0, 0, 160), p ? { x: p.x, z: p.z } : null); } break;
     case 'rocket': if (Array.isArray(m.f) && Array.isArray(m.d)){ NET.lastBoom = { id: m.id, t: gameT }; fireRocket(V3(+m.f[0], +m.f[1], +m.f[2]), V3(+m.d[0], +m.d[1], +m.d[2]).normalize(), 'net'); } break;
     case 'gren': if (Array.isArray(m.p) && Array.isArray(m.v)){ NET.lastBoom = { id: m.id, t: gameT }; const mesh = new THREE.Mesh(GREN_GEO, GREN_MAT); mesh.castShadow = true; scene.add(mesh); projs.push({ type: 'gren', mesh, pos: V3(+m.p[0], +m.p[1], +m.p[2]), vel: V3(+m.v[0], +m.v[1], +m.v[2]), t: 0, fuse: 2.3, src: 'net' }); } break;
     case 'dead': { const byMe = m.by && m.by === NET.id, me = m.id === NET.id, kp = P.get(m.by); if (kp && m.k) kp.k = m.k; if (byMe){ NET.k = m.k; if (!me){ stats.pvp++; achieve('pvp1'); } }
@@ -141,7 +141,7 @@ function netTick(dt){
   NET.sendT -= dt; if (NET.sendT > 0) return;
   const c = P.inCar ? P.car : null, aim = typeof isAiming === 'function' && isAiming(), moving = c ? Math.abs(c.vF) > .3 : Math.hypot(P.vx, P.vz) > .2;
   NET.sendT = moving || aim ? .1 : .4;
-  const m = { t: 's', p: c ? [r2(c.x), r2(c.y), r2(c.z)] : [r2(P.pos.x), r2(P.pos.y), r2(P.pos.z)], y: r3(c ? c.yaw : P.yaw), w: Math.max(0, WORDER.indexOf(P.cur || 'fists')), f: (dead ? 1 : 0) | (aim ? 2 : 0) | (c ? 4 : 0) | (NET.peace ? 8 : 0), hp: Math.round(P.hp), pi: r3(cam.pitch), ws: W.stars };
+  const m = { t: 's', p: c ? [r2(c.x), r2(c.y), r2(c.z)] : [r2(P.pos.x), r2(P.pos.y), r2(P.pos.z)], y: r3(c ? c.yaw : P.yaw), w: Math.max(0, WORDER.indexOf(P.cur || 'fists')), f: (dead ? 1 : 0) | (aim ? 2 : 0) | (c ? 4 : 0) | (NET.peace || SZ.in ? 8 : 0), hp: Math.round(P.hp), pi: r3(cam.pitch), ws: W.stars };
   if (c) m.c = [CAR_KEYS.indexOf(c.type), c.paint, r2(c.vF), r3(c.steer), r3(c.slope || 0)];
   netSend(m);
 }
@@ -173,7 +173,7 @@ function closeChat(){ document.body.classList.remove('chatting'); $('chatF').cla
 function netInit(){
   const nm = $('mpName'), chs = $('mpCh'); nm.value = NET.name; chs.value = String(clamp(NET.ch, 1, 5));
   try { NET.outfit = clamp(+localStorage.getItem('streetheat.outfit') || 0, 0, OUTFITS.length - 1); } catch (e){}
-  if (!netAvail()) $('mpBox').classList.add('hidden');
+  if (!netAvail()) $('bNetOpen').classList.add('hidden'); $('bNetOpen').addEventListener('click', () => { const b = $('mpBox'), on = b.classList.toggle('hidden'); $('bNetOpen').setAttribute('aria-expanded', String(!on)); if (!on) nm.focus(); });
   $('bOnline').addEventListener('click', () => {
     NET.name = nclean(nm.value, 12) || NET.name; NET.ch = clamp(+chs.value || 1, 1, 5);
     try { localStorage.setItem('streetheat.name', NET.name); localStorage.setItem('streetheat.ch', NET.ch); } catch (e){}

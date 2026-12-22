@@ -71,14 +71,11 @@ function heistFrame(dt){
     const d = Math.hypot(p.x - B.x, p.z - B.z), here = d < 14 && !P.inCar;
     if (here) HEIST.t += dt;
     HEIST.spawnT -= dt; if (HEIST.spawnT <= 0){ HEIST.spawnT = 9; for (let i = 0; i < 2; i++){ const a = rand() * 6.28, h = spawnHuman('cop', B.x + Math.cos(a) * 30, B.z + Math.sin(a) * 30, { route: false, swat: HEIST.t > 20 }); setHostile(h); } }
-    if (HEIST.t >= HEIST.need){ HEIST.stage = 'escape'; addHeat(10, 4); sfx('cash'); showCenter('돈가방 확보!', `$${HEIST.cash.toLocaleString()} · 경찰을 따돌리세요`, 'win', 3); }
+    if (HEIST.t >= HEIST.need){ HEIST.on = false; B.cd = gameT + 480; addHeat(10, 4); stats.heists = (stats.heists || 0) + 1; achieve('heist'); dailyEvent('heist', 1); lootAdd(HEIST.cash, B.key || 'home', `${B.name} 금고`); saveLocal(); return null; }
     STORY.tgt = null;
     return { txt: `<b>은행 털기</b> 금고 여는 중 ${Math.floor(HEIST.t / HEIST.need * 100)}%` + (here ? ' · 버티세요!' : ` · 금고 앞으로 돌아가요 (${Math.round(d)}m)`), x: B.x, z: B.z };
   }
-  if (W.stars === 0){ HEIST.on = false; B.cd = gameT + 480; P.money += HEIST.cash; stats.heists = (stats.heists || 0) + 1; achieve('heist'); dailyEvent('heist', 1);
-    showCenter('은행 털기 성공', `+$${HEIST.cash.toLocaleString()}`, 'win', 4); sfx('cash'); updateHUD(true); saveLocal(); return null; }
-  const G = nearestGarage(p.x, p.z);
-  return { txt: `<b>은행 털기</b> $${HEIST.cash.toLocaleString()} 들고 도주 · 경찰 따돌리기 (별 ${W.stars}개) · 정비소에서 수배를 풀 수 있어요`, x: G.x, z: G.z, garage: true };
+  HEIST.on = false; return null;
 }
 
 // ---------- ⑤ 튜닝샵 ----------
@@ -131,7 +128,7 @@ function phoneApps(){
     ['할 일', '연락처', () => { PHONE.view = 'contacts'; renderPhone(); }],
     ['할 일', '오늘의 도전', () => { PHONE.view = 'daily'; renderPhone(); }],
     ['할 일', nearGarage() ? '튜닝샵' : '튜닝샵 (정비소 근처)', () => { if (!nearGarage()) return phoneMsg('정비소', '가게로 직접 오세요! 지도에 표시했어요'), setGps(nearestGarage(p.x, p.z)), closeUI(); closeUI(); openUI('tune'); }],
-    ['가기', '은행', () => { const b = nearestOf(BANKS, p.x, p.z); if (b){ setGps(b); phoneMsg('지도', `${b.name}을(를) 표시했어요`); } closeUI(); }],
+    ['가기', '은행', () => { const b = nearestOf(BANKS, p.x, p.z); if (b){ setGps(b); phoneMsg('지도', `${J(b.name, '을')} 표시했어요`); } closeUI(); }],
     ['가기', '헬기장', () => { const h = nearestOf(HPADS.map(q => ({ x: q.h.x + 5, z: q.h.z })), p.x, p.z); if (h){ setGps(h); phoneMsg('지도', '가까운 병원 옥상 헬기장을 표시했어요'); } closeUI(); }],
     ['가기', '부두', () => { const q = nearestOf(PIERS.map(r => ({ x: r.x - r.dx * 6, z: r.z - r.dz * 6 })), p.x, p.z); if (q){ setGps(q); phoneMsg('지도', '가까운 부두를 표시했어요'); } closeUI(); }],
     ['할 일', '지도', () => { closeUI(); openUI('map'); }],

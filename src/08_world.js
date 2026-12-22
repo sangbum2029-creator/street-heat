@@ -36,7 +36,7 @@ function updateHeli(hc, dt){
     if (hc.crashed){ hc.pos.y = 1.2; if (hc.deadT > 20){ scene.remove(hc.group); helis.splice(helis.indexOf(hc), 1); } }
     return;
   }
-  const leaving = W.stars < 4 || player.dead;
+  const leaving = W.stars < 4 || player.dead || SEE.noHeli;
   const px = player.inCar ? player.car.x : player.pos.x, pz = player.inCar ? player.car.z : player.pos.z;
   const py0 = player.inCar ? player.car.y : player.pos.y, tgt = leaving ? V3(hc.pos.x * 1.5, Math.max(80, py0 + 60), hc.pos.z * 1.5) : V3(px + Math.cos(hc.t * .25) * 26, Math.max(26, py0 + 16), pz + Math.sin(hc.t * .25) * 26);
   const dv = tgt.sub(hc.pos), dist = dv.length();
@@ -255,9 +255,9 @@ function updateSpawner(dt){
   const chaseT = [0, 1, 2, 3, 3, 4][W.stars];
   if (chase < chaseT){ const s = randomRoadSpot(80, 140, px, pz); if (s){ const swatN = cars.filter(c => c.type === 'swat' && c.ai).length, sw = W.stars >= 4 && swatN < W.stars - 3;
     const c = createCar(sw ? 'swat' : 'police', s.x, s.z, s.yaw, { occupants: sw ? 4 : 2 }); c.ai = { mode: 'chase', stuck: 0, rev: 0 }; c.siren = true; if (sw) notify('경찰 무전: 특공대 투입'); } }
-  if (W.stars >= 4 && !helis.some(h => !h.dead)) spawnHeli();
+  if (W.stars >= 4 && !SEE.noHeli && !helis.some(h => !h.dead)) spawnHeli();
   for (let i = cars.length - 1; i >= 0; i--){ const c = cars[i]; if (c === player.car || c === MS.car || (c.story && !c.dead)) continue; const dd = Math.hypot(c.x - px, c.z - pz);
-    if (!c.remote && ((c.dead && dd > 90) || (!c.everPlayer && dd > 230) || dd > 380 || (c.ai && c.ai.mode === 'chase' && W.stars === 0 && dd > 70))) removeCar(c); }
+    if (!c.remote && ((c.dead && (dd > 260 || (dd > 90 && c.deadT > 180))) || (!c.everPlayer && dd > 230) || dd > 380 || (c.ai && c.ai.mode === 'chase' && W.stars === 0 && dd > 70))) removeCar(c); }
 }
 function initialPopulation(){
   const px = player.pos.x, pz = player.pos.z;

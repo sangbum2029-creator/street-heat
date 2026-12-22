@@ -37,18 +37,22 @@ function soldGeo(c){ if (SOLD_GEO.has(c)) return SOLD_GEO.get(c); const g = new 
   gBox(g, .06, .08, .8, .22, 1.3, .1, 0x1a1a1a, -1.1); const geo = g.build(); SOLD_GEO.set(c, geo); return geo; }
 const CAMO = { eg: 0xb89a6a, mx: 0x9a8a5a, ru: 0xdfe5ea, in: 0x8a7a52, au: 0x8a7a52, uk: 0x7a7050, us: 0x4f5a3a, cn: 0x3f5a32, jp: 0x55603f, ke: 0x5a5a3a, br: 0x46583a, pe: 0x5a6040, eu: 0x4a5a5a, it: 0x55604a, isl: 0x4a5a3a };
 const FORMS = [], ARMY_COUNT = {};
+// 기기 힘에 맞춘 배율(1이면 모두 보이기). 62_light.js가 프레임을 재서 올리고 내린다
+const LITE = { k: 1, bad: 0, good: 0, t: 0 }, armyShare = d => clamp((d < 70 ? 1 : d < 180 ? .8 : .5) * (.3 + .7 * LITE.k) * (LOW && d > 70 ? .8 : 1), .15, 1);
 const SOLD_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9 });
 function addFormation(A, x, z, cols, rows, sp, yaw){
   const n = cols * rows, m = new THREE.InstancedMesh(soldGeo(CAMO[A.key] || 0x4a5a3a), SOLD_MAT, n); m.frustumCulled = false; m.castShadow = true; scene.add(m);
-  const F = { A, x, z, cols, rows, sp, yaw, m, n, t: 0, face: yaw, tgt: yaw, vis: true }; FORMS.push(F); ARMY_COUNT[A.key] = (ARMY_COUNT[A.key] || 0) + n; formSync(F, 0); return F; }
+  // 그리는 순서를 섞어 두면, 멀리서 일부만 그려도 대열이 고르게 보인다
+  const ord = Array.from({ length: n }, (_, i) => i), r = mulberry32(Math.round(x * 7 + z * 13) | 0); for (let i = n - 1; i > 0; i--){ const j = Math.floor(r() * (i + 1)); [ord[i], ord[j]] = [ord[j], ord[i]]; }
+  const F = { A, x, z, cols, rows, sp, yaw, m, n, ord, t: 0, face: yaw, tgt: yaw, vis: true }; FORMS.push(F); ARMY_COUNT[A.key] = (ARMY_COUNT[A.key] || 0) + n; formSync(F, 0); return F; }
 const _fd = new THREE.Object3D();
 function formSync(F, dt){ F.t += dt; F.face = damp(F.face, F.tgt, 3, dt); const c = Math.cos(F.yaw), s = Math.sin(F.yaw);
-  for (let i = 0; i < F.n; i++){ const u = (i % F.cols - (F.cols - 1) / 2) * F.sp, v = (Math.floor(i / F.cols) - (F.rows - 1) / 2) * F.sp, step = Math.max(0, Math.sin(F.t * 5.2 + (i % 2) * Math.PI));
-    _fd.position.set(F.x + u * c + v * s, step * .07, F.z - u * s + v * c); _fd.rotation.set(0, F.face, 0); _fd.updateMatrix(); F.m.setMatrixAt(i, _fd.matrix); }
+  for (let q = 0; q < F.m.count; q++){ const i = F.ord[q], u = (i % F.cols - (F.cols - 1) / 2) * F.sp, v = (Math.floor(i / F.cols) - (F.rows - 1) / 2) * F.sp, step = Math.max(0, Math.sin(F.t * 5.2 + (i % 2) * Math.PI));
+    _fd.position.set(F.x + u * c + v * s, step * .07, F.z - u * s + v * c); _fd.rotation.set(0, F.face, 0); _fd.updateMatrix(); F.m.setMatrixAt(q, _fd.matrix); }
   F.m.instanceMatrix.needsUpdate = true; }
 let formT = 0;
 function formFrame(dt, px, pz){ formT += dt;
-  for (const F of FORMS){ const d = Math.hypot(F.x - px, F.z - pz), vis = d < 800; if (vis !== F.vis){ F.vis = vis; F.m.visible = vis; } if (!vis || d > 360) continue;
+  for (const F of FORMS){ const d = Math.hypot(F.x - px, F.z - pz), vis = d < 800; if (vis !== F.vis){ F.vis = vis; F.m.visible = vis; } if (!vis) continue; const c0 = F.m.count; F.m.count = Math.max(1, Math.round(F.n * armyShare(d))); F.m.castShadow = d < (LOW ? 70 : 200) * LITE.k; if (d > 360 && F.m.count <= c0) continue; if (d > 130 && (frameNo + Math.round(F.x)) % 3){ F.t += dt; continue; }
     if (Math.floor(formT / 7) % 2 !== Math.floor((formT - dt) / 7) % 2) F.tgt = F.tgt === F.yaw ? F.yaw + Math.PI : F.yaw; formSync(F, dt); } }
 const SALUTE = new Set();
 function salute(F){ showCenter(`${F.A.name} 군 사열`, `병사 ${F.n}명이 경례해요! · ${F.A.name} 전체 병력 ${ARMY_COUNT[F.A.key]}명`, 'win', 3.2); sfx('mission'); if (!SALUTE.has(F.A.key)){ SALUTE.add(F.A.key); player.money += 200; notify('첫 사열 · +$200', 2.4); if (SALUTE.size >= 5) achieve('general'); } }

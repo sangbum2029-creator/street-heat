@@ -15,7 +15,10 @@ import urllib.parse
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(ROOT, 'site')
-BASE = (sys.argv[1] if len(sys.argv) > 1 else 'https://sangbum2029-creator.github.io/street-heat/').rstrip('/') + '/'
+# --game: 첫 화면에서 한탕을 앞세우는 게임판 (기본은 추천 거리를 앞세우는 공모전판)
+GAME = '--game' in sys.argv
+ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
+BASE = (ARGS[0] if ARGS else 'https://sangbum2029-creator.github.io/street-heat/').rstrip('/') + '/'
 LANG = {'ko': ('ko-kr', '한국', '한국어'), 'ja': ('ja-jp', '일본', '일본어'), 'en': ('en-us', '북미', '영어')}
 GO = {'ja': ('jp', '일본'), 'en': ('us', '미국')}
 NOTE = 'AI 답에 많이 나온 순서이고, 품질을 보증하는 순위가 아니에요. 나라끼리 같은 브랜드인지는 이름, 별칭, 웹사이트 주소로 이 게임이 맞춰 본 결과예요. 브랜드 이름은 데이터를 설명하려고 글자로만 적었고, 이 게임은 브랜드나 GenRank.com과 제휴하지 않았어요.'
@@ -206,6 +209,8 @@ def main():
     parts = sorted(glob.glob(os.path.join(ROOT, 'src', '[0-9][0-9]*.js')))
     js = '\n'.join(open(p, encoding='utf-8').read() for p in parts)
     doc = open(os.path.join(ROOT, 'src', 'shell.html'), encoding='utf-8').read().replace('/*__GAME_JS__*/', js).replace('<!--REC_SUMMARY-->', summary(d))
+    if GAME:
+        doc = doc.replace('data-ed="contest"', 'data-ed="game"')
     m = re.search(r'<meta name="claude:search" content="([^"]*)">', doc)
     title = re.search(r'<title>(.*?)</title>', doc).group(1)
     app = '''

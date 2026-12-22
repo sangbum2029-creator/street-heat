@@ -80,7 +80,7 @@ function hireAlly(k){
   const h = d.look ? spawnAs(d.look, 'civ', x, z, { route: false }) : spawnHuman('cop', x, z, { route: false, swat: !!d.swat });
   h.kind = 'ally'; h.ally = k; h.mission = 'ally'; h.hp = h.maxHp = d.hp; h.weapon = d.w; h.state = 'ally'; h.slot = [0, 1, 2, 3].find(s => !ALLIES.some(q => q.slot === s));
   if (d.w){ h.gun.geometry = GUN_GEO[d.w]; h.anim.hold = WEAPONS[d.w].hold === 'rifle' ? 'rifle' : 'pistol'; } else h.anim.hold = null;
-  ALLIES.push(h); sfx('mission'); notify(`${d.n}이(가) 합류했어요 (${ALLIES.length}/4)`, 2.5); updateHUD(true);
+  ALLIES.push(h); sfx('mission'); notify(`${J(d.n, '이')} 합류했어요 (${ALLIES.length}/4)`, 2.5); updateHUD(true);
 }
 function allyTarget(h){ const p = h.group.position; let best = null, bd = 42 * 42;
   for (const o of humans){ if (o.dead || o.ally || o.president) continue; const foe = ((o.kind === 'gang' || o.kind === 'boss') && o.hostile) || (o.kind === 'cop' && o.state === 'attack' && W.stars > 0); if (!foe) continue;
@@ -113,7 +113,7 @@ updateHuman = function(h, dt, i){
 };
 const damageHumanX0 = damageHuman;
 damageHuman = function(h, dmg, src, dir, head){ if (h.president) return; if (h.ally && src === 'player') dmg *= .25; return damageHumanX0(h, dmg, src, dir, head); };
-function allyFrame(){ for (let i = ALLIES.length - 1; i >= 0; i--){ const h = ALLIES[i]; if (h.dead || !humans.includes(h)){ if (h.dead) notify(`${ALLY_DEF[h.ally].n}이(가) 쓰러졌어요`, 2.5); h.mission = null; h.group.visible = true; ALLIES.splice(i, 1); } } }
+function allyFrame(){ for (let i = ALLIES.length - 1; i >= 0; i--){ const h = ALLIES[i]; if (h.dead || !humans.includes(h)){ if (h.dead) notify(`${J(ALLY_DEF[h.ally].n, '이')} 쓰러졌어요`, 2.5); h.mission = null; h.group.visible = true; ALLIES.splice(i, 1); } } }
 
 // ---------- 대통령 관저 ----------
 const PRES = { spot: null, h: null, guards: [], day: '' };

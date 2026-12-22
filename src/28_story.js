@@ -143,7 +143,7 @@ function storyObj(o, quiet){
   storyCleanup(); const ob = STORY.obj = { ...o, t: 0, left: o.time || 0, pre: false };
   const p = sPos();
   if (PRE_K.has(o.k)){ const a = sAnchor(o); if (Math.hypot(a.x - p.x, a.z - p.z) > 900){ const g = gridAt(a.x, a.z, 60); ob.pre = true; ob.anchor = a; ob.city = g ? g.name : '목적지';
-    if (!quiet) sCenter('목표', `먼저 ${ob.city}(으)로 가세요`, 'win', 2.6); storySave(); return; } }
+    if (!quiet) sCenter('목표', `먼저 ${J(ob.city, '으로')} 가세요`, 'win', 2.6); storySave(); return; } }
   storySpawn(ob);
   if (!quiet) sCenter(o.k === 'heat' ? '수배!' : '목표', o.label, o.k === 'heat' ? 'dead' : 'win', 2.6);
   storySave();
@@ -176,7 +176,7 @@ function storyUpdate(dt){
   const ob = STORY.obj; if (!ob || STORY.talk) return;
   const p = sPos(), P = player; ob.t += dt; let txt = '', done = false;
   if (ob.pre){ const a = ob.anchor, d = Math.hypot(a.x - p.x, a.z - p.z); STORY.tgt = a;
-    objText = `<b>스토리 ${STORY.ch + 1}장</b> 먼저 ${ob.city}(으)로 가기 · ${(d / 1000).toFixed(1)}km`; storyMarker(a, dt);
+    objText = `<b>스토리 ${STORY.ch + 1}장</b> 먼저 ${J(ob.city, '으로')} 가기 · ${(d / 1000).toFixed(1)}km`; storyMarker(a, dt);
     if (d < 800){ ob.pre = false; storySpawn(ob); sCenter('목표', ob.label, 'win', 2.6); } return; }
   const T = storyTarget(ob); STORY.tgt = T; const dist = T ? Math.round(Math.hypot(T.x - p.x, T.z - p.z)) : 0;
   if (ob.k === 'car'){ txt = ob.label; done = P.inCar; }
@@ -237,15 +237,12 @@ function talkNext(){
 }
 // 대화 중에는 세상이 멈춘다
 const stepS0 = step;
-step = function(dt){ if (STORY.talk){ updateCamera(0); return; } stepS0(dt); };
+step = function(dt){ if (STORY.talk){ updateCamera(0); updateChunks(); return; } stepS0(dt); };
 
 // ---------- 메뉴 ----------
 (() => {
-  const bp = $('bPlay'); bp.textContent = '자유 모드';
-  const bs = document.createElement('button'); bs.className = 'play story'; bs.id = 'bStory'; bs.disabled = true;
-  const sub = document.createElement('button'); sub.className = 'linkbtn'; sub.id = 'bStoryNew'; sub.textContent = '스토리 처음부터'; sub.style.display = 'none';
-  const row = document.createElement('div'); row.className = 'prow'; bp.parentNode.insertBefore(row, bp); row.append(bs, bp); row.after(sub);
-  const label = () => { const has = storyLoad() && (STORY.ch > 0 || STORY.st > 0) && !STORY.done; bs.textContent = has ? `스토리 이어하기 · ${STORY.ch + 1}장` : STORY.done ? '스토리 다시 하기' : '스토리 모드'; sub.style.display = has ? '' : 'none'; return has; };
+  const bp = $('bPlay'), bs = $('bStory'), sub = $('bStoryNew');
+  const label = () => { const has = storyLoad() && (STORY.ch > 0 || STORY.st > 0) && !STORY.done; bs.firstElementChild.textContent = has ? `스토리 ${STORY.ch + 1}장 이어하기` : STORY.done ? '스토리 다시 하기' : '스토리'; sub.classList.toggle('hidden', !has); return has; };
   STORY.label = label; label();
   bs.addEventListener('click', () => { if (!player) return; const has = label(); storyStart(!has); });
   ACH.push(['story', '열 개의 도시', '스토리 모드 끝까지 마치기']);

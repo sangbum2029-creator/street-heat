@@ -22,7 +22,7 @@ const isAiming = () => inp.aim || inp.aimToggle;
 function updatePlayer(dt){
   const P = player;
   P.hitT -= dt;
-  if (P.dead){ P.deadT += dt; if (P.anim.deadT < 1.2) animHuman(P, dt); if (P.deadT > 4.5) respawnPlayer(); return; }
+  if (P.dead){ P.deadT += dt; if (P.anim.deadT < 1.2) animHuman(P, dt); const pr = inp.fire || inp.jump || inp.carPress; if (!pr) P.deadUp = true; if (P.deadT > 1.8 || (P.deadT > .36 && P.deadUp && pr)){ inp.jump = inp.carPress = inp.fire = false; respawnPlayer(); } return; }
   if (performance.now() / 1000 - P.lastDmg > 6 && P.hp < 60) P.hp = Math.min(60, P.hp + dt * 4);
   if (inp.carPress){ inp.carPress = false; if (P.inCar) playerExitCar(false); else if (nearShop()) openUI('shop'); else if (nearClothes()) openUI('clothes'); else if (nearInter()) doInter(); else tryEnterCar(); }
   if (inp.swapPress){ if (!P.inCar) swapWeapon(inp.swapPress); inp.swapPress = 0; }
@@ -207,8 +207,8 @@ function damagePlayer(dmg, from){
 }
 function killPlayer(){
   const P = player; if (P.inCar) playerExitCar(true);
-  P.dead = true; P.deadT = 0; P.anim.dead = true; P.anim.deadT = 0; P.anim.fallDir = -1; P.vx = P.vz = 0;
-  showCenter('사망', '병원으로 이송 중…', 'dead', 4.5); sfx('fail');
+  P.dead = true; P.deadT = 0; P.anim.dead = true; P.anim.deadT = 0; P.anim.fallDir = -1; P.vx = P.vz = 0; P.deadUp = false;
+  showCenter('쓰러졌어요', IS_TOUCH ? '발사 버튼을 누르면 병원에서 바로 일어나요' : '클릭하면 병원에서 바로 일어나요', 'dead', 4); sfx('fail'); lootDrop();
   if (MS.active) missionFail('사망해서 미션 실패');
 }
 function respawnPlayer(){
@@ -241,8 +241,8 @@ function updateWanted(dt){
   if (W.seenT <= 0){
     W.seenT = .4; let seen = false;
     const px = player.inCar ? player.car.x : player.pos.x, pz = player.inCar ? player.car.z : player.pos.z;
-    for (const h of humans){ if (h.kind !== 'cop' || h.dead) continue; const p = h.group.position; if (d2(p.x, p.z, px, pz) < 4900 && (h.los || hasLOS(p.x, 1.6, p.z, px, 1.4, pz))){ seen = true; break; } }
-    if (!seen) for (const c of cars){ if (!c.police || c.dead || !c.ai) continue; if (d2(c.x, c.z, px, pz) < 3600 && hasLOS(c.x, 1.5, c.z, px, 1.4, pz)){ seen = true; break; } }
+    for (const h of humans){ if (h.kind !== 'cop' || h.dead) continue; const p = h.group.position; if (d2(p.x, p.z, px, pz) < 4900 * SEE.k * SEE.k && (h.los || hasLOS(p.x, 1.6, p.z, px, 1.4, pz))){ seen = true; break; } }
+    if (!seen) for (const c of cars){ if (!c.police || c.dead || !c.ai) continue; if (d2(c.x, c.z, px, pz) < 3600 * SEE.k * SEE.k && hasLOS(c.x, 1.5, c.z, px, 1.4, pz)){ seen = true; break; } }
     if (!seen) for (const hc of helis) if (!hc.dead && hc.pos.distanceTo(_v1.set(px, 0, pz)) < 90){ seen = true; break; }
     W.seen = seen;
   }

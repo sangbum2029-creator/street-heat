@@ -281,13 +281,13 @@ function cityTravelCost(g){ const { x: px, z: pz } = herePos(); return Math.max(
 function cityTravel(g){
   const P = player; if (W.stars > 0) return notify('수배 중에는 이동할 수 없어요', 2);
   if (MS.active && (MS.type === 'race' || MS.type === 'hwrace') && MS.stage === 'go') return notify('레이스 중에는 쓸 수 없어요', 2);
-  const cost = cityTravelCost(g); if (P.money < cost) return notify(`이동비 $${cost}이(가) 모자라요`, 2);
+  const cost = cityTravelCost(g); if (P.money < cost) return notify(`이동비 $${J(cost, '이')} 모자라요`, 2);
   P.money -= cost; closeUI(); const f = $('fade'); f.classList.add('on');
   setTimeout(() => {
     const t = g === GA ? { x: POI.hosp.x + 6, z: POI.hosp.z } : { x: g.RX[g.N >> 1] + 6, z: g.RZ[(g.N >> 1) + 1] - LANE * 2 }, s = randomRoadSpotC0(0, 60, t.x, t.z, true);
     if (P.inCar){ const c = P.car, q = s || { x: t.x, z: t.z, yaw: c.yaw }; c.x = q.x; c.z = q.z; c.yaw = q.yaw ?? c.yaw; c.vx = c.vz = c.vF = 0; c.y = groundY(c.x, c.z); syncCar(c); }
     else { const q = { x: t.x, z: t.z }; landClamp(q, .5); collideCircle(q, .4); P.pos.set(q.x, groundY(q.x, q.z), q.z); P.vx = P.vz = 0; }
-    camSm = null; updateChunks(true); radarRefresh(true); notify(`${g.name}(으)로 이동했어요 (-$${cost})`, 2.5); updateHUD(true); setTimeout(() => f.classList.remove('on'), 300); showBanner(g.name, g.sub2);
+    camSm = null; updateChunks(true); radarRefresh(true); notify(`${J(g.name, '으로')} 이동했어요 (-$${cost})`, 2.5); updateHUD(true); setTimeout(() => f.classList.remove('on'), 300); showBanner(g.name, g.sub2);
     if (typeof storyOnTravel === 'function') storyOnTravel(g);
   }, 500);
 }
