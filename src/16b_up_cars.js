@@ -12,7 +12,7 @@ carGeo = function(type, paint){
   const key = type + paint; if (carGeoCache.has(key)) return carGeoCache.get(key);
   const t = CAR_T[type], g = new GeoBuilder(), lg = new GeoBuilder(), bg = new GeoBuilder(), gl = new GeoBuilder();
   const P = col(paint), G = col(0x1a2430), D = col(0x1c1c1e), Wt = col(0xf2f2ef), R = col(0xc0262a);
-  const B = (w, h, d, x, y, z, c, b = g) => b.add(new THREE.BoxGeometry(w, h, d), M4(x, y, z), c);
+  const B = (w, h, d, x, y, z, c, b = g) => b.add(boxG(w, h, d), M4(x, y, z), c);
   const { L, W, h1, h2 } = t, y0 = .35, ch = h2 - h1;
   B(W, h1 - y0, L, 0, (h1 + y0) / 2, 0, type === 'truck' ? D : P); B(W + .02, .12, L * .8, 0, y0 + .08, 0, D);
   B(W * .99, .26, .3, 0, y0 + .13, L / 2 - .1, D); B(W * .99, .26, .3, 0, y0 + .13, -L / 2 + .1, D);
@@ -47,7 +47,7 @@ Object.assign(WEAPONS, {
 });
 WORDER.push('knife', 'revolver', 'lmg');
 {
-  const mk = parts => { const g = new GeoBuilder(); for (const [w, h, d, x, y, z, c, rx = 0] of parts) g.add(new THREE.BoxGeometry(w, h, d), M4(x, y, z, rx), c); return g.build(); };
+  const mk = parts => { const g = new GeoBuilder(); for (const [w, h, d, x, y, z, c, rx = 0] of parts) g.add(boxG(w, h, d), M4(x, y, z, rx), c); return g.build(); };
   const steel = col(0xc9ced4), dark = col(0x141518), metal = col(0x26282c), wood = col(0x6b4226);
   GUN_GEO.knife = mk([[.02, .045, .24, 0, .02, .2, steel], [.05, .03, .04, 0, .02, .07, dark], [.035, .04, .11, 0, .0, .0, wood]]);
   GUN_GEO.revolver = mk([[.035, .045, .2, 0, .04, .09, metal], [.05, .055, .07, 0, .03, .02, steel], [.034, .11, .045, 0, -.03, -.03, wood, .3]]);

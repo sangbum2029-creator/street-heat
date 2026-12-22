@@ -76,14 +76,12 @@ function makeGroundTextures(){
 
 // ---------- 지오메트리 도우미 ----------
 function pushQuad(b, p0, p1, p2, p3, n, u0, v0, u1, v1, c){
-  const base = b.count;
-  b.p.push(...p0, ...p1, ...p2, ...p3);
-  for (let i = 0; i < 4; i++){ b.n.push(n[0], n[1], n[2]); b.c.push(c.r, c.g, c.b); }
-  b.uv.push(u0, v0, u1, v0, u1, v1, u0, v1);
-  b.idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
-  b.count += 4;
+  b.need(4, 6); const a = b.count, P = b.p, N = b.n, C = b.c, U = b.uv, I = b.idx, x = n[0], y = n[1], z = n[2], r = c.r, g = c.g, l = c.b; let k = a * 3, t = a * 2, o = b.ni;
+  for (let i = 0; i < 4; i++, k += 3){ const q = i === 0 ? p0 : i === 1 ? p1 : i === 2 ? p2 : p3; P[k] = q[0]; P[k + 1] = q[1]; P[k + 2] = q[2]; N[k] = x; N[k + 1] = y; N[k + 2] = z; C[k] = r; C[k + 1] = g; C[k + 2] = l; }
+  U[t] = u0; U[t + 1] = v0; U[t + 2] = u1; U[t + 3] = v0; U[t + 4] = u1; U[t + 5] = v1; U[t + 6] = u0; U[t + 7] = v1;
+  I[o] = a; I[o + 1] = a + 1; I[o + 2] = a + 2; I[o + 3] = a; I[o + 4] = a + 2; I[o + 5] = a + 3; b.count += 4; b.ni += 6;
 }
-function pushTri(b, p0, p1, p2, n, c){ const base = b.count; b.p.push(...p0, ...p1, ...p2); for (let i = 0; i < 3; i++){ b.n.push(...n); b.c.push(c.r, c.g, c.b); b.uv.push(0, 0); } b.idx.push(base, base + 1, base + 2); b.count += 3; }
+function pushTri(b, p0, p1, p2, n, c){ const a = b.vert(p0[0], p0[1], p0[2], n[0], n[1], n[2], c); b.vert(p1[0], p1[1], p1[2], n[0], n[1], n[2], c); b.vert(p2[0], p2[1], p2[2], n[0], n[1], n[2], c); b.tri(a, a + 1, a + 2); }
 const TEXW = 32, TEXH = 28, WHITE = col(0xffffff);
 // 상가 벽: 벽 길이에 맞춰 가게 수를 정해 간판이 잘리지 않게 한다 (가게 하나가 4m쯤)
 function shopWalls(b, x0, x1, z0, z1, h, k){
@@ -199,10 +197,10 @@ function buildBlockGeo(blk, ch, dc, Cc, awn){
       if (old && h > 14) solidBox(ch.det, bx0 - .12, bx1 + .12, bz0 - .12, bz1 + .12, (shopFloor ? 4.2 : 3.5) - .25, shopFloor ? 4.2 : 3.5, cc);
       if (!shopFloor) solidBox(ch.det, bx0 - .1, bx1 + .1, bz0 - .1, bz1 + .1, .15, .85, Cc.curb); }
     for (let k = 0, n = 1 + Math.floor(srnd() * 3); k < n; k++){ const qx = SR(bx0 + 3, bx1 - 3), qz = SR(bz0 + 3, bz1 - 3), s = SR(1.2, 2.6); solidBox(ch.det, qx - s, qx + s, qz - s * .7, qz + s * .7, h, h + SR(1, 2.2), Cc.wall); }
-    if (srnd() < .45 && bx1 - bx0 > 10){ const tx = SR(bx0 + 3, bx1 - 3), tz = SR(bz0 + 3, bz1 - 3); ch.det.add(new THREE.CylinderGeometry(1.4, 1.4, 2.6, 10), M4(tx, h + 3.4, tz), col(0x7a5a3a));
-      ch.det.add(new THREE.ConeGeometry(1.5, .7, 10), M4(tx, h + 5.05, tz), col(0x5a4030)); for (const [lx, lz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) ch.det.add(new THREE.BoxGeometry(.15, 2.1, .15), M4(tx + lx, h + 1.05, tz + lz), col(0x333333)); }
+    if (srnd() < .45 && bx1 - bx0 > 10){ const tx = SR(bx0 + 3, bx1 - 3), tz = SR(bz0 + 3, bz1 - 3); ch.det.add(cylG(1.4, 1.4, 2.6, 10), M4(tx, h + 3.4, tz), col(0x7a5a3a));
+      ch.det.add(coneG(1.5, .7, 10), M4(tx, h + 5.05, tz), col(0x5a4030)); for (const [lx, lz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) ch.det.add(boxG(.15, 2.1, .15), M4(tx + lx, h + 1.05, tz + lz), col(0x333333)); }
     if (h > 45 && (type === 'tower' || srnd() < .7)){ const sx = (bx1 - bx0) * SR(.18, .3), sz = (bz1 - bz0) * SR(.18, .3), h2 = type === 'tower' ? 16 : SR(6, 14); boxWalls(ch.fac[style], bx0 + sx, bx1 - sx, bz0 + sz, bz1 - sz, h, h2, tint, srnd()); boxTop(ch.det, bx0 + sx, bx1 - sx, bz0 + sz, bz1 - sz, h + h2, Cc.roof2);
-      if (type === 'tower') ch.det.add(new THREE.CylinderGeometry(.25, 1.1, 42, 8), M4((bx0 + bx1) / 2, h + h2 + 21, (bz0 + bz1) / 2), col(0xd5dade)); else if (srnd() < .5) ch.det.add(new THREE.CylinderGeometry(.12, .2, 12, 6), M4((bx0 + bx1) / 2, h + h2 + 6, (bz0 + bz1) / 2), col(0xbfc4c8)); }
+      if (type === 'tower') ch.det.add(cylG(.25, 1.1, 42, 8), M4((bx0 + bx1) / 2, h + h2 + 21, (bz0 + bz1) / 2), col(0xd5dade)); else if (srnd() < .5) ch.det.add(cylG(.12, .2, 12, 6), M4((bx0 + bx1) / 2, h + h2 + 6, (bz0 + bz1) / 2), col(0xbfc4c8)); }
     if (shopFloor){ const c = spick(awn), side = Math.floor(srnd() * 4), y = 4.0;
       if (side === 0) solidBox(ch.det, bx0 + 2, bx1 - 2, bz1, bz1 + 1.3, y, y + .2, c); else if (side === 1) solidBox(ch.det, bx0 + 2, bx1 - 2, bz0 - 1.3, bz0, y, y + .2, c);
       else if (side === 2) solidBox(ch.det, bx1, bx1 + 1.3, bz0 + 2, bz1 - 2, y, y + .2, c); else solidBox(ch.det, bx0 - 1.3, bx0, bz0 + 2, bz1 - 2, y, y + .2, c); }
@@ -334,16 +332,16 @@ function buildBeach(det, E){
   pushQuad(det, [x1, -1.7, E], [x1, -1.7, zB], [x1, .1, zA], [x1, .1, E], [1, 0, 0], 0, 0, 1, 1, col(0x8d877f));
   const um = [0xe74c3c, 0x3498db, 0xf1c40f, 0x2ecc71, 0xff6f91, 0xffffff].map(col);
   for (let k = 0; k < 16; k++){ const x = SR(x0 + 12, x1 - 12), z = SR(E + 8, zA - 3), c = um[k % um.length];
-    det.add(new THREE.CylinderGeometry(.04, .04, 2.3, 5), M4(x, 1.2, z), col(0xdddddd));
-    det.add(new THREE.ConeGeometry(1.6, .6, 10), M4(x, 2.45, z), c);
-    det.add(new THREE.BoxGeometry(.9, .03, 1.9), M4(x + SR(-1.5, 1.5), .13, z + 1.4, 0, SR(0, 3), 0), um[(k + 2) % um.length]); }
+    det.add(cylG(.04, .04, 2.3, 5), M4(x, 1.2, z), col(0xdddddd));
+    det.add(coneG(1.6, .6, 10), M4(x, 2.45, z), c);
+    det.add(boxG(.9, .03, 1.9), M4(x + SR(-1.5, 1.5), .13, z + 1.4, 0, SR(0, 3), 0), um[(k + 2) % um.length]); }
   // 남동쪽 부두 크레인
   for (const cx of [RC[7] + 20, RC[9] + 20, RC[11] - 10]){
     const z = E + 4, cr = col(0xc4441e);
-    for (const dx of [-5, 5]) for (const dz of [-3, 3]) det.add(new THREE.BoxGeometry(.9, 26, .9), M4(cx + dx, 13, z + dz), cr);
-    det.add(new THREE.BoxGeometry(11.5, 1.4, 1.4), M4(cx, 25.5, z - 3), cr); det.add(new THREE.BoxGeometry(11.5, 1.4, 1.4), M4(cx, 25.5, z + 3), cr);
-    det.add(new THREE.BoxGeometry(2.2, 1.6, 46), M4(cx, 27.6, z + 12), cr); det.add(new THREE.BoxGeometry(3, 3, 3), M4(cx, 25.2, z + 8), col(0xe6e6e6));
-    det.add(new THREE.BoxGeometry(.1, 12, .1), M4(cx, 20.5, z + 22), col(0x222222)); det.add(new THREE.BoxGeometry(12.2, 2.55, 2.45), M4(cx, 13.4, z + 22), CONT_C[Math.floor(srnd() * CONT_C.length)]);
+    for (const dx of [-5, 5]) for (const dz of [-3, 3]) det.add(boxG(.9, 26, .9), M4(cx + dx, 13, z + dz), cr);
+    det.add(boxG(11.5, 1.4, 1.4), M4(cx, 25.5, z - 3), cr); det.add(boxG(11.5, 1.4, 1.4), M4(cx, 25.5, z + 3), cr);
+    det.add(boxG(2.2, 1.6, 46), M4(cx, 27.6, z + 12), cr); det.add(boxG(3, 3, 3), M4(cx, 25.2, z + 8), col(0xe6e6e6));
+    det.add(boxG(.1, 12, .1), M4(cx, 20.5, z + 22), col(0x222222)); det.add(boxG(12.2, 2.55, 2.45), M4(cx, 13.4, z + 22), CONT_C[Math.floor(srnd() * CONT_C.length)]);
   }
 }
 // ---------- 가로등·나무·덤불·야자수 (청크별 인스턴스) ----------
@@ -357,7 +355,7 @@ function buildProps(){
       arr.push([x, b.z0 + 1.6, SR(.85, 1.2)], [x, b.z1 - 1.6, SR(.85, 1.2)], [b.x0 + 1.6, z, SR(.85, 1.2)], [b.x1 - 1.6, z, SR(.85, 1.2)]); }
   }
   CITY.lamps = lampsAll;
-  const lg = new GeoBuilder(); lg.add(new THREE.CylinderGeometry(.09, .13, 7, 6), M4(0, 3.5, 0), col(0x3c3f44)); lg.add(new THREE.BoxGeometry(.12, .12, 2.2), M4(0, 6.9, 1.0), col(0x3c3f44));
+  const lg = new GeoBuilder(); lg.add(cylG(.09, .13, 7, 6), M4(0, 3.5, 0), col(0x3c3f44)); lg.add(boxG(.12, .12, 2.2), M4(0, 6.9, 1.0), col(0x3c3f44));
   const lampGeo = lg.build(), lampMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6, metalness: .4 }), headGeo = new THREE.BoxGeometry(.5, .16, .9), headMat = new THREE.MeshBasicMaterial({ color: 0xfff0c8 });
   CITY.lampHeads = { material: headMat };
   const m = new THREE.Matrix4(), up = V3(0, 1, 0);
@@ -371,8 +369,8 @@ function buildProps(){
   }
   // 해변 야자수
   const pg = new GeoBuilder();
-  pg.add(new THREE.CylinderGeometry(.16, .24, 6.5, 7), M4(.5, 3.2, 0, 0, 0, -.16), col(0x8a6a44));
-  for (let k = 0; k < 7; k++){ const a = k / 7 * Math.PI * 2; pg.add(new THREE.BoxGeometry(.55, .06, 3), M4(1.05 + Math.sin(a) * 1.2, 6.25, Math.cos(a) * 1.2, 0, a, 0).multiply(M4(0, 0, 0, .38)), col(k % 2 ? 0x3f8f3a : 0x2f7a33)); }
+  pg.add(cylG(.16, .24, 6.5, 7), M4(.5, 3.2, 0, 0, 0, -.16), col(0x8a6a44));
+  for (let k = 0; k < 7; k++){ const a = k / 7 * Math.PI * 2; pg.add(boxG(.55, .06, 3), M4(1.05 + Math.sin(a) * 1.2, 6.25, Math.cos(a) * 1.2, 0, a, 0).multiply(M4(0, 0, 0, .38)), col(k % 2 ? 0x3f8f3a : 0x2f7a33)); }
   const palms = []; for (let k = 0; k < 60; k++) palms.push([SR(-EDGE + 4, BEACH_X1 - 6), SR(EDGE + 3, EDGE + BEACH_W - 4)]);
   const pm = new THREE.InstancedMesh(pg.build(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85, flatShading: true }), palms.length);
   palms.forEach(([x, z], i) => { const s = SR(.85, 1.2); m.compose(V3(x, .1, z), _q1.setFromAxisAngle(up, SR(0, 6.28)), V3(s, s, s)); pm.setMatrixAt(i, m); });

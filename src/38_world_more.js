@@ -18,7 +18,7 @@ const PAL = {
 };
 const HOUSE_NAME = { gable: '목조 주택', adobe: '알록달록 흙벽 집', stone: '돌담 초가집', colorbox: '알록달록 언덕 집', terrace: '벽돌 연립주택', mansard: '검은 지붕 집', villa: '주황 기와 집', izba: '통나무집',
   court: '사합원 마당 집', machiya: '목조 전통 가옥', haveli: '색칠한 저택', cube: '흙벽돌 네모 집', hut: '둥근 초가집', queens: '기둥 위 목조 집', fale: '열린 초가 오두막' };
-const gRoof = (g, x, yb, z, W, Hh, L, c, alongX) => { const sz = Hh / 1.5; g.add(new THREE.CylinderGeometry(1, 1, 1, 3), M4(x, yb + .5 * sz, z, -Math.PI / 2, 0, alongX ? Math.PI / 2 : 0, W / 1.732, L, sz), col(c)); };
+const gRoof = (g, x, yb, z, W, Hh, L, c, alongX) => { const sz = Hh / 1.5; g.add(cylG(1, 1, 1, 3), M4(x, yb + .5 * sz, z, -Math.PI / 2, 0, alongX ? Math.PI / 2 : 0, W / 1.732, L, sz), col(c)); };
 const gHip = (g, x, yb, z, s, h, c) => gCone(g, s * .75, h, x, yb + h / 2, z, c, 4, Math.PI / 4);
 const gDoor = (g, x, z, c = 0x4a3020) => gBox(g, 1.2, 2.2, .12, x, 1.1, z, c);
 const gWin = (g, x, y, z, w = 1.3) => gBox(g, w, 1.1, .12, x, y, z, 0x9ec8e8);
@@ -147,7 +147,7 @@ const MB = {
     gBox(g, 18, 20, 8, x, 10, z + R, C); gBox(g, 7, 10, .5, x, 5, z + R + 4.1, 0x3a2a1a); xbox(x - R - 3, x + R + 3, z - R - 3, z - R + 3, 16); xbox(x - R - 3, x - R + 3, z - R, z + R, 16); xbox(x + R - 3, x + R + 3, z - R, z + R, 16); xbox(x - R, x + R, z + R - 3, z + R + 3, 16); return R + 8; },
   shikhara(g, x, z){ gBox(g, 30, 3, 30, x, 1.5, z, 0xd8c09a); for (let k = 0; k < 9; k++){ const w = 16 - k * 1.5; gBox(g, w, 3.4, w, x, 4.7 + k * 3.4, z + 2, k % 2 ? 0xe0b070 : 0xd8a060); }
     gSph(g, x, 36, z + 2, 2.2, 1.6, 2.2, 0xd8b04a, 10); gCyl(g, .2, .2, 4, x, 39, z + 2, 0xd8b04a, 5); gBox(g, 10, 8, 8, x, 7, z + 12, 0xe0b070); gHip(g, x, 11, z + 12, 13, 4, 0xd8a060); xbox(x - 8, x + 8, z - 6, z + 16, 36); return 22; },
-  obelisk(g, x, z){ gBox(g, 6, 2, 6, x, 1, z, 0xc2a062); g.add(new THREE.CylinderGeometry(1.6, 2.4, 30, 4), M4(x, 17, z, 0, Math.PI / 4, 0), col(0xd8bd84)); gCone(g, 2.26, 3.4, x, 33.7, z, 0xd8b04a, 4, Math.PI / 4); xbox(x - 3, x + 3, z - 3, z + 3, 34); return 8; },
+  obelisk(g, x, z){ gBox(g, 6, 2, 6, x, 1, z, 0xc2a062); g.add(cylG(1.6, 2.4, 30, 4), M4(x, 17, z, 0, Math.PI / 4, 0), col(0xd8bd84)); gCone(g, 2.26, 3.4, x, 33.7, z, 0xd8b04a, 4, Math.PI / 4); xbox(x - 3, x + 3, z - 3, z + 3, 34); return 8; },
   mosque(g, x, z){ gBox(g, 40, 12, 34, x, 6, z, 0xf0e8d8); gCyl(g, 9, 9, 4, x, 14, z, 0xf0e8d8, 16); gSph(g, x, 16, z, 10, 11, 10, 0x3a8a7a, 18); gCyl(g, .2, .2, 4, x, 29, z, 0xd8b04a, 5);
     for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) gSph(g, x + a * 13, 12, z + b * 11, 4, 4.4, 4, 0x3a8a7a, 12);
     for (const s of [-1, 1]){ gCyl(g, 1.8, 2.2, 40, x + s * 26, 20, z + 18, 0xf4ecd8, 10); gCyl(g, 2.8, 2.8, 1, x + s * 26, 34, z + 18, 0xe0d8c8, 10); gCone(g, 1.9, 5, x + s * 26, 42.5, z + 18, 0x3a8a7a, 10); }
@@ -165,7 +165,7 @@ const MB = {
   reef(g, x, z){ const CC = [0xff7a5a, 0xf1c40f, 0xff7ad9, 0x9b59b6, 0x2ecc71, 0xffa040]; for (let k = 0; k < 60; k++){ const a = k * 2.4, r = 10 + (k * 7) % 60; gSph(g, x + Math.cos(a) * r, -1.5, z + Math.sin(a) * r * .6, 1.4 + (k % 3), 1.2 + (k % 4) * .5, 1.4 + (k % 2), CC[k % 6], 6); } return 0; },
   canoes(g, x, z){ for (let k = 0; k < 5; k++){ const cx = x - 16 + k * 8; gSph(g, cx, .5, z, .7, .5, 4.4, 0x8a5a32, 10); gBeam(g, cx, .6, z - 1, cx + 2.6, .6, z - 1, .15, 0x6b4a2a); gSph(g, cx + 2.6, .5, z - 1, .25, .25, 2.6, 0x6b4a2a, 6); } gBox(g, 6, .3, 4, x + 26, .15, z, 0xc8b490); return 24; },
   icebreaker(g, x, z){ gBox(g, 16, 6, 70, x, 1.4, z, 0xc0302a); gBox(g, 11.3, 6, 11.3, x, 1.4, z + 35, 0xc0302a, 0, Math.PI / 4); gBox(g, 16.2, 1.4, 70.2, x, 4.6, z, 0xf4f4f4); gBox(g, 12, 9, 18, x, 9.6, z - 14, 0xf4f4f4); gBox(g, 12.2, 1.6, 4, x, 12.6, z - 4.4, 0x7fb6d9); gCyl(g, 2.2, 2.4, 8, x, 18, z - 18, 0xe8a030, 12); gBox(g, 2, 14, 2, x, 7, z + 20, 0xe0e0e0); MOUNTS.push({ x, z, r: 30, h: 14 }); return 0; },
-  dish(g, x, z){ gBox(g, 8, 4, 8, x, 2, z, 0xd8dce0); gCyl(g, 1.2, 1.2, 10, x, 9, z, 0xb8bec6, 8); g.add(new THREE.SphereGeometry(13, 20, 10, 0, Math.PI * 2, 0, .9), M4(x, 24, z + 4, -2.2, 0, 0), col(0xf4f6f8)); gCyl(g, .3, .3, 10, x, 22, z + 8, 0x9aa0a8, 5); xbox(x - 4, x + 4, z - 4, z + 4, 14); return 18; },
+  dish(g, x, z){ gBox(g, 8, 4, 8, x, 2, z, 0xd8dce0); gCyl(g, 1.2, 1.2, 10, x, 9, z, 0xb8bec6, 8); g.add(sphG(13, 20, 10, 0, Math.PI * 2, 0, .9), M4(x, 24, z + 4, -2.2, 0, 0), col(0xf4f6f8)); gCyl(g, .3, .3, 10, x, 22, z + 8, 0x9aa0a8, 5); xbox(x - 4, x + 4, z - 4, z + 4, 14); return 18; },
   glacier(g, x, z){ for (let k = 0; k < 12; k++) gBox(g, 40, 30 + (k % 4) * 8, 26, x - 220 + k * 40, 12 + (k % 4) * 4, z + (k % 3) * 6, [0xe8f2f8, 0xd8eaf4, 0xf4f8fb][k % 3]); xbox(x - 240, x + 240, z - 14, z + 26, 40); return 0; },
 };
 const MORE_LM2 = {

@@ -97,8 +97,8 @@ function buildTrafficLights(){
     TLS.push(t); TLMAP.set(g.id * 10000 + i * 100 + j, t);
   } }
   const pg = new GeoBuilder();
-  pg.add(new THREE.CylinderGeometry(.1, .12, 5.2, 6), M4(0, 2.6, 0), col(0x2c2f33));
-  pg.add(new THREE.BoxGeometry(.4, 1.15, .4), M4(0, 4.9, .42), col(0x1c1e21)); pg.add(new THREE.BoxGeometry(.4, 1.15, .4), M4(.42, 4.9, 0), col(0x1c1e21));
+  pg.add(cylG(.1, .12, 5.2, 6), M4(0, 2.6, 0), col(0x2c2f33));
+  pg.add(boxG(.4, 1.15, .4), M4(0, 4.9, .42), col(0x1c1e21)); pg.add(boxG(.4, 1.15, .4), M4(.42, 4.9, 0), col(0x1c1e21));
   const poles = new THREE.InstancedMesh(pg.build(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6, metalness: .3 }), TLS.length);
   tlBulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(.15, 6, 4), new THREE.MeshBasicMaterial(), TLS.length * 6);
   const m = new THREE.Matrix4();
@@ -160,8 +160,8 @@ function buildProps2(){
         const ox = f === 2 ? B.x1 - 2 : f === 3 ? B.x0 + 2 : cx, oz = f === 0 ? B.z1 - 2 : f === 1 ? B.z0 + 2 : cz;
         if (boards % 3 === 0) (CITY.roofs ||= []).push({ x: ox + (f === 2 ? .2 : f === 3 ? -.2 : 0), y, z: oz + (f === 0 ? .2 : f === 1 ? -.2 : 0), ry: [0, Math.PI, Math.PI / 2, -Math.PI / 2][f], g: blk.g });   // 순위를 걸 자리
         planeAt(bb, ox + (f === 2 ? .12 : f === 3 ? -.12 : 0), y, oz + (f === 0 ? .12 : f === 1 ? -.12 : 0), 11, 4.8, f, cell, BA);
-        pb.add(new THREE.BoxGeometry(f < 2 ? 11.4 : .2, 5.2, f < 2 ? .2 : 11.4), M4(ox, y, oz), dark);
-        for (const s of [-3.5, 3.5]) pb.add(new THREE.BoxGeometry(.25, 2.4, .25), M4(ox + (f < 2 ? s : 0), B.h + 1.2, oz + (f < 2 ? 0 : s)), metal);
+        pb.add(boxG(f < 2 ? 11.4 : .2, 5.2, f < 2 ? .2 : 11.4), M4(ox, y, oz), dark);
+        for (const s of [-3.5, 3.5]) pb.add(boxG(.25, 2.4, .25), M4(ox + (f < 2 ? s : 0), B.h + 1.2, oz + (f < 2 ? 0 : s)), metal);
       }
     }
     // 벤치·쓰레기통·소화전·버스정류장
@@ -169,16 +169,16 @@ function buildProps2(){
     const sides = [[0, blk.z1 - 1.0, 0], [1, blk.z0 + 1.0, Math.PI], [2, blk.x1 - 1.0, Math.PI / 2], [3, blk.x0 + 1.0, -Math.PI / 2]];
     for (const [f, edge, yaw] of sides){
       const P = t => f < 2 ? [lerp(blk.x0, blk.x1, t), edge] : [edge, lerp(blk.z0, blk.z1, t)];
-      const [bx, bz] = P(.6); pb.add(new THREE.CylinderGeometry(.28, .25, .9, 8), M4(bx, .6, bz), metal); pb.add(new THREE.CylinderGeometry(.3, .3, .06, 8), M4(bx, 1.06, bz), dark);
-      if (f % 2 === 0){ const [hx, hz] = P(.15); pb.add(new THREE.CylinderGeometry(.13, .16, .7, 8), M4(hx, .5, hz), red); pb.add(new THREE.SphereGeometry(.14, 8, 5), M4(hx, .86, hz), red); }
+      const [bx, bz] = P(.6); pb.add(cylG(.28, .25, .9, 8), M4(bx, .6, bz), metal); pb.add(cylG(.3, .3, .06, 8), M4(bx, 1.06, bz), dark);
+      if (f % 2 === 0){ const [hx, hz] = P(.15); pb.add(cylG(.13, .16, .7, 8), M4(hx, .5, hz), red); pb.add(sphG(.14, 8, 5), M4(hx, .86, hz), red); }
       if (f === 1 || f === 2){ const [sx, sz] = P(.38), ix = f < 2 ? 0 : (f === 2 ? -1 : 1) * 1.3, iz = f < 2 ? (f === 0 ? -1 : 1) * 1.3 : 0;
         (CITY.benches ||= []).push({ x: sx + ix, z: sz + iz, yaw: f === 1 ? Math.PI : Math.PI / 2, occ: null });
-        pb.add(new THREE.BoxGeometry(f < 2 ? 1.8 : .5, .08, f < 2 ? .5 : 1.8), M4(sx + ix, .62, sz + iz), wood);
-        pb.add(new THREE.BoxGeometry(f < 2 ? 1.8 : .08, .45, f < 2 ? .08 : 1.8), M4(sx + ix * 1.18, .9, sz + iz * 1.18), wood); }
+        pb.add(boxG(f < 2 ? 1.8 : .5, .08, f < 2 ? .5 : 1.8), M4(sx + ix, .62, sz + iz), wood);
+        pb.add(boxG(f < 2 ? 1.8 : .08, .45, f < 2 ? .08 : 1.8), M4(sx + ix * 1.18, .9, sz + iz * 1.18), wood); }
       if (f === 0 && (blk.bi + blk.bj) % 3 === 0){ const [ux, uz] = P(.84); (CITY.stops ||= []).push({ x: ux, z: uz, g: blk.g });
-        pb.add(new THREE.BoxGeometry(3.6, .1, 1.6), M4(ux, 2.6, uz - .3), green); pb.add(new THREE.BoxGeometry(3.6, 2.3, .06), M4(ux, 1.45, uz - 1.05), glass);
-        pb.add(new THREE.BoxGeometry(.1, 2.5, .1), M4(ux - 1.75, 1.35, uz + .4), metal); pb.add(new THREE.BoxGeometry(.1, 2.5, .1), M4(ux + 1.75, 1.35, uz + .4), metal);
-        pb.add(new THREE.BoxGeometry(3, .08, .45), M4(ux, .55, uz - .75), wood); }
+        pb.add(boxG(3.6, .1, 1.6), M4(ux, 2.6, uz - .3), green); pb.add(boxG(3.6, 2.3, .06), M4(ux, 1.45, uz - 1.05), glass);
+        pb.add(boxG(.1, 2.5, .1), M4(ux - 1.75, 1.35, uz + .4), metal); pb.add(boxG(.1, 2.5, .1), M4(ux + 1.75, 1.35, uz + .4), metal);
+        pb.add(boxG(3, .08, .45), M4(ux, .55, uz - .75), wood); }
     }
   }
   neonMesh = new THREE.Mesh(nb.build(), new THREE.MeshBasicMaterial({ map: NA.t, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));

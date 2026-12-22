@@ -69,25 +69,25 @@ const AN = { list: [], spawnT: 0, built: false };
 function animalGeos(){
   const W = col(0xffffff), K = col(0x161616), R = col(0xc0392b), G = col(0x9a9a9a);
   const dog = new GeoBuilder();
-  dog.add(new THREE.SphereGeometry(1, 12, 8), M4(0, .47, -.02, 0, 0, 0, .2, .19, .4), W);
-  dog.add(new THREE.SphereGeometry(1, 12, 8), M4(0, .5, .24, 0, 0, 0, .19, .21, .2), W);
-  dog.add(new THREE.CylinderGeometry(.08, .1, .24, 8), M4(0, .64, .36, .7, 0, 0), W);
-  dog.add(new THREE.CylinderGeometry(.095, .095, .05, 10), M4(0, .62, .34, .7, 0, 0), R);
-  dog.add(new THREE.SphereGeometry(1, 12, 8), M4(0, .76, .44, 0, 0, 0, .13, .12, .15), W);
-  dog.add(new THREE.BoxGeometry(.11, .09, .15), M4(0, .72, .58), W);
-  dog.add(new THREE.SphereGeometry(.03, 6, 4), M4(0, .75, .66), K);
-  for (const s of [-1, 1]){ dog.add(new THREE.SphereGeometry(.022, 6, 4), M4(s * .065, .8, .55), K); dog.add(new THREE.BoxGeometry(.05, .1, .07), M4(s * .08, .87, .4, 0, 0, s * .3), G); }
-  dog.add(new THREE.CylinderGeometry(.025, .035, .32, 6), M4(0, .62, -.47, -.9, 0, 0), W);
+  dog.add(sphG(1, 12, 8), M4(0, .47, -.02, 0, 0, 0, .2, .19, .4), W);
+  dog.add(sphG(1, 12, 8), M4(0, .5, .24, 0, 0, 0, .19, .21, .2), W);
+  dog.add(cylG(.08, .1, .24, 8), M4(0, .64, .36, .7, 0, 0), W);
+  dog.add(cylG(.095, .095, .05, 10), M4(0, .62, .34, .7, 0, 0), R);
+  dog.add(sphG(1, 12, 8), M4(0, .76, .44, 0, 0, 0, .13, .12, .15), W);
+  dog.add(boxG(.11, .09, .15), M4(0, .72, .58), W);
+  dog.add(sphG(.03, 6, 4), M4(0, .75, .66), K);
+  for (const s of [-1, 1]){ dog.add(sphG(.022, 6, 4), M4(s * .065, .8, .55), K); dog.add(boxG(.05, .1, .07), M4(s * .08, .87, .4, 0, 0, s * .3), G); }
+  dog.add(cylG(.025, .035, .32, 6), M4(0, .62, -.47, -.9, 0, 0), W);
   const deer = ant => { const g = new GeoBuilder(), B = col(0x8a5a32), Lt = col(0xd9c3a0), Dk = col(0x3a2a1c), A = col(0x9b8466);
-    g.add(new THREE.SphereGeometry(1, 14, 9), M4(0, 1.05, -.05, 0, 0, 0, .28, .3, .62), B);
-    g.add(new THREE.SphereGeometry(1, 12, 8), M4(0, 1.06, .38, 0, 0, 0, .27, .31, .3), B);
-    g.add(new THREE.SphereGeometry(1, 10, 6), M4(0, 1.0, .1, 0, 0, 0, .22, .2, .5), Lt);
-    g.add(new THREE.SphereGeometry(.11, 8, 6), M4(0, 1.12, -.66), Lt);
-    g.add(new THREE.CylinderGeometry(.08, .12, .56, 8), M4(0, 1.38, .62, .62, 0, 0), B);
-    g.add(new THREE.SphereGeometry(1, 10, 8), M4(0, 1.62, .8, .35, 0, 0, .12, .13, .22), B);
-    g.add(new THREE.SphereGeometry(.035, 6, 4), M4(0, 1.56, 1.0), Dk);
-    for (const s of [-1, 1]){ g.add(new THREE.BoxGeometry(.05, .15, .09), M4(s * .11, 1.76, .72, 0, 0, s * .5), B); g.add(new THREE.SphereGeometry(.025, 6, 4), M4(s * .08, 1.67, .86), Dk);
-      if (ant){ g.add(new THREE.CylinderGeometry(.018, .025, .42, 5), M4(s * .1, 1.92, .7, -.2, 0, s * .35), A); g.add(new THREE.CylinderGeometry(.014, .018, .2, 5), M4(s * .17, 2.02, .8, .7, 0, s * .2), A); g.add(new THREE.CylinderGeometry(.014, .018, .18, 5), M4(s * .2, 2.08, .62, -.5, 0, s * .5), A); } }
+    g.add(sphG(1, 14, 9), M4(0, 1.05, -.05, 0, 0, 0, .28, .3, .62), B);
+    g.add(sphG(1, 12, 8), M4(0, 1.06, .38, 0, 0, 0, .27, .31, .3), B);
+    g.add(sphG(1, 10, 6), M4(0, 1.0, .1, 0, 0, 0, .22, .2, .5), Lt);
+    g.add(sphG(.11, 8, 6), M4(0, 1.12, -.66), Lt);
+    g.add(cylG(.08, .12, .56, 8), M4(0, 1.38, .62, .62, 0, 0), B);
+    g.add(sphG(1, 10, 8), M4(0, 1.62, .8, .35, 0, 0, .12, .13, .22), B);
+    g.add(sphG(.035, 6, 4), M4(0, 1.56, 1.0), Dk);
+    for (const s of [-1, 1]){ g.add(boxG(.05, .15, .09), M4(s * .11, 1.76, .72, 0, 0, s * .5), B); g.add(sphG(.025, 6, 4), M4(s * .08, 1.67, .86), Dk);
+      if (ant){ g.add(cylG(.018, .025, .42, 5), M4(s * .1, 1.92, .7, -.2, 0, s * .35), A); g.add(cylG(.014, .018, .2, 5), M4(s * .17, 2.02, .8, .7, 0, s * .2), A); g.add(cylG(.014, .018, .18, 5), M4(s * .2, 2.08, .62, -.5, 0, s * .5), A); } }
     return g.build(); };
   return { dog: dog.build(), deerA: deer(true), deerB: deer(false) };
 }

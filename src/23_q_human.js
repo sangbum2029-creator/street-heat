@@ -119,12 +119,12 @@ const DRIVER_GEO2 = (() => {
   const g = new GeoBuilder();
   for (const [x, sk, top, hair, drv] of [[.4, 0xd9a066, 0x3a3f4a, 0x1b1410, 1], [-.4, 0xe8b88f, 0x22324f, 0x3b2a1a, 0]]){
     const S = col(sk), T = col(top);
-    g.add(new THREE.SphereGeometry(1, 14, 10), M4(x, 1.2, .012, 0, 0, 0, .094, .121, .107), S);
-    g.add(new THREE.SphereGeometry(.116, 14, 8, 0, Math.PI * 2, 0, Math.PI * .56), M4(x, 1.229, -.005, -.32), col(hair));
-    g.add(new THREE.CylinderGeometry(.05, .056, .12, 8), M4(x, 1.07, 0), S);
+    g.add(sphG(1, 14, 10), M4(x, 1.2, .012, 0, 0, 0, .094, .121, .107), S);
+    g.add(sphG(.116, 14, 8, 0, Math.PI * 2, 0, Math.PI * .56), M4(x, 1.229, -.005, -.32), col(hair));
+    g.add(cylG(.05, .056, .12, 8), M4(x, 1.07, 0), S);
     g.add(new THREE.CapsuleGeometry(.14, .2, 4, 10), M4(x, .9, -.06, -.12, 0, 0, 1.15, 1, .72), T);
     for (const s of [-1, 1]){ g.add(new THREE.CapsuleGeometry(.046, .24, 3, 6), M4(x + s * .19, .98, .08, drv ? -1.15 : -.5, 0, 0), T);
-      if (drv) g.add(new THREE.SphereGeometry(.04, 8, 6), M4(x + s * .16, 1.0, .33), S); }
+      if (drv) g.add(sphG(.04, 8, 6), M4(x + s * .16, 1.0, .33), S); }
   }
   const geo = g.build(), uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, .04, .04); return geo;
 })();

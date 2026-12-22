@@ -51,8 +51,8 @@ function qShadeTrunk(g, base, c0){ for (let k = base; k < g.count; k++){ const y
 const QT_LEAF = [col(0x2f6b2c), col(0x6a9a3a)], QT_BARK = col(0x5a3f2a);
 function qTreeGeo(lo){
   const g = new GeoBuilder(), bark = QT_BARK, [cA, cB] = QT_LEAF, crown = [0, 4.05, 0, 2.1];
-  let b = g.count; g.add(new THREE.CylinderGeometry(.12, .23, 3.1, lo ? 6 : 8, 1, true), M4(0, 1.55, 0), bark);
-  if (!lo) for (const [a, l, t] of [[.4, 1.5, .7], [2.5, 1.3, .8], [4.4, 1.4, .65]]) g.add(new THREE.CylinderGeometry(.05, .09, l, 5, 1, true), M4(Math.cos(a) * .45, 2.85 + l * .2, Math.sin(a) * .45, Math.sin(a) * t, 0, -Math.cos(a) * t), bark);
+  let b = g.count; g.add(cylG(.12, .23, 3.1, lo ? 6 : 8, 1, true), M4(0, 1.55, 0), bark);
+  if (!lo) for (const [a, l, t] of [[.4, 1.5, .7], [2.5, 1.3, .8], [4.4, 1.4, .65]]) g.add(cylG(.05, .09, l, 5, 1, true), M4(Math.cos(a) * .45, 2.85 + l * .2, Math.sin(a) * .45, Math.sin(a) * t, 0, -Math.cos(a) * t), bark);
   qShadeTrunk(g, b, bark);
   const blobs = lo ? [[0, 4.05, 0, 2.05, .82]] : [[0, 4.05, 0, 1.55, .88], [1.05, 3.7, .3, 1.05, .9], [-.95, 3.6, -.45, 1.08, .9], [.25, 3.5, 1.05, 1.0, .9], [-.35, 3.85, -1.05, .95, .9], [.3, 4.85, -.1, 1.05, .85]];
   for (const [x, y, z, r, sy] of blobs) qBlob(g, x, y, z, r, sy, cA, cB, x * 3.1 + z * 1.7 + y, crown, lo ? 7 : 8, lo ? 5 : 6);
@@ -60,7 +60,7 @@ function qTreeGeo(lo){
 }
 function qConiferGeo(lo){
   const g = new GeoBuilder(), bark = col(0x4d3522), cA = col(0x1f4f2b), cB = col(0x3f7a3f), seg = lo ? 8 : 12;
-  let b = g.count; g.add(new THREE.CylinderGeometry(.1, .19, 2.2, 6, 1, true), M4(0, 1.1, 0), bark); qShadeTrunk(g, b, bark);
+  let b = g.count; g.add(cylG(.1, .19, 2.2, 6, 1, true), M4(0, 1.1, 0), bark); qShadeTrunk(g, b, bark);
   const tiers = lo ? [[2.2, 1.8, 2.6], [3.9, 1.3, 2.2], [5.4, .75, 1.8]] : [[1.75, 1.85, 1.7], [2.75, 1.55, 1.6], [3.7, 1.25, 1.45], [4.6, .95, 1.3], [5.4, .65, 1.1], [6.05, .38, .9]];
   tiers.forEach(([y, r, h], ti) => {
     const cg = new THREE.ConeGeometry(r, h, seg, 1), p = cg.attributes.position;

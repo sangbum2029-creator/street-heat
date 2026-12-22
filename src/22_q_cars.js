@@ -32,14 +32,13 @@ function qEmit(Lf, cls){
   const { P, N, S, M, open } = Lf, maps = new Map(), jm = open ? M - 1 : M;
   const vtx = (b, k, c, off) => { let m = maps.get(b); if (!m){ m = new Map(); maps.set(b, m); }
     const key = k * 4 + (off ? 1 : 0) + '|' + c.r + ',' + c.g + ',' + c.b; let id = m.get(key); if (id !== undefined) return id;
-    const o = k * 3; b.p.push(P[o] + N[o] * off, P[o + 1] + N[o + 1] * off, P[o + 2] + N[o + 2] * off); b.n.push(N[o], N[o + 1], N[o + 2]); b.c.push(c.r, c.g, c.b); b.uv.push(0, 0); if (b.skinned) b.si.push(0);
-    id = b.count++; m.set(key, id); return id; };
+    const o = k * 3; id = b.vert(P[o] + N[o] * off, P[o + 1] + N[o + 1] * off, P[o + 2] + N[o + 2] * off, N[o], N[o + 1], N[o + 2], c); m.set(key, id); return id; };
   for (let i = 0; i < S - 1; i++) for (let j = 0; j < jm; j++){
     const jn = (j + 1) % M, a = i * M + j, bb = i * M + jn, cc = (i + 1) * M + jn, d = (i + 1) * M + j;
     const cx = (P[a * 3] + P[bb * 3] + P[cc * 3] + P[d * 3]) / 4, cy = (P[a * 3 + 1] + P[bb * 3 + 1] + P[cc * 3 + 1] + P[d * 3 + 1]) / 4, cz = (P[a * 3 + 2] + P[bb * 3 + 2] + P[cc * 3 + 2] + P[d * 3 + 2]) / 4;
     const r = cls(i, j, cx, cy, cz); if (!r) continue;
     for (let q = 0; q < r.length; q += 3){ const b = r[q], c = r[q + 1], off = r[q + 2] || 0;
-      const va = vtx(b, a, c, off), vb = vtx(b, bb, c, off), vc = vtx(b, cc, c, off), vd = vtx(b, d, c, off); b.idx.push(va, vb, vd, vb, vc, vd); }
+      const va = vtx(b, a, c, off), vb = vtx(b, bb, c, off), vc = vtx(b, cc, c, off), vd = vtx(b, d, c, off); b.tri(va, vb, vd); b.tri(vb, vc, vd); }
   }
 }
 // 아래 차체 (닫힌 링): 아래 · 옆 · 어깨 · 위
@@ -73,8 +72,8 @@ function qBody(o){
     return o.cls({ q, seg, cx, cy, cz, ax: Math.abs(cx), G: geo(cz) }); });
   return { hwAt, geo };
 }
-const qBox = (b, w, h, d, x, y, z, c, rx = 0, ry = 0, rz = 0) => b.add(new THREE.BoxGeometry(w, h, d), M4(x, y, z, rx, ry, rz), c);
-const qSeg = (b, a, e, w, h, c) => { const d = V3(e[0] - a[0], e[1] - a[1], e[2] - a[2]), len = d.length(), m = new THREE.Matrix4().lookAt(V3(), d, V3(0, 1, 0)); m.setPosition((a[0] + e[0]) / 2, (a[1] + e[1]) / 2, (a[2] + e[2]) / 2); b.add(new THREE.BoxGeometry(w, h, len), m, c); };
+const qBox = (b, w, h, d, x, y, z, c, rx = 0, ry = 0, rz = 0) => b.add(boxG(w, h, d), M4(x, y, z, rx, ry, rz), c);
+const qSeg = (b, a, e, w, h, c) => { const d = V3(e[0] - a[0], e[1] - a[1], e[2] - a[2]), len = d.length(), m = new THREE.Matrix4().lookAt(V3(), d, V3(0, 1, 0)); m.setPosition((a[0] + e[0]) / 2, (a[1] + e[1]) / 2, (a[2] + e[2]) / 2); b.add(boxG(w, h, len), m, c); };
 
 // ---------- 승용차 모양표 (z는 차 길이의 반 L/2에 대한 비율, 앞이 +) ----------
 // g: [유리 뒤 바닥, 지붕 뒤, 지붕 앞, 앞유리 바닥], c: 옆유리 뒤 끝, p: 기둥, d: 문 틈
@@ -185,7 +184,7 @@ function qTplCar(type){
   if (s.bed){ for (const sx of [-1, 1]) qBox(g, .07, .05, gb + H - .15, sx * (hw0 - .06), h1 + .055, (gb - H) / 2 + .02, QC.TRIM); qBox(g, hw0 * 2 - .1, .14, .06, 0, h1 + .1, gb - .06, P); }
   if (type === 'police'){ const z = H + .07; for (const sx of [-1, 1]) qBox(g, .05, .36, .05, sx * .32, ybN + .25, z, QC.DARK); qBox(g, .78, .05, .05, 0, ybN + .3, z + .01, QC.DARK); qBox(g, .9, .06, .3, 0, h2 + .02, (gf + gr) / 2, QC.DARK); }
   if (type === 'taxi'){ const z = (gf + gr) / 2; qBox(g, .62, .05, .32, 0, h2 + .03, z, QC.DARK); qBox(lg, .55, .15, .28, 0, h2 + .13, z, col(0xffe9a0)); }
-  for (const sx of (s.wing === 2 ? [-.12, .12] : type === 'muscle' ? [-.5, -.38, .38, .5] : [-.45])) g.add(new THREE.CylinderGeometry(.045, .045, .14, 10), M4(sx, ybR + .07, -H + .02, Math.PI / 2), QC.CHR);
+  for (const sx of (s.wing === 2 ? [-.12, .12] : type === 'muscle' ? [-.5, -.38, .38, .5] : [-.45])) g.add(cylG(.045, .045, .14, 10), M4(sx, ybR + .07, -H + .02, Math.PI / 2), QC.CHR);
   t._hl = [hw0 * .72, (F.hl[0] + F.hl[1]) / 2, H - .07]; t._tl = [hw0 * .72, (R.tl[0] + R.tl[1]) / 2, -H + .05];
   return { body: g.build(), glass: gl.build(), lights: lg.build(), brake: bg.build() };
 }
@@ -298,7 +297,7 @@ function qTplTruck(){
   qBox(g, .025, by1 - by0 - .2, .02, 0, (by0 + by1) / 2, bz0 - .01, QC.TRIM); for (const sx of [-1, 1]) qBox(g, .03, by1 - by0 - .3, .03, sx * .3, (by0 + by1) / 2, bz0 - .02, QC.CHR);
   qBox(g, hw0 * .9, .5, bz1 - bz0 + .1, 0, .9, (bz0 + bz1) / 2 + .05, QC.DARK); qBox(g, hw0 * 2 - .1, .16, .14, 0, .72, bz0 + .05, QC.DARK);
   for (const sx of [-1, 1]){
-    g.add(new THREE.CylinderGeometry(.28, .28, 1.1, 12), M4(sx * (hw0 - .45), .82, 1.0, Math.PI / 2), QC.CHR);
+    g.add(cylG(.28, .28, 1.1, 12), M4(sx * (hw0 - .45), .82, 1.0, Math.PI / 2), QC.CHR);
     g.add(new THREE.CircleGeometry(ra - .005, 12, 0, Math.PI), M4(sx * (hw0 - ww - .07), wr, zF, 0, sx * Math.PI / 2, 0), QC.UNDER);
     qBox(g, .02, .55, .5, sx * (hw0 - .15), .55, zR - .75, QC.DARK);
     qBox(lg, .3, .14, .04, sx * (hw0 - .3), .82, bz0 + .01, QC.TL); qBox(bg, .3, .14, .02, sx * (hw0 - .3), .82, bz0 - .015, QC.BR);
@@ -327,12 +326,12 @@ const QW = (() => {
   const lathe = new THREE.LatheGeometry(prof.map(p => new THREE.Vector2(p[0], p[1])), 22); lathe.rotateZ(-Math.PI / 2);
   const tb = new GeoBuilder(); tb.add(lathe, new THREE.Matrix4(), col(0x17181b));
   const rb = new GeoBuilder(), S = col(0xd9dde2), D = col(0x2a2c30), HB = col(0xb9bec4);
-  rb.add(new THREE.CylinderGeometry(.645, .645, .86, 20, 1, true), M4(0, 0, 0, 0, 0, Math.PI / 2), col(0x9aa0a6));
+  rb.add(cylG(.645, .645, .86, 20, 1, true), M4(0, 0, 0, 0, 0, Math.PI / 2), col(0x9aa0a6));
   rb.add(new THREE.CircleGeometry(.62, 18), M4(-.05, 0, 0, 0, Math.PI / 2, 0), D);
   rb.add(new THREE.RingGeometry(.56, .66, 20), M4(.4, 0, 0, 0, Math.PI / 2, 0), S);
-  for (let k = 0; k < 5; k++){ const a = k / 5 * Math.PI * 2; rb.add(new THREE.BoxGeometry(.07, .5, .11), M4(.34, Math.cos(a) * .33, Math.sin(a) * .33, a, 0, 0), S); }
-  rb.add(new THREE.CylinderGeometry(.13, .17, .16, 10), M4(.33, 0, 0, 0, 0, Math.PI / 2), HB);
-  rb.add(new THREE.CylinderGeometry(.05, .05, .02, 6), M4(.42, 0, 0, 0, 0, Math.PI / 2), D);
+  for (let k = 0; k < 5; k++){ const a = k / 5 * Math.PI * 2; rb.add(boxG(.07, .5, .11), M4(.34, Math.cos(a) * .33, Math.sin(a) * .33, a, 0, 0), S); }
+  rb.add(cylG(.13, .17, .16, 10), M4(.33, 0, 0, 0, 0, Math.PI / 2), HB);
+  rb.add(cylG(.05, .05, .02, 6), M4(.42, 0, 0, 0, 0, Math.PI / 2), D);
   return { tire: tb.build(), rim: rb.build() };
 })();
 wheels.geometry.dispose(); wheels.geometry = QW.tire; wheels.material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, metalness: 0 });

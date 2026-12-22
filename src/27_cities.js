@@ -309,8 +309,8 @@ buildTrafficLights = function(){
     TLS.push(t); TLMAP.set(g.id * 10000 + i * 100 + j, t);
   } }
   const pg = new GeoBuilder();
-  pg.add(new THREE.CylinderGeometry(.1, .12, 5.2, 6), M4(0, 2.6, 0), col(0x2c2f33));
-  pg.add(new THREE.BoxGeometry(.4, 1.15, .4), M4(0, 4.9, .42), col(0x1c1e21)); pg.add(new THREE.BoxGeometry(.4, 1.15, .4), M4(.42, 4.9, 0), col(0x1c1e21));
+  pg.add(cylG(.1, .12, 5.2, 6), M4(0, 2.6, 0), col(0x2c2f33));
+  pg.add(boxG(.4, 1.15, .4), M4(0, 4.9, .42), col(0x1c1e21)); pg.add(boxG(.4, 1.15, .4), M4(.42, 4.9, 0), col(0x1c1e21));
   TLPOLES = new THREE.InstancedMesh(pg.build(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6, metalness: .3 }), TL_MAX);
   tlBulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(.15, 6, 4), new THREE.MeshBasicMaterial(), TL_MAX * 6);
   TLPOLES.count = 0; tlBulbs.count = 0; TLPOLES.frustumCulled = tlBulbs.frustumCulled = false; tlBulbs.setColorAt(0, TL_C.off);

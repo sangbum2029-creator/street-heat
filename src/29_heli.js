@@ -20,35 +20,35 @@ function heliGeo(paint){
   const key = 'heli' + paint; if (carGeoCache.has(key)) return carGeoCache.get(key);
   const g = new GeoBuilder(), gl = new GeoBuilder(), lg = new GeoBuilder(), bg = new GeoBuilder();
   const P = col(paint), Wt = col(0xf1f1ee), D = col(0x1c1e21), S = col(0x9aa1a8), St = col(0xd0d4d8);
-  g.add(new THREE.SphereGeometry(1, 22, 14), M4(0, 1.78, .3, 0, 0, 0, 1.25, 1.1, 2.35), P);
-  g.add(new THREE.SphereGeometry(1, 18, 10), M4(0, 1.32, .15, 0, 0, 0, 1.2, .62, 2.05), Wt);
-  g.add(new THREE.BoxGeometry(2.3, .08, 1.6), M4(0, 1.55, -.6), Wt);
-  g.add(new THREE.CylinderGeometry(.2, .52, 4.8, 12), M4(0, 2.02, -3.6, -Math.PI / 2, 0, 0), P);
-  g.add(new THREE.BoxGeometry(.12, 1.55, 1.05), M4(0, 2.72, -5.75, -.32, 0, 0), P);
-  g.add(new THREE.BoxGeometry(2.1, .08, .58), M4(0, 2.06, -4.9), Wt);
-  g.add(new THREE.BoxGeometry(1.15, .55, 2.1), M4(0, 2.86, -.4), St);
-  g.add(new THREE.BoxGeometry(.5, .32, .5), M4(0, 2.9, -1.6), D);
-  g.add(new THREE.CylinderGeometry(.11, .14, .6, 8), M4(0, 3.2, 0), D);
+  g.add(sphG(1, 22, 14), M4(0, 1.78, .3, 0, 0, 0, 1.25, 1.1, 2.35), P);
+  g.add(sphG(1, 18, 10), M4(0, 1.32, .15, 0, 0, 0, 1.2, .62, 2.05), Wt);
+  g.add(boxG(2.3, .08, 1.6), M4(0, 1.55, -.6), Wt);
+  g.add(cylG(.2, .52, 4.8, 12), M4(0, 2.02, -3.6, -Math.PI / 2, 0, 0), P);
+  g.add(boxG(.12, 1.55, 1.05), M4(0, 2.72, -5.75, -.32, 0, 0), P);
+  g.add(boxG(2.1, .08, .58), M4(0, 2.06, -4.9), Wt);
+  g.add(boxG(1.15, .55, 2.1), M4(0, 2.86, -.4), St);
+  g.add(boxG(.5, .32, .5), M4(0, 2.9, -1.6), D);
+  g.add(cylG(.11, .14, .6, 8), M4(0, 3.2, 0), D);
   for (const s of [-1, 1]){
-    g.add(new THREE.CylinderGeometry(.075, .075, 3.9, 8), M4(s * 1.08, .08, .3, Math.PI / 2, 0, 0), S);
-    g.add(new THREE.CylinderGeometry(.075, .075, .55, 8), M4(s * 1.08, .23, 2.38, Math.PI / 2 - .7, 0, 0), S);
-    for (const zz of [1.15, -.7]) g.add(new THREE.CylinderGeometry(.05, .05, 1.0, 6), M4(s * .98, .55, zz, 0, 0, s * .22), S);
-    g.add(new THREE.BoxGeometry(.06, .5, 1.1), M4(s * 1.24, 1.78, -.15), D);
+    g.add(cylG(.075, .075, 3.9, 8), M4(s * 1.08, .08, .3, Math.PI / 2, 0, 0), S);
+    g.add(cylG(.075, .075, .55, 8), M4(s * 1.08, .23, 2.38, Math.PI / 2 - .7, 0, 0), S);
+    for (const zz of [1.15, -.7]) g.add(cylG(.05, .05, 1.0, 6), M4(s * .98, .55, zz, 0, 0, s * .22), S);
+    g.add(boxG(.06, .5, 1.1), M4(s * 1.24, 1.78, -.15), D);
   }
-  g.add(new THREE.BoxGeometry(.3, .2, .5), M4(0, .82, 2.05), D);
-  gl.add(new THREE.SphereGeometry(1, 20, 12, 0, Math.PI * 2, 0, Math.PI * .62), M4(0, 1.62, 1.32, -.25, 0, 0, 1.1, 1.05, 1.32), Wt);
-  lg.add(new THREE.SphereGeometry(.09, 6, 4), M4(1.27, 1.6, .5), col(0xff2a2a));
-  lg.add(new THREE.SphereGeometry(.09, 6, 4), M4(-1.27, 1.6, .5), col(0x2aff6a));
-  lg.add(new THREE.SphereGeometry(.12, 8, 6), M4(0, .9, 2.3), col(0xfff6d8));
-  bg.add(new THREE.SphereGeometry(.12, 6, 4), M4(0, 3.52, -5.95), col(0xff2020));
+  g.add(boxG(.3, .2, .5), M4(0, .82, 2.05), D);
+  gl.add(sphG(1, 20, 12, 0, Math.PI * 2, 0, Math.PI * .62), M4(0, 1.62, 1.32, -.25, 0, 0, 1.1, 1.05, 1.32), Wt);
+  lg.add(sphG(.09, 6, 4), M4(1.27, 1.6, .5), col(0xff2a2a));
+  lg.add(sphG(.09, 6, 4), M4(-1.27, 1.6, .5), col(0x2aff6a));
+  lg.add(sphG(.12, 8, 6), M4(0, .9, 2.3), col(0xfff6d8));
+  bg.add(sphG(.12, 6, 4), M4(0, 3.52, -5.95), col(0xff2020));
   const r = { body: g.build(), glass: gl.build(), lights: lg.build(), brake: bg.build() }; carGeoCache.set(key, r); return r;
 }
 const carGeoH0 = carGeo;
 carGeo = function(type, paint){ if (type === 'heli') return heliGeo(paint); return carGeoH0(type, paint); };
 const ROTOR_GEO = (() => { const g = new GeoBuilder(), D = col(0x16181b);
-  g.add(new THREE.BoxGeometry(11.6, .05, .34), M4(0, 0, 0), D); g.add(new THREE.BoxGeometry(.34, .05, 11.6), M4(0, 0, 0), D);
-  g.add(new THREE.CylinderGeometry(.3, .3, .18, 10), M4(0, 0, 0), col(0x2c2e32)); return g.build(); })();
-const TROTOR_GEO = (() => { const g = new GeoBuilder(), D = col(0x16181b); g.add(new THREE.BoxGeometry(.05, 1.8, .16), M4(0, 0, 0), D); g.add(new THREE.BoxGeometry(.05, .16, 1.8), M4(0, 0, 0), D); return g.build(); })();
+  g.add(boxG(11.6, .05, .34), M4(0, 0, 0), D); g.add(boxG(.34, .05, 11.6), M4(0, 0, 0), D);
+  g.add(cylG(.3, .3, .18, 10), M4(0, 0, 0), col(0x2c2e32)); return g.build(); })();
+const TROTOR_GEO = (() => { const g = new GeoBuilder(), D = col(0x16181b); g.add(boxG(.05, 1.8, .16), M4(0, 0, 0), D); g.add(boxG(.05, .16, 1.8), M4(0, 0, 0), D); return g.build(); })();
 const DISC_MAT = new THREE.MeshBasicMaterial({ color: 0x1d1f23, transparent: true, opacity: .2, depthWrite: false, side: THREE.DoubleSide });
 const DISC_GEO = new THREE.RingGeometry(.4, 5.8, 40).rotateX(-Math.PI / 2);
 const createCarH0 = createCar;
@@ -283,9 +283,9 @@ function buildHelipads(){
   for (const h of list){
     if (!h || !h.b) continue; const B = h.b.bld[0]; if (!B) continue;
     const x = (B.x0 + B.x1) / 2, z = (B.z0 + B.z1) / 2, y = B.h + 1.1, s = 8.5;
-    deck.add(new THREE.BoxGeometry(s * 2, .5, s * 2), M4(x, y - .25, z), col(0x4a4d52));
-    for (const [lx, lz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) deck.add(new THREE.BoxGeometry(.35, 1.1, .35), M4(x + lx * (s - 1), y - 1.05, z + lz * (s - 1)), col(0x55585d));
-    for (let k = 0; k < 12; k++){ const a = k / 12 * Math.PI * 2; deck.add(new THREE.BoxGeometry(.3, .18, .3), M4(x + Math.cos(a) * (s - .6), y + .09, z + Math.sin(a) * (s - .6)), col(0xffb020)); }
+    deck.add(boxG(s * 2, .5, s * 2), M4(x, y - .25, z), col(0x4a4d52));
+    for (const [lx, lz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) deck.add(boxG(.35, 1.1, .35), M4(x + lx * (s - 1), y - 1.05, z + lz * (s - 1)), col(0x55585d));
+    for (let k = 0; k < 12; k++){ const a = k / 12 * Math.PI * 2; deck.add(boxG(.3, .18, .3), M4(x + Math.cos(a) * (s - .6), y + .09, z + Math.sin(a) * (s - .6)), col(0xffb020)); }
     top.push([x, y + .02, z]);
     HFLOORS.push({ x0: x - s, x1: x + s, z0: z - s, z1: z + s, h: y });
     const pad = { x, z, y, B, h, heli: null, g: gridAt(x, z, 30) }; HPADS.push(pad);

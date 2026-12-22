@@ -15,7 +15,7 @@ const CAR_T = {
 const PAINT = ['#b8261b', '#22313f', '#e8ecee', '#7f8c8d', '#1f6fb2', '#138a72', '#6c2f8e', '#c75a10', '#141414', '#d9b310', '#5d4037', '#a7b4bc', '#0d3b66', '#8b0000'];
 const CAR_MAT = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .4, metalness: .18, clearcoat: 1, clearcoatRoughness: .06, envMapIntensity: 1.25 });
 const GLASS_MAT = new THREE.MeshStandardMaterial({ color: 0x101820, roughness: .03, metalness: .55, transparent: true, opacity: .74, envMapIntensity: 1.7 });
-const DRIVER_GEO = (() => { const g = new GeoBuilder(); for (const x of [.4, -.4]){ g.add(new THREE.SphereGeometry(.13, 10, 8), M4(x, 1.2, 0), col(x > 0 ? 0xd9a066 : 0xe8b88f)); g.add(new THREE.BoxGeometry(.42, .5, .3), M4(x, .9, -.05), col(x > 0 ? 0x3a3f4a : 0x22324f)); } return g.build(); })();
+const DRIVER_GEO = (() => { const g = new GeoBuilder(); for (const x of [.4, -.4]){ g.add(sphG(.13, 10, 8), M4(x, 1.2, 0), col(x > 0 ? 0xd9a066 : 0xe8b88f)); g.add(boxG(.42, .5, .3), M4(x, .9, -.05), col(x > 0 ? 0x3a3f4a : 0x22324f)); } return g.build(); })();
 const BURNT_MAT = new THREE.MeshStandardMaterial({ color: 0x1b1a19, roughness: .95 });
 const LIGHT_MAT = new THREE.MeshBasicMaterial({ vertexColors: true });
 const BRAKE_MAT = new THREE.MeshBasicMaterial({ color: 0xff2020 });
@@ -25,10 +25,10 @@ function carGeo(type, paint){
   const key = type + paint; if (carGeoCache.has(key)) return carGeoCache.get(key);
   const t = CAR_T[type], g = new GeoBuilder(), lg = new GeoBuilder(), bg = new GeoBuilder(), gl = new GeoBuilder();
   const P = col(paint), G = col(0x1a2430), D = col(0x1c1c1e), Ch = col(0xb9bec4);
-  const B = (w, h, d, x, y, z, c, b = g, rx = 0) => b.add(new THREE.BoxGeometry(w, h, d), M4(x, y, z, rx), c);
+  const B = (w, h, d, x, y, z, c, b = g, rx = 0) => b.add(boxG(w, h, d), M4(x, y, z, rx), c);
   if (t.bike){
     B(.09, .09, 1.3, 0, .55, .05, D, g, -.12); B(.3, .24, .55, 0, .82, .22, P); B(.26, .1, .62, 0, .84, -.3, col(0x141414)); B(.28, .28, .42, 0, .45, .02, col(0x6d7278));
-    g.add(new THREE.CylinderGeometry(.04, .05, .8, 8), M4(.18, .38, -.45, Math.PI / 2 - .15), Ch); B(.06, .5, .06, 0, .7, .78, Ch, g, -.4); B(.7, .04, .04, 0, 1.02, .7, D); B(.22, .12, .5, 0, .62, -.72, P, g, .2);
+    g.add(cylG(.04, .05, .8, 8), M4(.18, .38, -.45, Math.PI / 2 - .15), Ch); B(.06, .5, .06, 0, .7, .78, Ch, g, -.4); B(.7, .04, .04, 0, 1.02, .7, D); B(.22, .12, .5, 0, .62, -.72, P, g, .2);
     B(.16, .12, .06, 0, .9, .86, col(0xfff6d8), lg); B(.14, .07, .04, 0, .78, -.98, col(0x8a1010), lg); B(.14, .07, .02, 0, .78, -1.0, col(0xff0000), bg); B(.02, .02, .02, 0, .5, 0, D, gl);
     const r = { body: g.build(), glass: gl.build(), lights: lg.build(), brake: bg.build() }; carGeoCache.set(key, r); return r;
   }
@@ -62,9 +62,9 @@ function carGeo(type, paint){
   carGeoCache.set(key, r); return r;
 }
 const WHEEL_MAX = 200;
-const wheelGeo = (() => { const g = new GeoBuilder(); g.add(new THREE.CylinderGeometry(1, 1, .25, 14), M4(0, 0, 0, 0, 0, Math.PI / 2), col(0x161616));
-  g.add(new THREE.CylinderGeometry(.6, .6, .27, 10), M4(0, 0, 0, 0, 0, Math.PI / 2), col(0x9aa0a6));
-  g.add(new THREE.BoxGeometry(.28, .15, 1.0), M4(0, 0, 0), col(0x5a5e63)); return g.build(); })();
+const wheelGeo = (() => { const g = new GeoBuilder(); g.add(cylG(1, 1, .25, 14), M4(0, 0, 0, 0, 0, Math.PI / 2), col(0x161616));
+  g.add(cylG(.6, .6, .27, 10), M4(0, 0, 0, 0, 0, Math.PI / 2), col(0x9aa0a6));
+  g.add(boxG(.28, .15, 1.0), M4(0, 0, 0), col(0x5a5e63)); return g.build(); })();
 const wheels = new THREE.InstancedMesh(wheelGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .7, metalness: .3 }), WHEEL_MAX);
 wheels.count = 0; wheels.castShadow = true; wheels.frustumCulled = false; scene.add(wheels);
 const barGeo = new THREE.BoxGeometry(.5, .12, .25);

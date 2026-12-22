@@ -1,5 +1,5 @@
 // =================== 밀수 무기, 국경 심사, 나라별 수배, 인터폴 ===================
-const gunOf = parts => { const g = new GeoBuilder(); for (const [w, h, d, x, y, z, c, rx = 0] of parts) g.add(new THREE.BoxGeometry(w, h, d), M4(x, y, z, rx), col(c)); return g.build(); };
+const gunOf = parts => { const g = new GeoBuilder(); for (const [w, h, d, x, y, z, c, rx = 0] of parts) g.add(boxG(w, h, d), M4(x, y, z, rx), col(c)); return g.build(); };
 Object.assign(WEAPONS, {
   shuriken: { name: '수리검', dmg: 48, rate: .3, clip: 8, start: 24, spread: .005, range: 70, auto: false, hold: 'pistol', len: .1, snd: null, muzzle: .16, silent: true, from: 'jp', rec: [.003, .3, .1], d: '소리가 안 나서 경찰이 몰라요' },
   flare: { name: '조명탄 총', dmg: 40, rate: .85, clip: 2, start: 14, spread: .008, range: 130, auto: false, hold: 'pistol', len: .2, snd: 'shotgun', muzzle: .3, burn: true, from: 'eg', rec: [.015, 2.4, .5], d: '맞은 자리에 불이 붙어요' },

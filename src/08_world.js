@@ -3,13 +3,13 @@ const helis = [];
 function spawnHeli(){
   const g = new THREE.Group(), gb = new GeoBuilder();
   const bodyC = col(0x1c2a44), wht = col(0xe9edf0), dk = col(0x1a1a1a), glass = col(0x22344a);
-  gb.add(new THREE.SphereGeometry(1, 14, 10), M4(0, 0, 0, 0, 0, 0, 1.25, 1.15, 2.3), bodyC);
-  gb.add(new THREE.SphereGeometry(1, 12, 8), M4(0, .25, 1.15, 0, 0, 0, 1.05, .8, 1.15), glass);
-  gb.add(new THREE.BoxGeometry(.35, .4, 4.6), M4(0, .25, -3.6), bodyC);
-  gb.add(new THREE.BoxGeometry(.12, 1.3, .8), M4(0, .8, -5.8), wht);
-  gb.add(new THREE.BoxGeometry(2.0, .12, .4), M4(0, .2, -1.6), wht);
-  for (const s of [-1, 1]){ gb.add(new THREE.BoxGeometry(.1, .1, 3.2), M4(s * .95, -1.35, .1), dk); gb.add(new THREE.BoxGeometry(.08, .55, .08), M4(s * .9, -1.05, .9), dk); gb.add(new THREE.BoxGeometry(.08, .55, .08), M4(s * .9, -1.05, -.7), dk); }
-  gb.add(new THREE.CylinderGeometry(.18, .18, .5, 8), M4(0, 1.3, 0), dk);
+  gb.add(sphG(1, 14, 10), M4(0, 0, 0, 0, 0, 0, 1.25, 1.15, 2.3), bodyC);
+  gb.add(sphG(1, 12, 8), M4(0, .25, 1.15, 0, 0, 0, 1.05, .8, 1.15), glass);
+  gb.add(boxG(.35, .4, 4.6), M4(0, .25, -3.6), bodyC);
+  gb.add(boxG(.12, 1.3, .8), M4(0, .8, -5.8), wht);
+  gb.add(boxG(2.0, .12, .4), M4(0, .2, -1.6), wht);
+  for (const s of [-1, 1]){ gb.add(boxG(.1, .1, 3.2), M4(s * .95, -1.35, .1), dk); gb.add(boxG(.08, .55, .08), M4(s * .9, -1.05, .9), dk); gb.add(boxG(.08, .55, .08), M4(s * .9, -1.05, -.7), dk); }
+  gb.add(cylG(.18, .18, .5, 8), M4(0, 1.3, 0), dk);
   const body = new THREE.Mesh(gb.build(), CAR_MAT); body.castShadow = true; g.add(body);
   const rotor = new THREE.Mesh(new THREE.BoxGeometry(11, .06, .35), new THREE.MeshStandardMaterial({ color: 0x111111 })); rotor.position.y = 1.55;
   const r2 = rotor.clone(); r2.rotation.y = Math.PI / 2; rotor.add(r2); g.add(rotor);
@@ -61,7 +61,7 @@ function updateHeli(hc, dt){
 // =================== 픽업 ===================
 const pickups = [];
 const PK = (() => {
-  const mk = parts => { const g = new GeoBuilder(); for (const [w, h, d, x, y, z, c] of parts) g.add(new THREE.BoxGeometry(w, h, d), M4(x, y, z), col(c)); return g.build(); };
+  const mk = parts => { const g = new GeoBuilder(); for (const [w, h, d, x, y, z, c] of parts) g.add(boxG(w, h, d), M4(x, y, z), col(c)); return g.build(); };
   return {
     cash: mk([[.5, .1, .28, 0, 0, 0, 0x2f9e44], [.52, .04, .1, 0, .05, 0, 0xd9f2c4]]),
     health: mk([[.45, .45, .45, 0, 0, 0, 0xf4f4f4], [.12, .32, .47, 0, 0, 0, 0x22b45a], [.32, .12, .47, 0, 0, 0, 0x22b45a]]),

@@ -96,41 +96,41 @@ function armsGeo(type, paint){
   const g = new GeoBuilder(), gl = new GeoBuilder(), lg = new GeoBuilder(), bg = new GeoBuilder(), P = col(paint), D = col(0x1d1f22), Gy = col(0x7c838b), Lg = col(0xb9bec4), W = col(0xeef1f5);
   if (type === 'tank'){
     const O2 = col(0x46532c);
-    for (const s of [-1, 1]){ g.add(new THREE.BoxGeometry(.95, .9, 7.1), M4(s * 1.35, .45, 0), D); g.add(new THREE.BoxGeometry(1.05, .12, 7.3), M4(s * 1.35, .96, 0), P);
-      for (let k = -3; k <= 3; k++) g.add(new THREE.CylinderGeometry(.36, .36, .2, 10), M4(s * 1.86, .42, k * .95, 0, 0, Math.PI / 2), col(0x2a2c2f)); }
-    g.add(new THREE.BoxGeometry(2.5, .8, 6.3), M4(0, 1.2, 0), P); g.add(new THREE.BoxGeometry(2.5, .55, 1.3), M4(0, 1.28, 3.25, -.55, 0, 0), P); g.add(new THREE.BoxGeometry(2.3, .3, 1.5), M4(0, 1.66, -2.4), O2);
-    for (const s of [-1, 1]) lg.add(new THREE.BoxGeometry(.22, .14, .08), M4(s * .95, 1.35, 3.72), col(0xfff3d0));
-    gl.add(new THREE.BoxGeometry(.5, .12, .12), M4(-.6, 1.62, 2.6), W); bg.add(new THREE.BoxGeometry(.2, .12, .05), M4(.9, 1.3, -3.18), col(0xff2020));
+    for (const s of [-1, 1]){ g.add(boxG(.95, .9, 7.1), M4(s * 1.35, .45, 0), D); g.add(boxG(1.05, .12, 7.3), M4(s * 1.35, .96, 0), P);
+      for (let k = -3; k <= 3; k++) g.add(cylG(.36, .36, .2, 10), M4(s * 1.86, .42, k * .95, 0, 0, Math.PI / 2), col(0x2a2c2f)); }
+    g.add(boxG(2.5, .8, 6.3), M4(0, 1.2, 0), P); g.add(boxG(2.5, .55, 1.3), M4(0, 1.28, 3.25, -.55, 0, 0), P); g.add(boxG(2.3, .3, 1.5), M4(0, 1.66, -2.4), O2);
+    for (const s of [-1, 1]) lg.add(boxG(.22, .14, .08), M4(s * .95, 1.35, 3.72), col(0xfff3d0));
+    gl.add(boxG(.5, .12, .12), M4(-.6, 1.62, 2.6), W); bg.add(boxG(.2, .12, .05), M4(.9, 1.3, -3.18), col(0xff2020));
   } else if (type === 'patrol'){
     hullTo(g, 2.9, -4.7, 4.8, 3.2, -.5, .25, D); hullTo(g, 3.1, -4.8, 4.9, 3.3, -.3, .75, P); hullTo(g, 3.12, -4.8, 4.85, 3.2, .45, .3, Lg);
-    g.add(new THREE.BoxGeometry(2.4, .06, 6), M4(0, .76, -1), Gy); g.add(new THREE.BoxGeometry(2.0, 1.3, 2.4), M4(0, 1.4, -.8), Lg); g.add(new THREE.BoxGeometry(2.1, .12, 2.6), M4(0, 2.1, -.8), Gy);
-    g.add(new THREE.CylinderGeometry(.06, .06, 2.4, 5), M4(0, 3.2, -1.4), D); g.add(new THREE.BoxGeometry(1, .08, .2), M4(0, 4.2, -1.4), D);
-    g.add(new THREE.CylinderGeometry(.35, .45, .5, 10), M4(0, 1.05, 2.2), D); g.add(new THREE.BoxGeometry(.5, .35, .7), M4(0, 1.45, 2.2), Gy); g.add(new THREE.CylinderGeometry(.06, .07, 1.4, 8), M4(0, 1.5, 2.9, Math.PI / 2, 0, 0), D);
-    g.add(new THREE.BoxGeometry(.7, .8, .6), M4(0, .4, -4.95), D);
-    gl.add(new THREE.BoxGeometry(1.8, .5, .06), M4(0, 1.7, .41), W);
-    lg.add(new THREE.SphereGeometry(.08, 6, 4), M4(1.1, .9, 3), col(0xff2a2a)); lg.add(new THREE.SphereGeometry(.08, 6, 4), M4(-1.1, .9, 3), col(0x2aff6a)); bg.add(new THREE.BoxGeometry(.05, .05, .05), M4(0, .5, -4.6), col(0xff2020));
+    g.add(boxG(2.4, .06, 6), M4(0, .76, -1), Gy); g.add(boxG(2.0, 1.3, 2.4), M4(0, 1.4, -.8), Lg); g.add(boxG(2.1, .12, 2.6), M4(0, 2.1, -.8), Gy);
+    g.add(cylG(.06, .06, 2.4, 5), M4(0, 3.2, -1.4), D); g.add(boxG(1, .08, .2), M4(0, 4.2, -1.4), D);
+    g.add(cylG(.35, .45, .5, 10), M4(0, 1.05, 2.2), D); g.add(boxG(.5, .35, .7), M4(0, 1.45, 2.2), Gy); g.add(cylG(.06, .07, 1.4, 8), M4(0, 1.5, 2.9, Math.PI / 2, 0, 0), D);
+    g.add(boxG(.7, .8, .6), M4(0, .4, -4.95), D);
+    gl.add(boxG(1.8, .5, .06), M4(0, 1.7, .41), W);
+    lg.add(sphG(.08, 6, 4), M4(1.1, .9, 3), col(0xff2a2a)); lg.add(sphG(.08, 6, 4), M4(-1.1, .9, 3), col(0x2aff6a)); bg.add(boxG(.05, .05, .05), M4(0, .5, -4.6), col(0xff2020));
   } else if (type === 'warship'){
     hullTo(g, 10.4, -32, 32, 15, -2.2, 1.6, col(0x7a2a24)); hullTo(g, 11, -32, 32.5, 15, -.6, 3.6, P); hullTo(g, 11.04, -32.1, 32.2, 15, 2.9, .25, col(0x3d434a));
-    g.add(new THREE.BoxGeometry(9.6, .1, 50), M4(0, 3.0, -5), Gy);
-    g.add(new THREE.BoxGeometry(7, 4, 15), M4(0, 5, -4), Lg); g.add(new THREE.BoxGeometry(6, 2.4, 5), M4(0, 8.2, 0), Lg); g.add(new THREE.BoxGeometry(7.4, .25, 6.4), M4(0, 9.5, 0), Gy);
-    g.add(new THREE.CylinderGeometry(.25, .4, 10, 8), M4(0, 14, -3), Gy); g.add(new THREE.BoxGeometry(3.4, .3, .6), M4(0, 17, -3), D); g.add(new THREE.BoxGeometry(2.2, 1.4, .3), M4(0, 15.5, -2.6), Lg);
-    g.add(new THREE.BoxGeometry(2.6, 4.6, 3.6), M4(0, 9, -9.5), Gy); g.add(new THREE.BoxGeometry(2.7, .5, 3.7), M4(0, 11.4, -9.5), D);
-    for (const s of [-1, 1]){ g.add(new THREE.BoxGeometry(1.4, 1.2, 4), M4(s * 4.2, 4.4, -12), col(0xe86a2a)); g.add(new THREE.BoxGeometry(.5, .5, 2.2), M4(s * 3.6, 4.0, 6), D); }
-    g.add(new THREE.CylinderGeometry(.04, .04, 8, 4), M4(0, 7, 24, .9, 0, 0), D);
-    gl.add(new THREE.BoxGeometry(5.6, .9, .1), M4(0, 8.5, 2.52), W);
-    lg.add(new THREE.SphereGeometry(.2, 6, 4), M4(3.8, 9.6, 0), col(0xff2a2a)); lg.add(new THREE.SphereGeometry(.2, 6, 4), M4(-3.8, 9.6, 0), col(0x2aff6a)); lg.add(new THREE.SphereGeometry(.25, 6, 4), M4(0, 18.6, -3), col(0xfff6d8));
-    bg.add(new THREE.BoxGeometry(.1, .1, .1), M4(0, 3, -31), col(0xff2020));
+    g.add(boxG(9.6, .1, 50), M4(0, 3.0, -5), Gy);
+    g.add(boxG(7, 4, 15), M4(0, 5, -4), Lg); g.add(boxG(6, 2.4, 5), M4(0, 8.2, 0), Lg); g.add(boxG(7.4, .25, 6.4), M4(0, 9.5, 0), Gy);
+    g.add(cylG(.25, .4, 10, 8), M4(0, 14, -3), Gy); g.add(boxG(3.4, .3, .6), M4(0, 17, -3), D); g.add(boxG(2.2, 1.4, .3), M4(0, 15.5, -2.6), Lg);
+    g.add(boxG(2.6, 4.6, 3.6), M4(0, 9, -9.5), Gy); g.add(boxG(2.7, .5, 3.7), M4(0, 11.4, -9.5), D);
+    for (const s of [-1, 1]){ g.add(boxG(1.4, 1.2, 4), M4(s * 4.2, 4.4, -12), col(0xe86a2a)); g.add(boxG(.5, .5, 2.2), M4(s * 3.6, 4.0, 6), D); }
+    g.add(cylG(.04, .04, 8, 4), M4(0, 7, 24, .9, 0, 0), D);
+    gl.add(boxG(5.6, .9, .1), M4(0, 8.5, 2.52), W);
+    lg.add(sphG(.2, 6, 4), M4(3.8, 9.6, 0), col(0xff2a2a)); lg.add(sphG(.2, 6, 4), M4(-3.8, 9.6, 0), col(0x2aff6a)); lg.add(sphG(.25, 6, 4), M4(0, 18.6, -3), col(0xfff6d8));
+    bg.add(boxG(.1, .1, .1), M4(0, 3, -31), col(0xff2020));
   } else {
     const Bl = col(0x2f7dff), Sl = col(0xc9ced6);
-    g.add(new THREE.SphereGeometry(1, 20, 12), M4(0, 1.7, 0, 0, 0, 0, 1.35, .95, 6.6), W);
-    g.add(new THREE.SphereGeometry(1, 14, 8), M4(0, 1.35, -.6, 0, 0, 0, 1.5, .6, 4.4), Sl);
-    for (const s of [-1, 1]){ g.add(new THREE.BoxGeometry(4.6, .2, 3.8), M4(s * 2.7, 1.35, -1.8, 0, s * .55, 0), Sl); g.add(new THREE.BoxGeometry(3.4, .22, .5), M4(s * 2.9, 1.47, -2.6, 0, s * .55, 0), Bl);
-      g.add(new THREE.BoxGeometry(.16, 2.2, 2.4), M4(s * 1.25, 2.7, -5.1, 0, 0, s * .32), W); g.add(new THREE.CylinderGeometry(.72, .82, 2.6, 12), M4(s * 1.35, 1.45, -6.1, Math.PI / 2, 0, 0), D);
-      g.add(new THREE.BoxGeometry(.4, .5, .6), M4(s * 1.2, .25, 1.6), D); g.add(new THREE.BoxGeometry(.4, .5, .6), M4(s * 1.6, .25, -3.6), D);
-      lg.add(new THREE.CylinderGeometry(.6, .6, .22, 12), M4(s * 1.35, 1.45, -7.45, Math.PI / 2, 0, 0), col(0x55e8ff)); lg.add(new THREE.SphereGeometry(.1, 6, 4), M4(s * 5.2, 1.4, -3.6), s > 0 ? col(0xff2a2a) : col(0x2aff6a)); }
-    g.add(new THREE.BoxGeometry(.4, .5, .6), M4(0, .25, 4.4), D);
-    gl.add(new THREE.SphereGeometry(1, 16, 10, 0, Math.PI * 2, 0, Math.PI * .55), M4(0, 2.05, 2.7, -.1, 0, 0, .9, .75, 2.3), W);
-    bg.add(new THREE.BoxGeometry(.1, .1, .1), M4(0, 1.6, -6.7), col(0xff2020));
+    g.add(sphG(1, 20, 12), M4(0, 1.7, 0, 0, 0, 0, 1.35, .95, 6.6), W);
+    g.add(sphG(1, 14, 8), M4(0, 1.35, -.6, 0, 0, 0, 1.5, .6, 4.4), Sl);
+    for (const s of [-1, 1]){ g.add(boxG(4.6, .2, 3.8), M4(s * 2.7, 1.35, -1.8, 0, s * .55, 0), Sl); g.add(boxG(3.4, .22, .5), M4(s * 2.9, 1.47, -2.6, 0, s * .55, 0), Bl);
+      g.add(boxG(.16, 2.2, 2.4), M4(s * 1.25, 2.7, -5.1, 0, 0, s * .32), W); g.add(cylG(.72, .82, 2.6, 12), M4(s * 1.35, 1.45, -6.1, Math.PI / 2, 0, 0), D);
+      g.add(boxG(.4, .5, .6), M4(s * 1.2, .25, 1.6), D); g.add(boxG(.4, .5, .6), M4(s * 1.6, .25, -3.6), D);
+      lg.add(cylG(.6, .6, .22, 12), M4(s * 1.35, 1.45, -7.45, Math.PI / 2, 0, 0), col(0x55e8ff)); lg.add(sphG(.1, 6, 4), M4(s * 5.2, 1.4, -3.6), s > 0 ? col(0xff2a2a) : col(0x2aff6a)); }
+    g.add(boxG(.4, .5, .6), M4(0, .25, 4.4), D);
+    gl.add(sphG(1, 16, 10, 0, Math.PI * 2, 0, Math.PI * .55), M4(0, 2.05, 2.7, -.1, 0, 0, .9, .75, 2.3), W);
+    bg.add(boxG(.1, .1, .1), M4(0, 1.6, -6.7), col(0xff2020));
   }
   const r = { body: g.build(), glass: gl.build(), lights: lg.build(), brake: bg.build() }; carGeoCache.set(key, r); return r;
 }
@@ -138,13 +138,13 @@ const ARMS_TYPES = new Set(['tank', 'patrol', 'warship', 'spaceship']);
 const carGeoW0 = carGeo;
 carGeo = function(type, paint){ if (ARMS_TYPES.has(type)) return armsGeo(type, paint); return carGeoW0(type, paint); };
 const TANK_TUR = (() => { const g = new GeoBuilder(), P = col(0x5b6b3a), D = col(0x1d1f22);
-  g.add(new THREE.BoxGeometry(2.0, .75, 2.7), M4(0, 0, -.1), P); g.add(new THREE.BoxGeometry(1.7, .6, .8), M4(0, -.05, 1.25, -.3, 0, 0), P);
-  g.add(new THREE.CylinderGeometry(.34, .34, .2, 10), M4(-.45, .45, -.3), D); g.add(new THREE.BoxGeometry(.2, .2, .7), M4(.55, .5, .1), D); g.add(new THREE.BoxGeometry(.06, 1.2, .06), M4(-.8, .9, -1), D); return g.build(); })();
+  g.add(boxG(2.0, .75, 2.7), M4(0, 0, -.1), P); g.add(boxG(1.7, .6, .8), M4(0, -.05, 1.25, -.3, 0, 0), P);
+  g.add(cylG(.34, .34, .2, 10), M4(-.45, .45, -.3), D); g.add(boxG(.2, .2, .7), M4(.55, .5, .1), D); g.add(boxG(.06, 1.2, .06), M4(-.8, .9, -1), D); return g.build(); })();
 const TANK_BAR = (() => { const g = new GeoBuilder(), D = col(0x2a2d24);
-  g.add(new THREE.CylinderGeometry(.12, .15, 3.8, 10), M4(0, 0, 1.9, Math.PI / 2, 0, 0), col(0x4e5a33)); g.add(new THREE.CylinderGeometry(.19, .19, .45, 10), M4(0, 0, 3.85, Math.PI / 2, 0, 0), D); return g.build(); })();
+  g.add(cylG(.12, .15, 3.8, 10), M4(0, 0, 1.9, Math.PI / 2, 0, 0), col(0x4e5a33)); g.add(cylG(.19, .19, .45, 10), M4(0, 0, 3.85, Math.PI / 2, 0, 0), D); return g.build(); })();
 const SHIP_TUR = (() => { const g = new GeoBuilder(), Gy = col(0x8a9199), D = col(0x2a2d30);
-  g.add(new THREE.CylinderGeometry(2.2, 2.4, 1.1, 14), M4(0, .55, 0), Gy); g.add(new THREE.BoxGeometry(3.4, 1.6, 4.2), M4(0, 1.6, 0), Gy);
-  for (const s of [-1, 1]) g.add(new THREE.CylinderGeometry(.17, .22, 7, 8), M4(s * .7, 1.6, 5.4, Math.PI / 2, 0, 0), D); return g.build(); })();
+  g.add(cylG(2.2, 2.4, 1.1, 14), M4(0, .55, 0), Gy); g.add(boxG(3.4, 1.6, 4.2), M4(0, 1.6, 0), Gy);
+  for (const s of [-1, 1]) g.add(cylG(.17, .22, 7, 8), M4(s * .7, 1.6, 5.4, Math.PI / 2, 0, 0), D); return g.build(); })();
 const createCarW0 = createCar;
 createCar = function(type, x, z, yaw, opts = {}){
   const c = createCarW0(type, x, z, yaw, ARMS_TYPES.has(type) ? { ...opts, special: true } : opts);
@@ -196,9 +196,9 @@ let spaceTold = false;
 WEAPONS.laser = { name: '레이저 발사기', dmg: 58, rate: .09, clip: 40, start: 80, spread: .0015, range: 300, auto: true, hold: 'rifle', len: .85, snd: null, laser: true, muzzle: .74 };
 WORDER.push('laser');
 GUN_GEO.laser = (() => { const g = new GeoBuilder(), W = col(0xe9eef4), D = col(0x1b1d22), C = col(0x39c6ff);
-  g.add(new THREE.BoxGeometry(.065, .1, .5), M4(0, .03, .12), W); g.add(new THREE.CylinderGeometry(.03, .045, .34, 10), M4(0, .045, .5, Math.PI / 2, 0, 0), D);
-  for (const z of [.36, .52, .64]) g.add(new THREE.CylinderGeometry(.05, .05, .025, 10), M4(0, .045, z, Math.PI / 2, 0, 0), C);
-  g.add(new THREE.BoxGeometry(.035, .11, .045), M4(0, -.04, 0, .25, 0, 0), D); g.add(new THREE.BoxGeometry(.05, .08, .2), M4(0, .01, -.2), D); g.add(new THREE.BoxGeometry(.03, .04, .14), M4(0, .1, .1), C); return g.build(); })();
+  g.add(boxG(.065, .1, .5), M4(0, .03, .12), W); g.add(cylG(.03, .045, .34, 10), M4(0, .045, .5, Math.PI / 2, 0, 0), D);
+  for (const z of [.36, .52, .64]) g.add(cylG(.05, .05, .025, 10), M4(0, .045, z, Math.PI / 2, 0, 0), C);
+  g.add(boxG(.035, .11, .045), M4(0, -.04, 0, .25, 0, 0), D); g.add(boxG(.05, .08, .2), M4(0, .01, -.2), D); g.add(boxG(.03, .04, .14), M4(0, .1, .1), C); return g.build(); })();
 SHOP.splice(6, 0, { n: '레이저 발사기', w: 'laser', p: 9000, ap: 400, an: 40 });
 const _lz = V3(), _lzf = V3();
 const playerShootW0 = playerShoot;
@@ -242,9 +242,9 @@ function buildBases(){
   const g = new GeoBuilder(), Cn = col(0x8d9096), Cd = col(0x6c6f75), O = col(0x5b6b3a), Y = col(0xf2c230);
   // 군사 기지
   const a = freeSpot(900, -2950, 26);
-  if (a){ g.add(new THREE.BoxGeometry(52, .12, 52), M4(a.x, .06, a.z), Cn); for (let k = -24; k <= 24; k += 6){ for (const s of [-1, 1]){ g.add(new THREE.BoxGeometry(.12, 2.2, .12), M4(a.x + k, 1.1, a.z + s * 26), Cd); g.add(new THREE.BoxGeometry(.12, 2.2, .12), M4(a.x + s * 26, 1.1, a.z + k), Cd); } }
-    for (const s of [-1, 1]) for (let k = 0; k < 4; k++) g.add(new THREE.BoxGeometry(1.2, .5, .7), M4(a.x + s * 8 + k * .3, .25 + (k % 2) * .5, a.z - 20), O);
-    g.add(new THREE.BoxGeometry(10, 4, 8), M4(a.x - 14, 2, a.z + 14), O); g.add(new THREE.BoxGeometry(10.4, .3, 8.4), M4(a.x - 14, 4.1, a.z + 14), Cd);
+  if (a){ g.add(boxG(52, .12, 52), M4(a.x, .06, a.z), Cn); for (let k = -24; k <= 24; k += 6){ for (const s of [-1, 1]){ g.add(boxG(.12, 2.2, .12), M4(a.x + k, 1.1, a.z + s * 26), Cd); g.add(boxG(.12, 2.2, .12), M4(a.x + s * 26, 1.1, a.z + k), Cd); } }
+    for (const s of [-1, 1]) for (let k = 0; k < 4; k++) g.add(boxG(1.2, .5, .7), M4(a.x + s * 8 + k * .3, .25 + (k % 2) * .5, a.z - 20), O);
+    g.add(boxG(10, 4, 8), M4(a.x - 14, 2, a.z + 14), O); g.add(boxG(10.4, .3, 8.4), M4(a.x - 14, 4.1, a.z + 14), Cd);
     XB.push({ x0: a.x - 19, x1: a.x - 9, z0: a.z + 10, z1: a.z + 18, h: 4 });
     poleSign(a.x + 4, a.z - 27.5, '군사 기지', '#3b4a2a', '#e6f2c4', 0);
     const b = { title: '군사 기지', type: 'tank', x: a.x, z: a.z, vx: a.x + 6, vz: a.z, yaw: 0, paint: '#5b6b3a', veh: null, icon: '탱' }; BASES.push(b);
@@ -252,9 +252,9 @@ function buildBases(){
   // 해군 부두 (하버시티 남쪽 바다)
   { const px = 300, z0 = EDGE + 1, len = 76, w = 6;
     LAND.push({ x0: px - w / 2, x1: px + w / 2, z0, z1: z0 + len });
-    g.add(new THREE.BoxGeometry(w, .5, len), M4(px, groundY(px, z0 + len / 2) - .23, z0 + len / 2), Cn);
-    for (let k = 4; k < len; k += 6) for (const s of [-1, 1]) g.add(new THREE.CylinderGeometry(.3, .3, 3.4, 8), M4(px + s * (w / 2 + .1), -1.2, z0 + k), Cd);
-    for (let k = 6; k < len; k += 10) for (const s of [-1, 1]) g.add(new THREE.CylinderGeometry(.18, .22, .6, 8), M4(px + s * (w / 2 - .4), .4, z0 + k), Y);
+    g.add(boxG(w, .5, len), M4(px, groundY(px, z0 + len / 2) - .23, z0 + len / 2), Cn);
+    for (let k = 4; k < len; k += 6) for (const s of [-1, 1]) g.add(cylG(.3, .3, 3.4, 8), M4(px + s * (w / 2 + .1), -1.2, z0 + k), Cd);
+    for (let k = 6; k < len; k += 10) for (const s of [-1, 1]) g.add(cylG(.18, .22, .6, 8), M4(px + s * (w / 2 - .4), .4, z0 + k), Y);
     poleSign(px - 4.5, z0 - 3, '해군 부두', '#1d3557', '#cfe3ff', 0);
     const ws = { title: '해군 부두', type: 'warship', x: px, z: z0 + 40, vx: px + w / 2 + 6.4, vz: z0 + 42, yaw: 0, paint: '#5c636b', veh: null, icon: '함' };
     const pb = { title: '해군 부두', type: 'patrol', x: px, z: z0 + 55, vx: px - w / 2 - 2.4, vz: z0 + 52, yaw: 0, paint: '#6f7880', veh: null, icon: '정' };
@@ -262,9 +262,9 @@ function buildBases(){
     addInter(px + w / 2 - 1.2, z0 + 40, '대형 전함 타기', () => boardBase(ws), 0x5ab4ff); addInter(px - w / 2 + 1.2, z0 + 55, '무장 순찰정 타기', () => boardBase(pb), 0x5ab4ff); }
   // 우주 기지
   const s = freeSpot(-1800, -7000, 22);
-  if (s){ g.add(new THREE.CylinderGeometry(20, 20, .14, 40), M4(s.x, .07, s.z), Cn); g.add(new THREE.CylinderGeometry(9, 9, .16, 32), M4(s.x, .08, s.z), col(0x2b2f36));
-    for (let k = 0; k < 16; k++){ const an = k / 16 * Math.PI * 2; g.add(new THREE.BoxGeometry(.5, .2, .5), M4(s.x + Math.cos(an) * 18.5, .2, s.z + Math.sin(an) * 18.5), col(0x55e8ff)); }
-    g.add(new THREE.BoxGeometry(2.4, 26, 2.4), M4(s.x + 15, 13, s.z - 8), col(0xd0d4da)); g.add(new THREE.BoxGeometry(6, .4, .6), M4(s.x + 12.5, 20, s.z - 8), col(0xd0d4da));
+  if (s){ g.add(cylG(20, 20, .14, 40), M4(s.x, .07, s.z), Cn); g.add(cylG(9, 9, .16, 32), M4(s.x, .08, s.z), col(0x2b2f36));
+    for (let k = 0; k < 16; k++){ const an = k / 16 * Math.PI * 2; g.add(boxG(.5, .2, .5), M4(s.x + Math.cos(an) * 18.5, .2, s.z + Math.sin(an) * 18.5), col(0x55e8ff)); }
+    g.add(boxG(2.4, 26, 2.4), M4(s.x + 15, 13, s.z - 8), col(0xd0d4da)); g.add(boxG(6, .4, .6), M4(s.x + 12.5, 20, s.z - 8), col(0xd0d4da));
     XB.push({ x0: s.x + 13.8, x1: s.x + 16.2, z0: s.z - 9.2, z1: s.z - 6.8, h: 26 });
     poleSign(s.x - 6, s.z - 21, '우주 기지', '#14123a', '#d8d4ff', 0);
     const b = { title: '우주 기지', type: 'spaceship', x: s.x, z: s.z, vx: s.x, vz: s.z, yaw: 0, paint: '#eef1f5', veh: null, icon: '우' }; BASES.push(b);

@@ -23,19 +23,19 @@ Object.assign(VWD, { jetgun: { n: '기관포', rate: .05, dmg: 28, car: .6, spre
 function jetGeo(paint){
   const key = 'jet' + paint; if (carGeoCache.has(key)) return carGeoCache.get(key);
   const g = new GeoBuilder(), gl = new GeoBuilder(), lg = new GeoBuilder(), bg = new GeoBuilder(), P = col(paint), D = col(0x22262b), Wt = col(0xf2f2f2), Lg = col(0x6f7780);
-  g.add(new THREE.SphereGeometry(1, 20, 12), M4(0, 1.8, 0, 0, 0, 0, 1.1, .9, 7.4), P);
-  g.add(new THREE.SphereGeometry(1, 12, 8), M4(0, 1.6, -2.4, 0, 0, 0, 1.6, .6, 3.6), Lg);
+  g.add(sphG(1, 20, 12), M4(0, 1.8, 0, 0, 0, 0, 1.1, .9, 7.4), P);
+  g.add(sphG(1, 12, 8), M4(0, 1.6, -2.4, 0, 0, 0, 1.6, .6, 3.6), Lg);
   for (const s of [-1, 1]){
-    g.add(new THREE.BoxGeometry(5.4, .18, 3.6), M4(s * 3.2, 1.55, -1, 0, s * .62, 0), P);
-    g.add(new THREE.BoxGeometry(.14, 2.4, 2.2), M4(s * 1.0, 3.0, -5.6, 0, 0, s * .25), P);
-    g.add(new THREE.BoxGeometry(2.4, .12, 1.6), M4(s * 1.8, 1.75, -6.1, 0, s * .4, 0), P);
-    g.add(new THREE.CylinderGeometry(.55, .65, 1.3, 12), M4(s * .55, 1.75, -7.2, Math.PI / 2, 0, 0), D);
-    g.add(new THREE.CylinderGeometry(.12, .12, 2.4, 8), M4(s * 3.7, 1.25, -.6, Math.PI / 2, 0, 0), Wt);
-    g.add(new THREE.BoxGeometry(.25, .9, .25), M4(s * 1.6, .45, -1.2), D); lg.add(new THREE.CylinderGeometry(.45, .45, .2, 12), M4(s * .55, 1.75, -7.95, Math.PI / 2, 0, 0), col(0xff9a3c));
-    lg.add(new THREE.SphereGeometry(.09, 6, 4), M4(s * 5.6, 1.6, -2.6), s > 0 ? col(0xff2a2a) : col(0x2aff6a)); }
-  g.add(new THREE.BoxGeometry(.25, .9, .25), M4(0, .45, 4.2), D);
-  gl.add(new THREE.SphereGeometry(1, 16, 10, 0, Math.PI * 2, 0, Math.PI * .55), M4(0, 2.3, 3.0, -.08, 0, 0, .72, .62, 1.9), Wt);
-  bg.add(new THREE.BoxGeometry(.1, .1, .1), M4(0, 3.9, -6.4), col(0xff2020));
+    g.add(boxG(5.4, .18, 3.6), M4(s * 3.2, 1.55, -1, 0, s * .62, 0), P);
+    g.add(boxG(.14, 2.4, 2.2), M4(s * 1.0, 3.0, -5.6, 0, 0, s * .25), P);
+    g.add(boxG(2.4, .12, 1.6), M4(s * 1.8, 1.75, -6.1, 0, s * .4, 0), P);
+    g.add(cylG(.55, .65, 1.3, 12), M4(s * .55, 1.75, -7.2, Math.PI / 2, 0, 0), D);
+    g.add(cylG(.12, .12, 2.4, 8), M4(s * 3.7, 1.25, -.6, Math.PI / 2, 0, 0), Wt);
+    g.add(boxG(.25, .9, .25), M4(s * 1.6, .45, -1.2), D); lg.add(cylG(.45, .45, .2, 12), M4(s * .55, 1.75, -7.95, Math.PI / 2, 0, 0), col(0xff9a3c));
+    lg.add(sphG(.09, 6, 4), M4(s * 5.6, 1.6, -2.6), s > 0 ? col(0xff2a2a) : col(0x2aff6a)); }
+  g.add(boxG(.25, .9, .25), M4(0, .45, 4.2), D);
+  gl.add(sphG(1, 16, 10, 0, Math.PI * 2, 0, Math.PI * .55), M4(0, 2.3, 3.0, -.08, 0, 0, .72, .62, 1.9), Wt);
+  bg.add(boxG(.1, .1, .1), M4(0, 3.9, -6.4), col(0xff2020));
   const r = { body: g.build(), glass: gl.build(), lights: lg.build(), brake: bg.build() }; carGeoCache.set(key, r); return r;
 }
 const carGeoX0 = carGeo;
@@ -120,13 +120,13 @@ const PRES = { spot: null, h: null, guards: [], day: '' };
 function buildResidence(){
   const s = freeSpot(700, -6500, 34); if (!s) return; PRES.spot = s;
   const g = new GeoBuilder(), Wt = col(0xf4f2ec), Gr = col(0x4f8a3a), Gy = col(0xb9bcc2), Bl = col(0x2c4a7a), Rd = col(0xb3261e);
-  g.add(new THREE.BoxGeometry(70, .1, 70), M4(s.x, .05, s.z), Gr);
-  g.add(new THREE.BoxGeometry(34, 11, 14), M4(s.x, 5.5, s.z + 12), Wt); g.add(new THREE.BoxGeometry(36, .8, 15), M4(s.x, 11.4, s.z + 12), Gy); g.add(new THREE.BoxGeometry(12, 4, 8), M4(s.x, 13.6, s.z + 12), Bl);
-  for (let k = -3; k <= 3; k++) g.add(new THREE.CylinderGeometry(.45, .5, 9, 10), M4(s.x + k * 3, 4.5, s.z + 4.4), Wt);
-  g.add(new THREE.BoxGeometry(24, .6, 4), M4(s.x, .3, s.z + 3), Gy);
-  g.add(new THREE.CylinderGeometry(4, 4.2, .8, 20), M4(s.x, .4, s.z - 12), Gy); g.add(new THREE.CylinderGeometry(1, 1, 2.4, 12), M4(s.x, 1.2, s.z - 12), Wt);
-  for (const sx of [-1, 1]){ g.add(new THREE.CylinderGeometry(.1, .1, 12, 6), M4(s.x + sx * 14, 6, s.z - 2), Gy); g.add(new THREE.BoxGeometry(.06, 1.6, 2.6), M4(s.x + sx * 14, 11, s.z - .6), sx > 0 ? Rd : Bl); }
-  for (let k = -34; k <= 34; k += 4){ g.add(new THREE.BoxGeometry(.15, 1.8, .15), M4(s.x + k, .9, s.z - 35), Gy); g.add(new THREE.BoxGeometry(.15, 1.8, .15), M4(s.x + k, .9, s.z + 35), Gy); g.add(new THREE.BoxGeometry(.15, 1.8, .15), M4(s.x - 35, .9, s.z + k), Gy); g.add(new THREE.BoxGeometry(.15, 1.8, .15), M4(s.x + 35, .9, s.z + k), Gy); }
+  g.add(boxG(70, .1, 70), M4(s.x, .05, s.z), Gr);
+  g.add(boxG(34, 11, 14), M4(s.x, 5.5, s.z + 12), Wt); g.add(boxG(36, .8, 15), M4(s.x, 11.4, s.z + 12), Gy); g.add(boxG(12, 4, 8), M4(s.x, 13.6, s.z + 12), Bl);
+  for (let k = -3; k <= 3; k++) g.add(cylG(.45, .5, 9, 10), M4(s.x + k * 3, 4.5, s.z + 4.4), Wt);
+  g.add(boxG(24, .6, 4), M4(s.x, .3, s.z + 3), Gy);
+  g.add(cylG(4, 4.2, .8, 20), M4(s.x, .4, s.z - 12), Gy); g.add(cylG(1, 1, 2.4, 12), M4(s.x, 1.2, s.z - 12), Wt);
+  for (const sx of [-1, 1]){ g.add(cylG(.1, .1, 12, 6), M4(s.x + sx * 14, 6, s.z - 2), Gy); g.add(boxG(.06, 1.6, 2.6), M4(s.x + sx * 14, 11, s.z - .6), sx > 0 ? Rd : Bl); }
+  for (let k = -34; k <= 34; k += 4){ g.add(boxG(.15, 1.8, .15), M4(s.x + k, .9, s.z - 35), Gy); g.add(boxG(.15, 1.8, .15), M4(s.x + k, .9, s.z + 35), Gy); g.add(boxG(.15, 1.8, .15), M4(s.x - 35, .9, s.z + k), Gy); g.add(boxG(.15, 1.8, .15), M4(s.x + 35, .9, s.z + k), Gy); }
   XB.push({ x0: s.x - 17, x1: s.x + 17, z0: s.z + 5, z1: s.z + 19, h: 11 });
   scene.add(new THREE.Mesh(g.build(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8 })));
   poleSign(s.x + 6, s.z - 36, '대통령 관저', '#1c2a4a', '#f2e6b8', 0);
@@ -151,13 +151,13 @@ const OUTPOST = { spot: null, ammoT: 0 };
 function buildOutpost(){
   const s = freeSpot(-900, -2900, 34); if (!s) return; OUTPOST.spot = s;
   const g = new GeoBuilder(), Cn = col(0x8d9096), Wl = col(0x6c7078), Hq = col(0x3d4652), Rd = col(0xd93a2b);
-  g.add(new THREE.BoxGeometry(72, .12, 72), M4(s.x, .06, s.z), Cn);
+  g.add(boxG(72, .12, 72), M4(s.x, .06, s.z), Cn);
   for (const [ax, az, w, d] of [[-21, -36, 30, 1], [21, -36, 30, 1], [-21, 36, 30, 1], [21, 36, 30, 1], [-36, -21, 1, 30], [-36, 21, 1, 30], [36, -21, 1, 30], [36, 21, 1, 30]]){
-    g.add(new THREE.BoxGeometry(w, 2.6, d), M4(s.x + ax, 1.3, s.z + az), Wl); XB.push({ x0: s.x + ax - w / 2, x1: s.x + ax + w / 2, z0: s.z + az - d / 2, z1: s.z + az + d / 2, h: 2.6 }); }
-  g.add(new THREE.BoxGeometry(20, 7, 12), M4(s.x - 10, 3.5, s.z + 18), Hq); g.add(new THREE.BoxGeometry(21, .5, 13), M4(s.x - 10, 7.2, s.z + 18), Wl);
-  g.add(new THREE.BoxGeometry(3, 4, .2), M4(s.x - 10, 2, s.z + 11.9), col(0x1d1f22)); XB.push({ x0: s.x - 20, x1: s.x, z0: s.z + 12, z1: s.z + 24, h: 7 });
-  g.add(new THREE.CylinderGeometry(.12, .12, 14, 6), M4(s.x + 12, 7, s.z + 14), Wl); g.add(new THREE.BoxGeometry(.06, 2, 3.2), M4(s.x + 12, 13, s.z + 15.7), Rd);
-  g.add(new THREE.CylinderGeometry(9, 9, .14, 32), M4(s.x + 14, .1, s.z - 14), col(0x2b2f36)); for (let k = 0; k < 12; k++){ const a = k / 12 * 6.28; g.add(new THREE.BoxGeometry(.4, .18, .4), M4(s.x + 14 + Math.cos(a) * 8.4, .2, s.z - 14 + Math.sin(a) * 8.4), col(0xffb020)); }
+    g.add(boxG(w, 2.6, d), M4(s.x + ax, 1.3, s.z + az), Wl); XB.push({ x0: s.x + ax - w / 2, x1: s.x + ax + w / 2, z0: s.z + az - d / 2, z1: s.z + az + d / 2, h: 2.6 }); }
+  g.add(boxG(20, 7, 12), M4(s.x - 10, 3.5, s.z + 18), Hq); g.add(boxG(21, .5, 13), M4(s.x - 10, 7.2, s.z + 18), Wl);
+  g.add(boxG(3, 4, .2), M4(s.x - 10, 2, s.z + 11.9), col(0x1d1f22)); XB.push({ x0: s.x - 20, x1: s.x, z0: s.z + 12, z1: s.z + 24, h: 7 });
+  g.add(cylG(.12, .12, 14, 6), M4(s.x + 12, 7, s.z + 14), Wl); g.add(boxG(.06, 2, 3.2), M4(s.x + 12, 13, s.z + 15.7), Rd);
+  g.add(cylG(9, 9, .14, 32), M4(s.x + 14, .1, s.z - 14), col(0x2b2f36)); for (let k = 0; k < 12; k++){ const a = k / 12 * 6.28; g.add(boxG(.4, .18, .4), M4(s.x + 14 + Math.cos(a) * 8.4, .2, s.z - 14 + Math.sin(a) * 8.4), col(0xffb020)); }
   scene.add(new THREE.Mesh(g.build(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85 })));
   poleSign(s.x - 4, s.z - 37, '나의 전초기지', '#5a2d82', '#f2e6ff', 0);
   const jb = { title: '나의 전초기지', type: 'jet', x: s.x, z: s.z, vx: s.x + 14, vz: s.z - 14, yaw: 0, paint: '#6b747d', veh: null, icon: '기' }; BASES.push(jb);
@@ -174,16 +174,16 @@ const HOME = { x: 9000, z: 9000, inside: false, back: null, door: null, light: n
 function buildInterior(){
   const x = HOME.x, z = HOME.z, g = new GeoBuilder(), Fl = col(0xa07a52), Wl = col(0xe9e2d6), Ce = col(0xf4f1ea), D = col(0x2a2c30), So = col(0x3a5a7a), Rg = col(0xb05a3a), Wd = col(0x7a5236), Wh = col(0xf2f2f2);
   LAND.push({ x0: x - 8, x1: x + 8, z0: z - 6, z1: z + 6 });
-  g.add(new THREE.BoxGeometry(16, .2, 12), M4(x, -.1, z), Fl); g.add(new THREE.BoxGeometry(16, .2, 12), M4(x, 3.3, z), Ce);
-  for (const [ax, az, w, d] of [[0, -6, 16, .3], [0, 6, 16, .3], [-8, 0, .3, 12], [8, 0, .3, 12]]){ g.add(new THREE.BoxGeometry(w, 3.4, d), M4(x + ax, 1.6, z + az), Wl); XB.push({ x0: x + ax - w / 2 - .05, x1: x + ax + w / 2 + .05, z0: z + az - d / 2 - .05, z1: z + az + d / 2 + .05, h: 3.4 }); }
-  g.add(new THREE.BoxGeometry(1.3, 2.2, .1), M4(x, 1.1, z - 5.8), Wd);
-  g.add(new THREE.BoxGeometry(3.4, .5, 1.1), M4(x - 3, .25, z + 1), So); g.add(new THREE.BoxGeometry(3.4, .8, .3), M4(x - 3, .6, z + 1.5), So);
-  g.add(new THREE.BoxGeometry(4, .02, 3), M4(x - 3, .01, z - .6), Rg); g.add(new THREE.BoxGeometry(1.6, .4, .8), M4(x - 3, .2, z - .8), Wd);
-  g.add(new THREE.BoxGeometry(2.4, 1.4, .1), M4(x - 3, 1.5, z - 5.7), D); g.add(new THREE.BoxGeometry(2.2, .5, .5), M4(x - 3, .25, z - 5.5), Wd);
-  g.add(new THREE.BoxGeometry(2.2, .5, 3.2), M4(x + 5.4, .25, z + 3.6), Wh); g.add(new THREE.BoxGeometry(2.2, .9, .2), M4(x + 5.4, .7, z + 5.3), Wd); g.add(new THREE.BoxGeometry(.7, .15, .5), M4(x + 5.4, .55, z + 4.8), Wh);
-  g.add(new THREE.BoxGeometry(4, .9, .7), M4(x + 5.3, .45, z - 5.4), Wd); g.add(new THREE.BoxGeometry(4, .05, .75), M4(x + 5.3, .92, z - 5.4), Wh); g.add(new THREE.BoxGeometry(1, 2, .7), M4(x + 7.2, 1, z - 3.6), Wh);
-  g.add(new THREE.CylinderGeometry(.5, .5, .04, 16), M4(x, 3.18, z), col(0xfff3c4));
-  for (const [px, pz] of [[-7.4, 5.4], [7.4, 0]]){ g.add(new THREE.CylinderGeometry(.25, .2, .5, 8), M4(x + px, .25, z + pz), Rg); g.add(new THREE.SphereGeometry(.45, 8, 6), M4(x + px, .8, z + pz), col(0x3f7a35)); }
+  g.add(boxG(16, .2, 12), M4(x, -.1, z), Fl); g.add(boxG(16, .2, 12), M4(x, 3.3, z), Ce);
+  for (const [ax, az, w, d] of [[0, -6, 16, .3], [0, 6, 16, .3], [-8, 0, .3, 12], [8, 0, .3, 12]]){ g.add(boxG(w, 3.4, d), M4(x + ax, 1.6, z + az), Wl); XB.push({ x0: x + ax - w / 2 - .05, x1: x + ax + w / 2 + .05, z0: z + az - d / 2 - .05, z1: z + az + d / 2 + .05, h: 3.4 }); }
+  g.add(boxG(1.3, 2.2, .1), M4(x, 1.1, z - 5.8), Wd);
+  g.add(boxG(3.4, .5, 1.1), M4(x - 3, .25, z + 1), So); g.add(boxG(3.4, .8, .3), M4(x - 3, .6, z + 1.5), So);
+  g.add(boxG(4, .02, 3), M4(x - 3, .01, z - .6), Rg); g.add(boxG(1.6, .4, .8), M4(x - 3, .2, z - .8), Wd);
+  g.add(boxG(2.4, 1.4, .1), M4(x - 3, 1.5, z - 5.7), D); g.add(boxG(2.2, .5, .5), M4(x - 3, .25, z - 5.5), Wd);
+  g.add(boxG(2.2, .5, 3.2), M4(x + 5.4, .25, z + 3.6), Wh); g.add(boxG(2.2, .9, .2), M4(x + 5.4, .7, z + 5.3), Wd); g.add(boxG(.7, .15, .5), M4(x + 5.4, .55, z + 4.8), Wh);
+  g.add(boxG(4, .9, .7), M4(x + 5.3, .45, z - 5.4), Wd); g.add(boxG(4, .05, .75), M4(x + 5.3, .92, z - 5.4), Wh); g.add(boxG(1, 2, .7), M4(x + 7.2, 1, z - 3.6), Wh);
+  g.add(cylG(.5, .5, .04, 16), M4(x, 3.18, z), col(0xfff3c4));
+  for (const [px, pz] of [[-7.4, 5.4], [7.4, 0]]){ g.add(cylG(.25, .2, .5, 8), M4(x + px, .25, z + pz), Rg); g.add(sphG(.45, 8, 6), M4(x + px, .8, z + pz), col(0x3f7a35)); }
   const m = new THREE.Mesh(g.build(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85, side: THREE.DoubleSide })); scene.add(m);
   HOME.light = new THREE.PointLight(0xfff0d0, 0, 20, 1.5); HOME.light.position.set(x, 2.8, z); scene.add(HOME.light);
   addInter(x, z - 4.6, '밖으로 나가기', leaveHome, 0x5ab4ff);

@@ -18,9 +18,9 @@ updateDynRes = function(){
   const now = performance.now(), gap = now - LAD.last; LAD.last = now; if (gap > 700){ LAD.ft.length = 0; DR.t = now; return; } LAD.ft.push(gap); if (now - DR.t < 1000 || LAD.ft.length < 5) return;
   const F = LAD.ft.sort((a, b) => a - b), fps = 1000 / F[F.length >> 1], s = now / 1000; LAD.ft = []; DR.t = now; DR.fps = fps;
   if (document.hidden || (started && paused) || LAD.skip-- > 0) return;
-  LAD.bad = fps < 41 ? LAD.bad + 1 : 0; LAD.good = fps > 55 ? LAD.good + 1 : 0;
-  if (fps < 26 || LAD.bad >= 2){ if (s - LAD.upT < 9){ LAD.cap = LAD.i; LAD.capT = s + 120; } LAD.bad = LAD.good = 0; ladStep(fps < 26 ? 2 : 1); }
-  else if (LAD.good >= 6 && LAD.i > 0){ LAD.good = 0; if (s > LAD.capT || LAD.i - 1 > LAD.cap){ LAD.upT = s; ladStep(-1); } }
+  LAD.bad = fps < 36 ? LAD.bad + 1 : 0; LAD.good = fps > 55 ? LAD.good + 1 : 0;
+  if (fps < 24 || LAD.bad >= 2){ if (s - LAD.upT < 9){ LAD.cap = LAD.i; LAD.capT = s + 120; } LAD.bad = LAD.good = 0; ladStep(fps < 24 ? 2 : 1); }
+  else if (LAD.good >= (LAD.cap < 0 ? 3 : 8) && LAD.i > 0){ LAD.good = 0; if (s > LAD.capT || LAD.i - 1 > LAD.cap){ LAD.upT = s; ladStep(-1); } }
   if (LAD.i !== LAD.saved && LAD.next === null && s - LAD.upT > 20){ LAD.saved = LAD.i; try { localStorage.setItem('streetheat.lv', LAD.i); } catch (e){} }
 };
 const applySettingsLI = applySettings;

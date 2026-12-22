@@ -44,7 +44,7 @@ function scorchMark(x, z){ if (!scorches) return; _dq.copy(FLAT); _dp.set(x, .04
 // ---------- 수류탄·로켓 ----------
 const projs = [];
 const GREN_GEO = new THREE.SphereGeometry(.1, 10, 8), GREN_MAT = new THREE.MeshStandardMaterial({ color: 0x3d4a2c, roughness: .6 });
-const ROCKET_GEO = (() => { const g = new GeoBuilder(); g.add(new THREE.CylinderGeometry(.06, .06, .5, 8), M4(0, 0, 0, Math.PI / 2), col(0x5a6040)); g.add(new THREE.ConeGeometry(.07, .18, 8), M4(0, 0, .34, Math.PI / 2), col(0x8a2a1a)); return g.build(); })();
+const ROCKET_GEO = (() => { const g = new GeoBuilder(); g.add(cylG(.06, .06, .5, 8), M4(0, 0, 0, Math.PI / 2), col(0x5a6040)); g.add(coneG(.07, .18, 8), M4(0, 0, .34, Math.PI / 2), col(0x8a2a1a)); return g.build(); })();
 function throwGrenade(){
   const P = player; if (P.grenades <= 0 || P.inCar || P.dead){ if (P.grenades <= 0) notify('수류탄이 없어요', 1.5); return; }
   P.grenades--; P.anim.punch = 1; lastPlayerShotT = gameT;

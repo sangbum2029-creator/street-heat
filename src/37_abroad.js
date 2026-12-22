@@ -87,24 +87,24 @@ CAR_KEYS.push('plane');
 function planeGeo(paint){
   const key = 'plane' + paint; if (carGeoCache.has(key)) return carGeoCache.get(key);
   const g = new GeoBuilder(), gl = new GeoBuilder(), lg = new GeoBuilder(), bg = new GeoBuilder(), P = col(paint), Wt = col(0xf4f5f7), Gy = col(0xb4bac2), D = col(0x25282d);
-  g.add(new THREE.CylinderGeometry(2.1, 2.1, 30, 20), M4(0, 3.6, 0, Math.PI / 2, 0, 0), Wt);
-  g.add(new THREE.SphereGeometry(1, 20, 12), M4(0, 3.6, 15, 0, 0, 0, 2.1, 2.1, 3.4), Wt);
-  g.add(new THREE.SphereGeometry(1, 16, 10), M4(0, 3.9, -15, 0, 0, 0, 2.1, 1.9, 4.4), Wt);
-  g.add(new THREE.BoxGeometry(4.3, .5, 26), M4(0, 2.0, 0), P);
+  g.add(cylG(2.1, 2.1, 30, 20), M4(0, 3.6, 0, Math.PI / 2, 0, 0), Wt);
+  g.add(sphG(1, 20, 12), M4(0, 3.6, 15, 0, 0, 0, 2.1, 2.1, 3.4), Wt);
+  g.add(sphG(1, 16, 10), M4(0, 3.9, -15, 0, 0, 0, 2.1, 1.9, 4.4), Wt);
+  g.add(boxG(4.3, .5, 26), M4(0, 2.0, 0), P);
   for (const s of [-1, 1]){
-    g.add(new THREE.BoxGeometry(.08, .5, 28), M4(s * 2.08, 3.3, 0), P);
-    g.add(new THREE.BoxGeometry(16, .5, 5.2), M4(s * 9.4, 2.6, -1, 0, s * .45, 0), Gy);
-    g.add(new THREE.CylinderGeometry(1.1, 1.0, 4.6, 14), M4(s * 7.2, 1.6, 1.8, Math.PI / 2, 0, 0), Gy); g.add(new THREE.CylinderGeometry(.9, .9, .2, 14), M4(s * 7.2, 1.6, 4.1, Math.PI / 2, 0, 0), D);
-    g.add(new THREE.BoxGeometry(6, .3, 2.6), M4(s * 3.8, 4.2, -15.5, 0, s * .45, 0), Gy);
-    g.add(new THREE.BoxGeometry(.4, 1.6, .4), M4(s * 2.4, .8, -1.5), D); g.add(new THREE.CylinderGeometry(.55, .55, .5, 10), M4(s * 2.4, .45, -1.5, 0, 0, Math.PI / 2), D);
-    lg.add(new THREE.SphereGeometry(.22, 6, 4), M4(s * 16.6, 2.7, -4.6), s > 0 ? col(0x2aff6a) : col(0xff2a2a));
-    gl.add(new THREE.BoxGeometry(.06, .45, 24), M4(s * 2.06, 4.2, -.5), D);
+    g.add(boxG(.08, .5, 28), M4(s * 2.08, 3.3, 0), P);
+    g.add(boxG(16, .5, 5.2), M4(s * 9.4, 2.6, -1, 0, s * .45, 0), Gy);
+    g.add(cylG(1.1, 1.0, 4.6, 14), M4(s * 7.2, 1.6, 1.8, Math.PI / 2, 0, 0), Gy); g.add(cylG(.9, .9, .2, 14), M4(s * 7.2, 1.6, 4.1, Math.PI / 2, 0, 0), D);
+    g.add(boxG(6, .3, 2.6), M4(s * 3.8, 4.2, -15.5, 0, s * .45, 0), Gy);
+    g.add(boxG(.4, 1.6, .4), M4(s * 2.4, .8, -1.5), D); g.add(cylG(.55, .55, .5, 10), M4(s * 2.4, .45, -1.5, 0, 0, Math.PI / 2), D);
+    lg.add(sphG(.22, 6, 4), M4(s * 16.6, 2.7, -4.6), s > 0 ? col(0x2aff6a) : col(0xff2a2a));
+    gl.add(boxG(.06, .45, 24), M4(s * 2.06, 4.2, -.5), D);
   }
-  g.add(new THREE.BoxGeometry(.5, 7, 5.4), M4(0, 7.6, -16.6, -.35, 0, 0), P);
-  g.add(new THREE.BoxGeometry(.4, 1.5, .4), M4(0, .75, 12), D); g.add(new THREE.CylinderGeometry(.45, .45, .5, 10), M4(0, .4, 12, 0, 0, Math.PI / 2), D);
-  gl.add(new THREE.BoxGeometry(2.6, .7, .3), M4(0, 4.5, 17.6, -.6, 0, 0), D);
-  lg.add(new THREE.SphereGeometry(.25, 6, 4), M4(0, 11, -19), col(0xfff6d8));
-  bg.add(new THREE.SphereGeometry(.3, 6, 4), M4(0, 5.8, -6), col(0xff2020));
+  g.add(boxG(.5, 7, 5.4), M4(0, 7.6, -16.6, -.35, 0, 0), P);
+  g.add(boxG(.4, 1.5, .4), M4(0, .75, 12), D); g.add(cylG(.45, .45, .5, 10), M4(0, .4, 12, 0, 0, Math.PI / 2), D);
+  gl.add(boxG(2.6, .7, .3), M4(0, 4.5, 17.6, -.6, 0, 0), D);
+  lg.add(sphG(.25, 6, 4), M4(0, 11, -19), col(0xfff6d8));
+  bg.add(sphG(.3, 6, 4), M4(0, 5.8, -6), col(0xff2020));
   const r = { body: g.build(), glass: gl.build(), lights: lg.build(), brake: bg.build() }; carGeoCache.set(key, r); return r;
 }
 const carGeoA2 = carGeo;
@@ -152,12 +152,12 @@ heliStep = function(c, dt, thr, st, lift, driven){ if (c.t.plane) return planeSt
 
 // ---------- 도형 도우미 ----------
 const _q4 = new THREE.Quaternion(), _up4 = new THREE.Vector3(0, 1, 0), _d4 = new THREE.Vector3();
-const gBox = (g, w, h, d, x, y, z, c, rx = 0, ry = 0, rz = 0) => g.add(new THREE.BoxGeometry(w, h, d), M4(x, y, z, rx, ry, rz), col(c));
-const gCyl = (g, r1, r2, h, x, y, z, c, seg = 10, rx = 0, ry = 0, rz = 0) => g.add(new THREE.CylinderGeometry(r1, r2, h, seg), M4(x, y, z, rx, ry, rz), col(c));
-const gCone = (g, r, h, x, y, z, c, seg = 8, ry = 0) => g.add(new THREE.ConeGeometry(r, h, seg), M4(x, y, z, 0, ry, 0), col(c));
-const gSph = (g, x, y, z, sx, sy, sz, c, seg = 14) => g.add(new THREE.SphereGeometry(1, seg, Math.max(6, seg >> 1)), M4(x, y, z, 0, 0, 0, sx, sy, sz), col(c));
+const gBox = (g, w, h, d, x, y, z, c, rx = 0, ry = 0, rz = 0) => g.add(UBOX, M4(x, y, z, rx, ry, rz, w || 1e-3, h || 1e-3, d || 1e-3), c);
+const gCyl = (g, r1, r2, h, x, y, z, c, seg = 10, rx = 0, ry = 0, rz = 0) => { const R = Math.max(r1, r2); return g.add(cylG(+(r1 / R).toFixed(4), +(r2 / R).toFixed(4), 1, seg), M4(x, y, z, rx, ry, rz, R, h, R), c); };
+const gCone = (g, r, h, x, y, z, c, seg = 8, ry = 0) => g.add(coneG(1, 1, seg), M4(x, y, z, 0, ry, 0, r, h, r), c);
+const gSph = (g, x, y, z, sx, sy, sz, c, seg = 14) => g.add(sphG(1, seg, Math.max(6, seg >> 1)), M4(x, y, z, 0, 0, 0, sx, sy, sz), c);
 function gBeam(g, ax, ay, az, bx, by, bz, w, c){ _d4.set(bx - ax, by - ay, bz - az); const L = _d4.length(); _q4.setFromUnitVectors(_up4, _d4.normalize());
-  g.add(new THREE.BoxGeometry(w, L, w), new THREE.Matrix4().compose(new THREE.Vector3((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2), _q4, new THREE.Vector3(1, 1, 1)), col(c)); }
+  g.add(boxG(w, L, w), new THREE.Matrix4().compose(new THREE.Vector3((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2), _q4, new THREE.Vector3(1, 1, 1)), col(c)); }
 const xbox = (x0, x1, z0, z1, h) => XB.push({ x0, x1, z0, z1, h });
 function snowPeak(g, x, z, r, h, c){ gCone(g, r, h, x, h / 2 - 6, z, c, 9); const hc = h * .3; gCone(g, r * .3 * 1.03, hc * 1.03, x, h - 6 - hc / 2 + .5, z, 0xf4f7fa, 9); MOUNTS.push({ x, z, r: r * .92, h }); }
 
@@ -262,7 +262,7 @@ const ANIM_GEO = {
   elephant(g){ const C = 0x8a8a8a; gSph(g, 0, 2.1, 0, 1.1, 1, 1.55, C); gSph(g, 0, 2.5, 1.65, .72, .72, .72, C); for (const s of [-1, 1]){ gBox(g, .1, 1.1, .9, s * .78, 2.5, 1.45, 0x7a7a7a, 0, s * .4); gCone(g, .1, .7, s * .3, 1.9, 2.2, 0xf2efe6, 6); } gBeam(g, 0, 2.2, 2.2, 0, .5, 2.5, .3, C); for (const [a, b] of [[-.55, -.85], [.55, -.85], [-.55, .85], [.55, .85]]) gCyl(g, .3, .3, 1.5, a, .75, b, C, 8); },
   zebra(g){ const W = 0xf2f2f2, K = 0x1a1a1a; gSph(g, 0, 1.3, 0, .4, .45, .8, W); for (let k = 0; k < 5; k++) gBox(g, .84, .2, .1, 0, 1.45, -.5 + k * .25, K); gBeam(g, 0, 1.4, .6, 0, 2.05, .95, .26, W); gSph(g, 0, 2.05, 1.1, .17, .2, .36, K); for (const [a, b] of [[-.22, -.5], [.22, -.5], [-.22, .5], [.22, .5]]) gBox(g, .13, 1.1, .13, a, .55, b, W); },
   kangaroo(g){ const C = 0xb5764a; gSph(g, 0, 1.15, 0, .36, .58, .4, C); gSph(g, 0, 1.85, .22, .16, .2, .26, C); for (const s of [-1, 1]){ gBox(g, .06, .22, .06, s * .08, 2.05, .18, C); gBox(g, .14, .1, .5, s * .15, .06, .12, C); } gBeam(g, 0, .9, -.3, 0, .1, -1.3, .16, C); },
-  penguin(g){ gSph(g, 0, .45, 0, .28, .42, .26, 0x1a1a1f); gSph(g, 0, .43, .09, .22, .36, .18, 0xf4f4f4); gSph(g, 0, .9, 0, .17, .17, .17, 0x1a1a1f); g.add(new THREE.ConeGeometry(.05, .16, 6), M4(0, .88, .2, Math.PI / 2, 0, 0), col(0xf08a24)); for (const s of [-1, 1]) gBox(g, .1, .03, .14, s * .08, .02, .06, 0xf08a24); },
+  penguin(g){ gSph(g, 0, .45, 0, .28, .42, .26, 0x1a1a1f); gSph(g, 0, .43, .09, .22, .36, .18, 0xf4f4f4); gSph(g, 0, .9, 0, .17, .17, .17, 0x1a1a1f); g.add(coneG(.05, .16, 6), M4(0, .88, .2, Math.PI / 2, 0, 0), col(0xf08a24)); for (const s of [-1, 1]) gBox(g, .1, .03, .14, s * .08, .02, .06, 0xf08a24); },
   llama(g){ const C = 0xe8dcc6; gSph(g, 0, 1.35, 0, .38, .42, .75, C); gBeam(g, 0, 1.5, .5, 0, 2.3, .62, .24, C); gSph(g, 0, 2.38, .76, .15, .17, .3, C); for (const s of [-1, 1]) gBox(g, .05, .2, .05, s * .07, 2.55, .68, C); for (const [a, b] of [[-.2, -.5], [.2, -.5], [-.2, .5], [.2, .5]]) gBox(g, .13, 1.1, .13, a, .55, b, C); },
   panda(g){ const W = 0xf4f4f0, K = 0x1a1a1a; gSph(g, 0, .8, 0, .6, .55, .8, W); gBox(g, 1.15, .6, .45, 0, .9, .3, K); gSph(g, 0, 1.2, .78, .38, .36, .36, W); for (const s of [-1, 1]){ gSph(g, s * .26, 1.5, .78, .11, .11, .08, K, 6); gSph(g, s * .13, 1.24, 1.08, .08, .1, .05, K, 6); } for (const [a, b] of [[-.32, -.45], [.32, -.45], [-.32, .45], [.32, .45]]) gCyl(g, .2, .2, .6, a, .3, b, K, 8); },
   deer(g){ const C = 0x9a6a3a; gSph(g, 0, 1.05, 0, .28, .3, .62, C); gBeam(g, 0, 1.15, .45, 0, 1.6, .7, .18, C); gSph(g, 0, 1.66, .84, .12, .13, .24, C); for (let k = 0; k < 6; k++) gSph(g, (k % 2 ? .18 : -.18), 1.1, -.3 + k * .12, .05, .05, .05, 0xf2e6cc, 5); for (const [a, b] of [[-.17, -.45], [.17, -.45], [-.17, .45], [.17, .45]]) gBox(g, .08, .9, .08, a, .45, b, C); },
@@ -312,14 +312,14 @@ function findRunway(list){
 const LM_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85 });
 function buildAirport(ap, home, snow){
   const g = new GeoBuilder(), As = col(snow ? 0xc9d2da : 0x3b3e44), Wh = col(snow ? 0x4a6a8a : 0xf2f2ee), Ap = col(0x70747a), Gl = col(0x7fb6d9), Tw = col(0xe6e8eb), Rf = col(0x9aa0a8), x = ap.x, z = ap.z, L = RW_HALF * 2;
-  g.add(new THREE.BoxGeometry(36, .08, L + 20), M4(x, 0, z), As);
-  for (let k = -RW_HALF + 20; k <= RW_HALF - 20; k += 24) g.add(new THREE.BoxGeometry(.7, .02, 11), M4(x, .05, z + k), Wh);
-  for (const s of [-1, 1]){ g.add(new THREE.BoxGeometry(.5, .02, L + 16), M4(x + s * 16.5, .05, z), Wh); for (let k = -6; k <= 6; k += 2) g.add(new THREE.BoxGeometry(1, .02, 14), M4(x + k * 1.6, .05, z + s * (RW_HALF - 2)), Wh);
-    for (let k = -RW_HALF; k <= RW_HALF; k += 20) g.add(new THREE.BoxGeometry(.5, .5, .5), M4(x + s * 18.5, .25, z + k), col(s > 0 ? 0x5ab4ff : 0xffe28a)); }
-  g.add(new THREE.BoxGeometry(62, .07, 84), M4(x + 49, 0, z - 40), Ap);
-  g.add(new THREE.BoxGeometry(18, 9, 46), M4(x + 92, 4.5, z - 40), Tw); g.add(new THREE.BoxGeometry(.3, 6, 44), M4(x + 82.9, 4.6, z - 40), Gl); g.add(new THREE.BoxGeometry(20, .7, 48), M4(x + 92, 9.35, z - 40), Rf);
-  g.add(new THREE.BoxGeometry(6, 3.6, .3), M4(x + 80, 1.8, z - 47), Rf);
-  g.add(new THREE.CylinderGeometry(2.2, 2.6, 24, 12), M4(x + 92, 12, z + 6), Tw); g.add(new THREE.CylinderGeometry(4.2, 3.4, 4, 12), M4(x + 92, 25, z + 6), Gl); g.add(new THREE.CylinderGeometry(4.6, 4.6, .6, 12), M4(x + 92, 27.3, z + 6), Rf);
+  g.add(boxG(36, .08, L + 20), M4(x, 0, z), As);
+  for (let k = -RW_HALF + 20; k <= RW_HALF - 20; k += 24) g.add(boxG(.7, .02, 11), M4(x, .05, z + k), Wh);
+  for (const s of [-1, 1]){ g.add(boxG(.5, .02, L + 16), M4(x + s * 16.5, .05, z), Wh); for (let k = -6; k <= 6; k += 2) g.add(boxG(1, .02, 14), M4(x + k * 1.6, .05, z + s * (RW_HALF - 2)), Wh);
+    for (let k = -RW_HALF; k <= RW_HALF; k += 20) g.add(boxG(.5, .5, .5), M4(x + s * 18.5, .25, z + k), col(s > 0 ? 0x5ab4ff : 0xffe28a)); }
+  g.add(boxG(62, .07, 84), M4(x + 49, 0, z - 40), Ap);
+  g.add(boxG(18, 9, 46), M4(x + 92, 4.5, z - 40), Tw); g.add(boxG(.3, 6, 44), M4(x + 82.9, 4.6, z - 40), Gl); g.add(boxG(20, .7, 48), M4(x + 92, 9.35, z - 40), Rf);
+  g.add(boxG(6, 3.6, .3), M4(x + 80, 1.8, z - 47), Rf);
+  g.add(cylG(2.2, 2.6, 24, 12), M4(x + 92, 12, z + 6), Tw); g.add(cylG(4.2, 3.4, 4, 12), M4(x + 92, 25, z + 6), Gl); g.add(cylG(4.6, 4.6, .6, 12), M4(x + 92, 27.3, z + 6), Rf);
   XB.push({ x0: x + 83, x1: x + 101, z0: z - 63, z1: z - 17, h: 9 }, { x0: x + 89.5, x1: x + 94.5, z0: z + 3.5, z1: z + 8.5, h: 27 });
   const m = new THREE.Mesh(g.build(), LM_MAT); m.receiveShadow = true; scene.add(m);
   absign(x + 76, z - 70, ap.name, '#0f3d5e', '#e6f3ff', 0);
@@ -354,7 +354,7 @@ function buildAbroad(){
   const rock = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true }), tmat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9 }), amat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9 });
   for (const A of ABROAD){
     const L = A.land, g = new GeoBuilder(), w = L.x1 - L.x0, d = L.z1 - L.z0, cx = (L.x0 + L.x1) / 2, cz = (L.z0 + L.z1) / 2;
-    g.add(new THREE.BoxGeometry(w + 70, 4, d + 70), M4(cx, -2.6, cz), col(A.beach)); g.add(new THREE.BoxGeometry(w, 4, d), M4(cx, -2.03, cz), col(A.ground));
+    g.add(boxG(w + 70, 4, d + 70), M4(cx, -2.6, cz), col(A.beach)); g.add(boxG(w, 4, d), M4(cx, -2.03, cz), col(A.ground));
     const m = new THREE.Mesh(g.build(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95 })); m.receiveShadow = true; scene.add(m); A.gmesh = m;
     const ap = buildAirport(A.ap, false, A.key === 'aq' || A.key === 'ru');
     const lg = new GeoBuilder(); LMB[A.lm.k](lg, A.lm.x, A.lm.z); const lm = new THREE.Mesh(lg.build(), A.lm.k === 'monolith' || A.lm.k === 'sugarloaf' ? rock : LM_MAT); lm.castShadow = lm.receiveShadow = true; scene.add(lm);

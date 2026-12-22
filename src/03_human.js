@@ -38,28 +38,28 @@ function makeHumanGeo(o){
   g.add(cap(.14, .1), M4(0, 1.1, 0, 0, 0, 0, 1.08 * sw, 1, .78), T, HB.spine);
   g.add(cap(.16, .14, 12), M4(0, 1.31, 0, 0, 0, 0, 1.18 * sw, 1, .76), T, HB.chest);
   g.add(sph(.072), M4(.19 * sw, 1.42, 0), T, HB.chest); g.add(sph(.072), M4(-.19 * sw, 1.42, 0), T, HB.chest);
-  if (o.tee){ g.add(new THREE.BoxGeometry(.13, .34, .03), M4(0, 1.24, .118, -.06, 0, 0), col(o.tee), HB.chest); }
-  if (o.tie){ g.add(new THREE.BoxGeometry(.04, .26, .02), M4(0, 1.27, .132, -.06, 0, 0), col(o.tie), HB.chest); }
-  if (o.vest){ g.add(new THREE.BoxGeometry(.4, .42, .3), M4(0, 1.28, .005), col(o.vest), HB.chest); g.add(new THREE.BoxGeometry(.3, .05, .01), M4(0, 1.36, .16), col(0xd8d8d8), HB.chest); }
+  if (o.tee){ g.add(boxG(.13, .34, .03), M4(0, 1.24, .118, -.06, 0, 0), col(o.tee), HB.chest); }
+  if (o.tie){ g.add(boxG(.04, .26, .02), M4(0, 1.27, .132, -.06, 0, 0), col(o.tie), HB.chest); }
+  if (o.vest){ g.add(boxG(.4, .42, .3), M4(0, 1.28, .005), col(o.vest), HB.chest); g.add(boxG(.3, .05, .01), M4(0, 1.36, .16), col(0xd8d8d8), HB.chest); }
   if (o.cop){
-    g.add(new THREE.CylinderGeometry(.158, .158, .06, 14), M4(0, .99, 0, 0, 0, 0, 1, 1, .82), dark, HB.hips);
-    g.add(new THREE.BoxGeometry(.05, .06, .02), M4(.08, 1.38, .125), col(0xd8b54a), HB.chest);
-    g.add(new THREE.BoxGeometry(.06, .1, .06), M4(-.15, .95, .04), dark, HB.hips);
+    g.add(cylG(.158, .158, .06, 14), M4(0, .99, 0, 0, 0, 0, 1, 1, .82), dark, HB.hips);
+    g.add(boxG(.05, .06, .02), M4(.08, 1.38, .125), col(0xd8b54a), HB.chest);
+    g.add(boxG(.06, .1, .06), M4(-.15, .95, .04), dark, HB.hips);
   }
-  if (o.skirt) g.add(new THREE.CylinderGeometry(.15, .25, .42, 12), M4(0, .78, 0), T, HB.hips);
-  g.add(new THREE.CylinderGeometry(.05, .056, .12, 8), M4(0, 1.52, 0), S, HB.neck);
+  if (o.skirt) g.add(cylG(.15, .25, .42, 12), M4(0, .78, 0), T, HB.hips);
+  g.add(cylG(.05, .056, .12, 8), M4(0, 1.52, 0), S, HB.neck);
   g.add(sph(.115, 16, 12), M4(0, 1.665, .005, 0, 0, 0, .92, 1.08, 1), S, HB.head);
   g.add(sph(.017, 6, 4), M4(.042, 1.678, .103), dark, HB.head); g.add(sph(.017, 6, 4), M4(-.042, 1.678, .103), dark, HB.head);
-  g.add(new THREE.BoxGeometry(.024, .04, .03), M4(0, 1.648, .114), S, HB.head);
-  g.add(new THREE.BoxGeometry(.045, .008, .01), M4(0, 1.612, .107), col(0x7a3b2e), HB.head);
+  g.add(boxG(.024, .04, .03), M4(0, 1.648, .114), S, HB.head);
+  g.add(boxG(.045, .008, .01), M4(0, 1.612, .107), col(0x7a3b2e), HB.head);
   g.add(sph(.026, 6, 4), M4(.108, 1.662, 0, 0, 0, 0, .55, 1, 1), S, HB.head); g.add(sph(.026, 6, 4), M4(-.108, 1.662, 0, 0, 0, 0, .55, 1, 1), S, HB.head);
-  g.add(new THREE.BoxGeometry(.035, .008, .01), M4(.044, 1.703, .104), Hc, HB.head); g.add(new THREE.BoxGeometry(.035, .008, .01), M4(-.044, 1.703, .104), Hc, HB.head);
+  g.add(boxG(.035, .008, .01), M4(.044, 1.703, .104), Hc, HB.head); g.add(boxG(.035, .008, .01), M4(-.044, 1.703, .104), Hc, HB.head);
   const hs = o.hairStyle, half = new THREE.SphereGeometry(.124, 16, 8, 0, Math.PI * 2, 0, Math.PI * .5);
   if (hs === 'short' || hs === 'long') g.add(half, M4(0, 1.672, -.012, -.38, 0, 0, .96, 1, 1.02), Hc, HB.head);
-  if (hs === 'long'){ g.add(new THREE.BoxGeometry(.21, .3, .07), M4(0, 1.56, -.085), Hc, HB.head); }
-  if (hs === 'cap'){ g.add(new THREE.CylinderGeometry(.118, .125, .08, 14), M4(0, 1.75, -.005), col(o.hat), HB.head); g.add(new THREE.BoxGeometry(.2, .014, .11), M4(0, 1.718, .105, .12, 0, 0), col(o.hat), HB.head); g.add(new THREE.BoxGeometry(.035, .03, .01), M4(0, 1.75, .122), col(0xd8b54a), HB.head); }
-  if (hs === 'helmet'){ g.add(new THREE.SphereGeometry(.14, 14, 8, 0, Math.PI * 2, 0, Math.PI * .55), M4(0, 1.68, -.005, 0, 0, 0, 1, 1.05, 1.08), col(0x22252b), HB.head); g.add(new THREE.BoxGeometry(.2, .05, .04), M4(0, 1.69, .115), col(0x111111), HB.head); }
-  if (hs === 'hood') g.add(new THREE.SphereGeometry(.14, 16, 10, 0, Math.PI * 2, 0, Math.PI * .62), M4(0, 1.675, -.025, -.55, 0, 0, 1, 1.05, 1.05), T, HB.head);
+  if (hs === 'long'){ g.add(boxG(.21, .3, .07), M4(0, 1.56, -.085), Hc, HB.head); }
+  if (hs === 'cap'){ g.add(cylG(.118, .125, .08, 14), M4(0, 1.75, -.005), col(o.hat), HB.head); g.add(boxG(.2, .014, .11), M4(0, 1.718, .105, .12, 0, 0), col(o.hat), HB.head); g.add(boxG(.035, .03, .01), M4(0, 1.75, .122), col(0xd8b54a), HB.head); }
+  if (hs === 'helmet'){ g.add(sphG(.14, 14, 8, 0, Math.PI * 2, 0, Math.PI * .55), M4(0, 1.68, -.005, 0, 0, 0, 1, 1.05, 1.08), col(0x22252b), HB.head); g.add(boxG(.2, .05, .04), M4(0, 1.69, .115), col(0x111111), HB.head); }
+  if (hs === 'hood') g.add(sphG(.14, 16, 10, 0, Math.PI * 2, 0, Math.PI * .62), M4(0, 1.675, -.025, -.55, 0, 0, 1, 1.05, 1.05), T, HB.head);
   for (const s of [1, -1]){
     const L = s > 0, A = L ? HB.armL : HB.armR, Fa = L ? HB.foreL : HB.foreR, Ha = L ? HB.handL : HB.handR;
     g.add(cap(.056, .19, 8), M4(.2 * s * sw, 1.3, 0), T, A);
@@ -88,7 +88,7 @@ const WORDER = ['fists', 'bat', 'pistol', 'smg', 'shotgun', 'rifle', 'sniper', '
 const GUN_GEO = {};
 {
   const metal = col(0x26282c), dark = col(0x141518), wood = col(0x6b4226);
-  const mk = parts => { const g = new GeoBuilder(); for (const [w, h, d, x, y, z, c, rx = 0] of parts) g.add(new THREE.BoxGeometry(w, h, d), M4(x, y, z, rx), c); return g.build(); };
+  const mk = parts => { const g = new GeoBuilder(); for (const [w, h, d, x, y, z, c, rx = 0] of parts) g.add(boxG(w, h, d), M4(x, y, z, rx), c); return g.build(); };
   GUN_GEO.pistol = mk([[.035, .05, .19, 0, .03, .05, metal], [.032, .1, .045, 0, -.02, -.01, dark, .25]]);
   GUN_GEO.smg = mk([[.045, .07, .32, 0, .03, .1, metal], [.035, .1, .045, 0, -.03, 0, dark, .2], [.03, .13, .035, 0, -.05, .12, dark], [.02, .02, .12, 0, .04, .3, dark]]);
   GUN_GEO.shotgun = mk([[.05, .07, .38, 0, .03, .12, metal], [.03, .03, .45, 0, .05, .45, dark], [.045, .05, .2, 0, .0, .32, wood], [.045, .09, .26, 0, -.01, -.15, wood, .15]]);

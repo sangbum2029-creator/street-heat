@@ -19,8 +19,8 @@ function buildConstruct(blk, ch, lx0, lx1, lz0, lz1, Cc){
   const mx = lx1 - 8, mz = lz1 - 8, yel = col(0xf2b21a);
   solidBox(ch.det, mx - 1, mx + 1, mz - 1, mz + 1, .15, 62, yel); for (let y = 2; y < 62; y += 3) solidBox(ch.det, mx - 1.05, mx + 1.05, mz - 1.05, mz + 1.05, y, y + .25, col(0xd69a10));
   const M = { x0: mx - 1, x1: mx + 1, z0: mz - 1, z1: mz + 1, h: 62 }; BLD.push(M); blk.bld.push(M);
-  const jib = new THREE.Group(), jg = new GeoBuilder(); jg.add(new THREE.BoxGeometry(1.4, 1.4, 44), M4(0, 0, 15), yel); jg.add(new THREE.BoxGeometry(1.6, 1.6, 12), M4(0, 0, -9), yel); jg.add(new THREE.BoxGeometry(3, 2.6, 4), M4(0, -.4, -14), col(0x6d737a));
-  jg.add(new THREE.BoxGeometry(2.2, 2, 2.4), M4(1.8, -1.2, 1.5), col(0xe9e6de)); jg.add(new THREE.BoxGeometry(.06, 14, .06), M4(0, -7.7, 28), col(0x222222)); jg.add(new THREE.BoxGeometry(2, 1.2, 2), M4(0, -15, 28), col(0x7a5a3a));
+  const jib = new THREE.Group(), jg = new GeoBuilder(); jg.add(boxG(1.4, 1.4, 44), M4(0, 0, 15), yel); jg.add(boxG(1.6, 1.6, 12), M4(0, 0, -9), yel); jg.add(boxG(3, 2.6, 4), M4(0, -.4, -14), col(0x6d737a));
+  jg.add(boxG(2.2, 2, 2.4), M4(1.8, -1.2, 1.5), col(0xe9e6de)); jg.add(boxG(.06, 14, .06), M4(0, -7.7, 28), col(0x222222)); jg.add(boxG(2, 1.2, 2), M4(0, -15, 28), col(0x7a5a3a));
   jib.add(new THREE.Mesh(jg.build(), UPMAT)); jib.position.set(mx, 62.7, mz); scene.add(jib); UPW.spin.push({ o: jib, s: .07, ax: 'y' });
   UPP.constructSpots.push([lx0 + 2.5, lz1 - 2.5], [lx0 + 3.5, lz1 - 2.2], [lx1 - 3, lz0 + 3]);
 }
@@ -190,7 +190,7 @@ function updateUpPlay(dt){ updateBarrels(dt); updateDrive(dt); updateWind(); upd
 function upPlayInit(){
   barrelsInit(); pkgInit();
   UPP.traps = [Math.floor(HW.n * .38), Math.floor(HW.n * .72)].map(i => { const p = HW.pts[i]; return { x: p.x, z: p.z }; }); UPP.trapBest = [0, 0];
-  const g = new GeoBuilder(); for (const T of UPP.traps){ const p = HW.pts[hwNearest(T.x, T.z).i], x = T.x - p.tz * 11, z = T.z + p.tx * 11; g.add(new THREE.CylinderGeometry(.12, .12, 5, 6), M4(x, 2.5, z), col(0x6f747a)); g.add(new THREE.BoxGeometry(.6, .5, .8), M4(x, 5.1, z), col(0xe8e8e8)); g.add(new THREE.BoxGeometry(.3, .3, .1), M4(x, 5.1, z + .42), col(0x111111)); } addGeo(g);
+  const g = new GeoBuilder(); for (const T of UPP.traps){ const p = HW.pts[hwNearest(T.x, T.z).i], x = T.x - p.tz * 11, z = T.z + p.tx * 11; g.add(cylG(.12, .12, 5, 6), M4(x, 2.5, z), col(0x6f747a)); g.add(boxG(.6, .5, .8), M4(x, 5.1, z), col(0xe8e8e8)); g.add(boxG(.3, .3, .1), M4(x, 5.1, z + .42), col(0x111111)); } addGeo(g);
   addEventListener('wheel', e => { if (cam.scope){ SCOPEZ.z = clamp(SCOPEZ.z * (e.deltaY < 0 ? 1.3 : 1 / 1.3), 1, 4); } }, { passive: true });
 }
 // ---------- 택시 장거리 손님 · 행인 말풍선 · 헬기 서치라이트 ----------

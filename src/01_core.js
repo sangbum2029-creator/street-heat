@@ -107,39 +107,45 @@ addEventListener('resize', () => {
 });
 
 // ---------- 공용 지오메트리 병합 (정점 색 + 스킨 인덱스) ----------
+const _gbN = new THREE.Matrix3(), _hexC = new Map(), hexCol = h => { let c = _hexC.get(h); if (!c) _hexC.set(h, c = col(h)); return c; };
+// 같은 모양을 수만 번 새로 만들지 않도록 한 번 만든 것을 다시 쓴다. 받은 쪽에서 모양을 바꾸면 안 된다
+const _memo = new Map(), memoGeo = (k, f) => { let g = _memo.get(k); if (!g){ g = f(); if (_memo.size < 3000) _memo.set(k, g); } return g; };
+const boxG = (...a) => memoGeo('b' + a, () => new THREE.BoxGeometry(...a)), cylG = (...a) => memoGeo('c' + a, () => new THREE.CylinderGeometry(...a)), coneG = (...a) => memoGeo('k' + a, () => new THREE.ConeGeometry(...a)), sphG = (...a) => memoGeo('s' + a, () => new THREE.SphereGeometry(...a));
+const UBOX = new THREE.BoxGeometry(1, 1, 1);
+// 도형을 하나로 이어 붙이는 통. 세상을 지을 때 수백만 번 쓰는 곳이라, 두 배씩 늘어나는 숫자 배열에 바로 적는다
 class GeoBuilder {
-  constructor(skinned = false){ this.p = []; this.n = []; this.c = []; this.si = []; this.idx = []; this.uv = []; this.skinned = skinned; this.count = 0; }
+  constructor(skinned = false){ this.skinned = skinned; this.count = this.ni = 0; this.cap = 64; this.icap = 128; this.p = new Float32Array(192); this.n = new Float32Array(192); this.c = new Float32Array(192); this.uv = new Float32Array(128); this.si = skinned ? new Uint16Array(64) : null; this.idx = new Uint32Array(128); }
+  need(v, i){
+    if (this.count + v > this.cap){ let k = this.cap; while (k < this.count + v) k *= 2; this.cap = k; const up = (a, m) => { const b = new a.constructor(k * m); b.set(a); return b; }; this.p = up(this.p, 3); this.n = up(this.n, 3); this.c = up(this.c, 3); this.uv = up(this.uv, 2); if (this.si) this.si = up(this.si, 1); }
+    if (this.ni + i > this.icap){ let k = this.icap; while (k < this.ni + i) k *= 2; this.icap = k; const b = new Uint32Array(k); b.set(this.idx); this.idx = b; }
+  }
+  vert(x, y, z, nx, ny, nz, c, u = 0, v = 0){ this.need(1, 0); const i = this.count++, k = i * 3, p = this.p, n = this.n, q = this.c; p[k] = x; p[k + 1] = y; p[k + 2] = z; n[k] = nx; n[k + 1] = ny; n[k + 2] = nz; q[k] = c.r; q[k + 1] = c.g; q[k + 2] = c.b; this.uv[i * 2] = u; this.uv[i * 2 + 1] = v; return i; }
+  tri(a, b, c){ this.need(0, 3); const I = this.idx; I[this.ni++] = a; I[this.ni++] = b; I[this.ni++] = c; }
   add(geo, matrix, color, bone = 0, uvScale = null){
-    const g = geo.index ? geo : geo; const pos = g.attributes.position, nor = g.attributes.normal, uv = g.attributes.uv;
-    const nm = new THREE.Matrix3().getNormalMatrix(matrix); const c = color instanceof THREE.Color ? color : col(color);
-    const base = this.count; const v = V3(), nn = V3();
-    for (let i = 0; i < pos.count; i++){
-      v.fromBufferAttribute(pos, i).applyMatrix4(matrix); this.p.push(v.x, v.y, v.z);
-      nn.fromBufferAttribute(nor, i).applyMatrix3(nm).normalize(); this.n.push(nn.x, nn.y, nn.z);
-      this.c.push(c.r, c.g, c.b);
-      if (this.skinned) this.si.push(bone);
-      if (uv) this.uv.push(uv.getX(i) * (uvScale ? uvScale[0] : 1), uv.getY(i) * (uvScale ? uvScale[1] : 1)); else this.uv.push(0, 0);
+    const A = geo.attributes, P = A.position.array, N = A.normal.array, U = A.uv ? A.uv.array : null, cnt = A.position.count, J = geo.index ? geo.index.array : null, ni = J ? J.length : cnt; this.need(cnt, ni);
+    const e = matrix.elements, m = _gbN.getNormalMatrix(matrix).elements, c = color instanceof THREE.Color ? color : hexCol(color), r = c.r, q = c.g, b = c.b, base = this.count, p = this.p, n = this.n, cc = this.c, uv = this.uv, su = uvScale ? uvScale[0] : 1, sv = uvScale ? uvScale[1] : 1;
+    const e0 = e[0], e1 = e[1], e2 = e[2], e4 = e[4], e5 = e[5], e6 = e[6], e8 = e[8], e9 = e[9], ea = e[10], ec = e[12], ed = e[13], ee = e[14], m0 = m[0], m1 = m[1], m2 = m[2], m3 = m[3], m4 = m[4], m5 = m[5], m6 = m[6], m7 = m[7], m8 = m[8];
+    for (let i = 0, k = 0, o = base * 3; i < cnt; i++, k += 3, o += 3){
+      const x = P[k], y = P[k + 1], z = P[k + 2], nx = N[k], ny = N[k + 1], nz = N[k + 2]; p[o] = e0 * x + e4 * y + e8 * z + ec; p[o + 1] = e1 * x + e5 * y + e9 * z + ed; p[o + 2] = e2 * x + e6 * y + ea * z + ee;
+      const a = m0 * nx + m3 * ny + m6 * nz, d = m1 * nx + m4 * ny + m7 * nz, f = m2 * nx + m5 * ny + m8 * nz, l = 1 / (Math.sqrt(a * a + d * d + f * f) || 1); n[o] = a * l; n[o + 1] = d * l; n[o + 2] = f * l; cc[o] = r; cc[o + 1] = q; cc[o + 2] = b;
     }
-    if (g.index){ for (let i = 0; i < g.index.count; i++) this.idx.push(base + g.index.getX(i)); }
-    else { for (let i = 0; i < pos.count; i++) this.idx.push(base + i); }
-    this.count += pos.count;
-    return this;
+    if (U) for (let i = 0, o = base * 2; i < cnt * 2; i += 2, o += 2){ uv[o] = U[i] * su; uv[o + 1] = U[i + 1] * sv; }
+    if (this.si) this.si.fill(bone, base, base + cnt);
+    const I = this.idx; for (let i = 0, o = this.ni; i < ni; i++, o++) I[o] = base + (J ? J[i] : i);
+    this.count += cnt; this.ni += ni; return this;
   }
   build(){
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
+    const g = new THREE.BufferGeometry(), k = this.count;
+    g.setAttribute('position', new THREE.BufferAttribute(this.p.slice(0, k * 3), 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(this.n.slice(0, k * 3), 3));
+    g.setAttribute('color', new THREE.BufferAttribute(this.c.slice(0, k * 3), 3));
+    g.setAttribute('uv', new THREE.BufferAttribute(this.uv.slice(0, k * 2), 2));
     if (this.skinned){
-      const si = new Uint16Array(this.count * 4), sw = new Float32Array(this.count * 4);
-      for (let i = 0; i < this.count; i++){ si[i * 4] = this.si[i]; sw[i * 4] = 1; }
-      g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4));
-      g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
+      const si = new Uint16Array(k * 4), sw = new Float32Array(k * 4); for (let i = 0; i < k; i++){ si[i * 4] = this.si[i]; sw[i * 4] = 1; }
+      g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
     }
-    g.setIndex(this.count > 65535 ? new THREE.Uint32BufferAttribute(this.idx, 1) : new THREE.Uint16BufferAttribute(this.idx, 1));
-    g.computeBoundingSphere();
-    return g;
+    g.setIndex(new THREE.BufferAttribute(k > 65535 ? this.idx.slice(0, this.ni) : new Uint16Array(this.idx.subarray(0, this.ni)), 1));
+    g.computeBoundingSphere(); return g;
   }
 }
 const M4 = (x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) =>

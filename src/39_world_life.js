@@ -2,7 +2,7 @@
 // 간판(글자 텍스처)과 사람은 가까이 갔을 때만 만들어서 휴대폰 메모리를 아낀다.
 const ABSIGN = [], _sgGeo = new THREE.PlaneGeometry(4.4, 1.4);
 function absign(x, z, txt, bg, fg, rot = 0, g = null, pole = true, h = 4.2){
-  if (pole){ const pg = g || new GeoBuilder(), ph = h - .7; pg.add(new THREE.CylinderGeometry(.12, .12, ph, 6), M4(x, ph / 2, z), col(0x55595e)); if (!g) addGeo(pg);
+  if (pole){ const pg = g || new GeoBuilder(), ph = h - .7; pg.add(cylG(.12, .12, ph, 6), M4(x, ph / 2, z), col(0x55595e)); if (!g) addGeo(pg);
     XB.push({ x0: x - .2, x1: x + .2, z0: z - .2, z1: z + .2, h: 4.6 }); }
   ABSIGN.push({ x, z, txt, bg, fg, rot, h, m: null });
 }
@@ -70,7 +70,7 @@ const ZOO_C = new Set(['us', 'cn', 'jp', 'au', 'eu']);
 Object.assign(ANIM_GEO, {
   cow(g){ const W = 0xf2f0ea, K = 0x2a2522; gSph(g, 0, 1.25, 0, .55, .55, 1.0, W); gSph(g, .3, 1.35, .2, .25, .3, .4, K, 8); gSph(g, -.25, 1.2, -.4, .3, .3, .3, K, 8); gSph(g, 0, 1.4, 1.05, .28, .3, .4, W, 10); gBox(g, .32, .2, .2, 0, 1.28, 1.42, 0xe8a8a0); for (const s of [-1, 1]) gCone(g, .05, .22, s * .2, 1.72, 1.0, 0xe8e0c8, 5); for (const [a, b] of [[-.3, -.65], [.3, -.65], [-.3, .65], [.3, .65]]) gBox(g, .16, 1, .16, a, .5, b, W); },
   sheep(g){ const W = 0xf4f2ea; gSph(g, 0, .75, 0, .45, .42, .6, W, 10); gSph(g, 0, .85, .6, .18, .2, .26, 0x2a2522, 8); for (const [a, b] of [[-.2, -.35], [.2, -.35], [-.2, .35], [.2, .35]]) gBox(g, .1, .55, .1, a, .27, b, 0x2a2522); },
-  chicken(g){ gSph(g, 0, .3, 0, .18, .18, .24, 0xf4f4f0, 8); gSph(g, 0, .48, .17, .1, .11, .1, 0xf4f4f0, 8); gBox(g, .03, .08, .09, 0, .6, .17, 0xd02020); g.add(new THREE.ConeGeometry(.03, .08, 5), M4(0, .47, .29, Math.PI / 2, 0, 0), col(0xf0a020)); for (const s of [-1, 1]) gBox(g, .03, .14, .03, s * .06, .07, 0, 0xf0a020); },
+  chicken(g){ gSph(g, 0, .3, 0, .18, .18, .24, 0xf4f4f0, 8); gSph(g, 0, .48, .17, .1, .11, .1, 0xf4f4f0, 8); gBox(g, .03, .08, .09, 0, .6, .17, 0xd02020); g.add(coneG(.03, .08, 5), M4(0, .47, .29, Math.PI / 2, 0, 0), col(0xf0a020)); for (const s of [-1, 1]) gBox(g, .03, .14, .03, s * .06, .07, 0, 0xf0a020); },
   horse(g){ const C = 0x7a4a2a; gSph(g, 0, 1.45, 0, .42, .5, 1.0, C); gBeam(g, 0, 1.6, .8, 0, 2.3, 1.15, .3, C); gSph(g, 0, 2.3, 1.35, .16, .2, .4, C); gBox(g, .08, .5, .7, 0, 2.1, .9, 0x2a1a10, -.5); for (const [a, b] of [[-.22, -.65], [.22, -.65], [-.22, .65], [.22, .65]]) gBox(g, .13, 1.25, .13, a, .62, b, C); gBeam(g, 0, 1.5, -.95, 0, .9, -1.3, .12, 0x2a1a10); },
 });
 Object.assign(ANIM_SPD, { cow: .8, sheep: 1, chicken: .9, horse: 2.4 });

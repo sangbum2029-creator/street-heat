@@ -105,8 +105,8 @@ function updateTaxi(dt){
 // ---------- 비둘기 떼 ----------
 const PG = { birds: [], t: 0 };
 const PG_GEO = (() => { const gnd = new GeoBuilder(), fly = new GeoBuilder(), body = col(0x7d8590), head = col(0x55606e), wing = col(0x9aa2ab);
-  for (const g of [gnd, fly]){ g.add(new THREE.SphereGeometry(1, 8, 6), M4(0, .12, 0, 0, 0, 0, .08, .075, .14), body); g.add(new THREE.SphereGeometry(.045, 6, 5), M4(0, .2, .1), head); g.add(new THREE.ConeGeometry(.012, .035, 4), M4(0, .195, .15, Math.PI / 2), col(0xd8a040)); g.add(new THREE.BoxGeometry(.08, .015, .08), M4(0, .12, -.15), body); }
-  fly.add(new THREE.BoxGeometry(.32, .015, .12), M4(.18, .14, 0, 0, 0, .25), wing); fly.add(new THREE.BoxGeometry(.32, .015, .12), M4(-.18, .14, 0, 0, 0, -.25), wing);
+  for (const g of [gnd, fly]){ g.add(sphG(1, 8, 6), M4(0, .12, 0, 0, 0, 0, .08, .075, .14), body); g.add(sphG(.045, 6, 5), M4(0, .2, .1), head); g.add(coneG(.012, .035, 4), M4(0, .195, .15, Math.PI / 2), col(0xd8a040)); g.add(boxG(.08, .015, .08), M4(0, .12, -.15), body); }
+  fly.add(boxG(.32, .015, .12), M4(.18, .14, 0, 0, 0, .25), wing); fly.add(boxG(.32, .015, .12), M4(-.18, .14, 0, 0, 0, -.25), wing);
   return { gnd: gnd.build(), fly: fly.build() }; })();
 const pgMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8 });
 const pgG = new THREE.InstancedMesh(PG_GEO.gnd, pgMat, 64), pgF = new THREE.InstancedMesh(PG_GEO.fly, pgMat, 64);

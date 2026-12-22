@@ -85,7 +85,7 @@ function asphaltTex(rep){
 }
 // 먼 산 (본토 서·동·북쪽 + 바다 건너 섬)
 function addMountains(hb){
-  const cone = (x, z, r, h, c) => hb.add(new THREE.ConeGeometry(r, h, 7), M4(x, h / 2 - 6, z, 0, SR(0, 3), 0), col(c));
+  const cone = (x, z, r, h, c) => hb.add(coneG(r, h, 7), M4(x, h / 2 - 6, z, 0, SR(0, 3), 0), col(c));
   for (let z = -1500; z > ML2.z0 - 200; z -= 300){ cone(SR(ML2.x0 - 420, ML2.x0 - 60), z + SR(-80, 80), SR(300, 480), SR(220, 520), 0x8e8e8e); cone(SR(ML2.x1 + 60, ML2.x1 + 420), z + SR(-80, 80), SR(300, 480), SR(220, 520), 0x969696); }
   for (let x = ML2.x0 - 300; x <= ML2.x1 + 300; x += 320) cone(x + SR(-80, 80), SR(ML2.z0 - 480, ML2.z0 - 120), SR(320, 520), SR(260, 600), 0x8a8a8a);
   for (let i = 0; i < 16; i++){ const a = Math.PI * (.08 + i / 16 * .84), rr = SR(2400, 3100); cone(Math.cos(a) * rr, Math.sin(a) * rr + 300, SR(220, 420), SR(90, 240), 0x9a9a9a); }
@@ -209,17 +209,17 @@ function buildCountryside(){
     boxTop(ch.det, x - 19, x + 25, z - 13, z + 11, -.065, col(0x9b8a6a));
     gableHouse(ch, x - 15, x - 4, z - 5, z + 4, 3.4, spick(HOUSE_C), spick(ROOF_C));
     gableHouse(ch, x + 1, x + 15, z - 9, z + 4, 6.4, col(0xa4322a), col(0x4a4f55), ch.det);
-    ch.det.add(new THREE.CylinderGeometry(2.4, 2.4, 13, 12), M4(x + 19.5, 6.5, z - 4), col(0xc9c9c4)); ch.det.add(new THREE.SphereGeometry(2.4, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), M4(x + 19.5, 13, z - 4), col(0x9aa3aa));
+    ch.det.add(cylG(2.4, 2.4, 13, 12), M4(x + 19.5, 6.5, z - 4), col(0xc9c9c4)); ch.det.add(sphG(2.4, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), M4(x + 19.5, 13, z - 4), col(0x9aa3aa));
     XB.push({ x0: x + 17.1, x1: x + 21.9, z0: z - 6.4, z1: z - 1.6, h: 15 });
     for (let k = 0; k < 5; k++) ch.trees.push([x + SR(-24, 26), z + SR(12, 19), SR(1, 1.4)]);
   }
   // 풍력발전기
-  const bg = new GeoBuilder(); for (let k = 0; k < 3; k++){ const a = k * Math.PI * 2 / 3; bg.add(new THREE.BoxGeometry(.55, 19, .2), M4(Math.sin(a) * 9.5, Math.cos(a) * 9.5, 0, 0, 0, -a), col(0xf4f4f4)); } bg.add(new THREE.SphereGeometry(.9, 8, 6), M4(0, 0, .2), col(0xe6e6e6));
+  const bg = new GeoBuilder(); for (let k = 0; k < 3; k++){ const a = k * Math.PI * 2 / 3; bg.add(boxG(.55, 19, .2), M4(Math.sin(a) * 9.5, Math.cos(a) * 9.5, 0, 0, 0, -a), col(0xf4f4f4)); } bg.add(sphG(.9, 8, 6), M4(0, 0, .2), col(0xe6e6e6));
   const bladeGeo = bg.build(), bmat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5 });
   for (let t = 0, tries = 0; t < 7 && tries < 400; tries++){
     const x = SR(-1380, -620), z = SR(-2950, -1250); if (!freeAt(x, z, 16)) continue; OCC.push({ x, z, r: 34 }); t++;
     const ch = anyChunk(x, z);
-    ch.det.add(new THREE.CylinderGeometry(.75, 1.35, 50, 10), M4(x, 25, z), col(0xeeeeee)); ch.det.add(new THREE.BoxGeometry(2.2, 2.2, 5.5), M4(x, 50.5, z + .8), col(0xe2e2e2));
+    ch.det.add(cylG(.75, 1.35, 50, 10), M4(x, 25, z), col(0xeeeeee)); ch.det.add(boxG(2.2, 2.2, 5.5), M4(x, 50.5, z + .8), col(0xe2e2e2));
     const bl = new THREE.Mesh(bladeGeo, bmat); bl.position.set(x, 50.5, z + 3.8); bl.rotation.z = srnd() * 6; bl.castShadow = true; scene.add(bl); TURB.push({ m: bl, s: SR(.6, 1.0) });
     XB.push({ x0: x - 1.4, x1: x + 1.4, z0: z - 1.4, z1: z + 1.4, h: 50 });
   }

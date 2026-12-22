@@ -16,18 +16,18 @@ function boatGeoV(paint){
   hull(2.2, -3.3, 3.3, 2.4, -.42, .2, col(0x2a2c30));
   hull(2.4, -3.3, 3.35, 2.4, -.24, .5, P);
   hull(2.42, -3.32, 3.3, 2.3, .26, .3, Wt);
-  g.add(new THREE.BoxGeometry(1.95, .06, 3.9), M4(0, .5, -.85), Wd);
-  g.add(new THREE.BoxGeometry(.95, .72, .62), M4(0, .86, .35), D);
-  g.add(new THREE.BoxGeometry(.24, .06, .24), M4(0, 1.25, .25), Gy);
-  for (const sx of [-.45, .45]){ g.add(new THREE.BoxGeometry(.55, .32, .55), M4(sx, .7, -.55), Wt); g.add(new THREE.BoxGeometry(.55, .45, .12), M4(sx, .98, -.85), Wt); }
-  g.add(new THREE.BoxGeometry(1.9, .34, .55), M4(0, .7, -2.35), Wt); g.add(new THREE.BoxGeometry(1.9, .45, .12), M4(0, .96, -2.65), Wt);
-  g.add(new THREE.BoxGeometry(.5, .85, .48), M4(0, .4, -3.55), D); g.add(new THREE.BoxGeometry(.6, .38, .66), M4(0, .95, -3.55), col(0x30333a));
-  g.add(new THREE.BoxGeometry(.06, .5, .25), M4(0, -.2, -3.75), D);
-  for (const sx of [-1, 1]) g.add(new THREE.CylinderGeometry(.03, .03, 3.6, 5), M4(sx * 1.08, .82, .8, Math.PI / 2, 0, 0), Gy);
-  gl.add(new THREE.BoxGeometry(1.55, .48, .05), M4(0, 1.25, .72, -.55, 0, 0), Wt);
-  lg.add(new THREE.SphereGeometry(.07, 6, 4), M4(.85, .66, 2.1), col(0xff2a2a)); lg.add(new THREE.SphereGeometry(.07, 6, 4), M4(-.85, .66, 2.1), col(0x2aff6a));
-  lg.add(new THREE.SphereGeometry(.08, 6, 4), M4(0, 1.3, -3.5), col(0xfff6d8));
-  bg.add(new THREE.BoxGeometry(.05, .05, .05), M4(0, .4, -3.3), col(0xff2020));
+  g.add(boxG(1.95, .06, 3.9), M4(0, .5, -.85), Wd);
+  g.add(boxG(.95, .72, .62), M4(0, .86, .35), D);
+  g.add(boxG(.24, .06, .24), M4(0, 1.25, .25), Gy);
+  for (const sx of [-.45, .45]){ g.add(boxG(.55, .32, .55), M4(sx, .7, -.55), Wt); g.add(boxG(.55, .45, .12), M4(sx, .98, -.85), Wt); }
+  g.add(boxG(1.9, .34, .55), M4(0, .7, -2.35), Wt); g.add(boxG(1.9, .45, .12), M4(0, .96, -2.65), Wt);
+  g.add(boxG(.5, .85, .48), M4(0, .4, -3.55), D); g.add(boxG(.6, .38, .66), M4(0, .95, -3.55), col(0x30333a));
+  g.add(boxG(.06, .5, .25), M4(0, -.2, -3.75), D);
+  for (const sx of [-1, 1]) g.add(cylG(.03, .03, 3.6, 5), M4(sx * 1.08, .82, .8, Math.PI / 2, 0, 0), Gy);
+  gl.add(boxG(1.55, .48, .05), M4(0, 1.25, .72, -.55, 0, 0), Wt);
+  lg.add(sphG(.07, 6, 4), M4(.85, .66, 2.1), col(0xff2a2a)); lg.add(sphG(.07, 6, 4), M4(-.85, .66, 2.1), col(0x2aff6a));
+  lg.add(sphG(.08, 6, 4), M4(0, 1.3, -3.5), col(0xfff6d8));
+  bg.add(boxG(.05, .05, .05), M4(0, .4, -3.3), col(0xff2020));
   const r = { body: g.build(), glass: gl.build(), lights: lg.build(), brake: bg.build() }; carGeoCache.set(key, r); return r;
 }
 const carGeoB0 = carGeo;
@@ -147,11 +147,11 @@ function buildRamps(){
   for (const R of RAMPS){
     const yaw = Math.atan2(R.dx, R.dz), m = new THREE.Matrix4().compose(V3(R.x, groundY(R.x, R.z), R.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, yaw, 0)), V3(1, 1, 1));
     const n = 6, ang = Math.atan2(R.H, R.L), sl = Math.hypot(R.H, R.L) / n;
-    for (let k = 0; k < n; k++){ const u = (k + .5) / n; g.add(new THREE.BoxGeometry(R.W, .12, sl), new THREE.Matrix4().multiplyMatrices(m, M4(0, R.H * u - .02, R.L * u, -ang, 0, 0)), k % 2 ? K : Y); }
+    for (let k = 0; k < n; k++){ const u = (k + .5) / n; g.add(boxG(R.W, .12, sl), new THREE.Matrix4().multiplyMatrices(m, M4(0, R.H * u - .02, R.L * u, -ang, 0, 0)), k % 2 ? K : Y); }
     for (const s of [-1, 1]){ const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(R.L, 0); sh.lineTo(R.L, R.H); sh.closePath();
       const sg = new THREE.ExtrudeGeometry(sh, { depth: .14, bevelEnabled: false }); sg.rotateY(-Math.PI / 2); sg.translate(s * R.W / 2 + (s > 0 ? .14 : 0), 0, 0); g.add(sg, m, Gr); }
-    g.add(new THREE.BoxGeometry(R.W, R.H, .2), new THREE.Matrix4().multiplyMatrices(m, M4(0, R.H / 2, R.L)), Gr);
-    for (const s of [-1, 1]){ g.add(new THREE.CylinderGeometry(.06, .06, 3.4, 5), new THREE.Matrix4().multiplyMatrices(m, M4(s * (R.W / 2 + .8), 1.7, -2)), Gr); g.add(new THREE.BoxGeometry(.04, .55, .8), new THREE.Matrix4().multiplyMatrices(m, M4(s * (R.W / 2 + .8), 3.2, -1.6)), s > 0 ? Y : col(0xd93a2b)); }
+    g.add(boxG(R.W, R.H, .2), new THREE.Matrix4().multiplyMatrices(m, M4(0, R.H / 2, R.L)), Gr);
+    for (const s of [-1, 1]){ g.add(cylG(.06, .06, 3.4, 5), new THREE.Matrix4().multiplyMatrices(m, M4(s * (R.W / 2 + .8), 1.7, -2)), Gr); g.add(boxG(.04, .55, .8), new THREE.Matrix4().multiplyMatrices(m, M4(s * (R.W / 2 + .8), 3.2, -1.6)), s > 0 ? Y : col(0xd93a2b)); }
   }
   const mesh = new THREE.Mesh(g.build(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .75 })); mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh);
 }
@@ -176,9 +176,9 @@ function buildPiers(){
     const ex = d.x + d.dx * len, ez = d.z + d.dz * len, cx = (d.x + ex) / 2, cz = (d.z + ez) / 2, along = d.dx !== 0;
     LAND.push({ x0: Math.min(d.x, ex) - (along ? 0 : w / 2), x1: Math.max(d.x, ex) + (along ? 0 : w / 2), z0: Math.min(d.z, ez) - (along ? w / 2 : 0), z1: Math.max(d.z, ez) + (along ? w / 2 : 0) });
     const gy = groundY(cx, cz);
-    g.add(new THREE.BoxGeometry(along ? len : w, .3, along ? w : len), M4(cx, gy - .13, cz), Wd);
-    for (let k = 0; k <= len; k += 1.2) g.add(new THREE.BoxGeometry(along ? .06 : w, .02, along ? w : .06), M4(d.x + d.dx * k, gy + .03, d.z + d.dz * k), Wd2);
-    for (let k = 2; k <= len; k += 5) for (const s of [-1, 1]){ const px = d.x + d.dx * k + (along ? 0 : s * (w / 2 + .1)), pz = d.z + d.dz * k + (along ? s * (w / 2 + .1) : 0); g.add(new THREE.CylinderGeometry(.16, .18, 3.2, 6), M4(px, gy - 1.1, pz), Po); }
+    g.add(boxG(along ? len : w, .3, along ? w : len), M4(cx, gy - .13, cz), Wd);
+    for (let k = 0; k <= len; k += 1.2) g.add(boxG(along ? .06 : w, .02, along ? w : .06), M4(d.x + d.dx * k, gy + .03, d.z + d.dz * k), Wd2);
+    for (let k = 2; k <= len; k += 5) for (const s of [-1, 1]){ const px = d.x + d.dx * k + (along ? 0 : s * (w / 2 + .1)), pz = d.z + d.dz * k + (along ? s * (w / 2 + .1) : 0); g.add(cylG(.16, .18, 3.2, 6), M4(px, gy - 1.1, pz), Po); }
     const side = 1, bx = d.x + d.dx * (len - 6) + (along ? 0 : side * (w / 2 + 1.75)), bz = d.z + d.dz * (len - 6) + (along ? side * (w / 2 + 1.75) : 0);
     PIERS.push({ ...d, bx, bz, yaw: Math.atan2(d.dx, d.dz), boat: null });
     poleSign(d.x - d.dx * 4 + (along ? 0 : -(w / 2 + 1)), d.z - d.dz * 4 + (along ? -(w / 2 + 1) : 0), '보트 대여 · 무료', '#0f3d5e', '#bfe8ff', Math.atan2(d.dx, d.dz));

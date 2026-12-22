@@ -110,9 +110,9 @@ function makeHumanGeo2(o){
 }
 
 // ---------- 자연스러운 동작 ----------
-const PHONE_GEO = (() => { const g = new GeoBuilder(); g.add(new THREE.BoxGeometry(.035, .012, .075), M4(0, 0, .02), col(0x111111)); g.add(new THREE.BoxGeometry(.03, .013, .062), M4(0, .001, .02), col(0x2a5fb0)); return g.build(); })();
-const UMB_GEO = (() => { const g = new GeoBuilder(); g.add(new THREE.CylinderGeometry(.008, .008, .9, 5), M4(0, .4, 0), col(0x222222)); g.add(new THREE.ConeGeometry(.55, .22, 10, 1, true), M4(0, .9, 0), col(0x1d3a6b)); g.add(new THREE.ConeGeometry(.55, .22, 10, 1, true), M4(0, .9, 0, Math.PI, 0, 0, 1, .1, 1), col(0x1d3a6b)); return g.build(); })();
-const BAT_GEO = (() => { const g = new GeoBuilder(); g.add(new THREE.CylinderGeometry(.03, .016, .78, 8), M4(0, 0, .3, Math.PI / 2), col(0xc89a5a)); g.add(new THREE.CylinderGeometry(.02, .02, .12, 6), M4(0, 0, -.05, Math.PI / 2), col(0x2a2a2a)); return g.build(); })();
+const PHONE_GEO = (() => { const g = new GeoBuilder(); g.add(boxG(.035, .012, .075), M4(0, 0, .02), col(0x111111)); g.add(boxG(.03, .013, .062), M4(0, .001, .02), col(0x2a5fb0)); return g.build(); })();
+const UMB_GEO = (() => { const g = new GeoBuilder(); g.add(cylG(.008, .008, .9, 5), M4(0, .4, 0), col(0x222222)); g.add(coneG(.55, .22, 10, 1, true), M4(0, .9, 0), col(0x1d3a6b)); g.add(coneG(.55, .22, 10, 1, true), M4(0, .9, 0, Math.PI, 0, 0, 1, .1, 1), col(0x1d3a6b)); return g.build(); })();
+const BAT_GEO = (() => { const g = new GeoBuilder(); g.add(cylG(.03, .016, .78, 8), M4(0, 0, .3, Math.PI / 2), col(0xc89a5a)); g.add(cylG(.02, .02, .12, 6), M4(0, 0, -.05, Math.PI / 2), col(0x2a2a2a)); return g.build(); })();
 GUN_GEO.phone = PHONE_GEO; GUN_GEO.umbrella = UMB_GEO; GUN_GEO.bat = BAT_GEO;
 function animHuman2(h, dt){
   const a = h.anim, B = h.bones, now = performance.now() / 1000;
