@@ -2802,5 +2802,6 @@
 "게임을 준비하다 문제가 생겼어요. 새로고침해 보세요. (": "Something went wrong while loading the game. Please refresh. (",
 "게임을 불러오지 못했어요. 새로고침해 보세요.": "Couldn't load the game. Please refresh.",
 "이 번호는 벌써 여러 기기에서 썼어요. 환불과 판매자 정보에 있는 이메일로 알려 주시면 풀어 드려요": "This number has already been used on many devices. Email us at the address under Refunds and seller details and we will sort it out",
-"한국 순위와 같은 이름인지 아직 확인하는 중이에요.": "Still checking which of these names also rank in Korea."
+"한국 순위와 같은 이름인지 아직 확인하는 중이에요.": "Still checking which of these names also rank in Korea.",
+" · {0} 측정": " · measured {0}"
 }

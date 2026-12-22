@@ -123,11 +123,11 @@ popSite = function(s){
   for (const dx of [-30, -12, 16, 34]){ const h = add(spawnHuman('civ', S.x + dx, S.z + (dx % 4 ? 2 : -2), { route: false })); h.state = 'loiter'; h.home = { x: S.x + dx, z: S.z }; }
 };
 
-// ---------- 간판은 가까이 있을 때만 그려요 ----------
+// ---------- 간판은 가까이 있을 때만 그려요. 놀이 중에는 끊기지 않게 나눠 그리고, 시작 화면에서는 한 번에 그려요 ----------
 function recSigns(px, pz){
   let made = 0;
   for (const s of REC.signs){ const d = Math.hypot(s.x - px, s.z - pz);
-    if (d < (s.far || 170) && (!s.m || s.dirty) && made < 6){ made++; s.dirty = false; if (!s.m){ s.cv = document.createElement('canvas'); s.cv.width = s.pw; s.cv.height = s.ph; s.tx = new THREE.CanvasTexture(s.cv); s.tx.colorSpace = THREE.SRGBColorSpace; s.tx.anisotropy = 4;
+    if (d < (s.far || 170) && (!s.m || s.dirty) && made < (started ? 6 : 99)){ made++; s.dirty = false; if (!s.m){ s.cv = document.createElement('canvas'); s.cv.width = s.pw; s.cv.height = s.ph; s.tx = new THREE.CanvasTexture(s.cv); s.tx.colorSpace = THREE.SRGBColorSpace; s.tx.anisotropy = 4;
         s.m = new THREE.Mesh(new THREE.PlaneGeometry(s.w, s.h), new THREE.MeshBasicMaterial({ map: s.tx, toneMapped: false })); s.m.position.set(s.x, s.y, s.z); s.m.rotation.y = s.ry; scene.add(s.m); }
       s.paint(s.cv.getContext('2d'), s.pw, s.ph); s.tx.needsUpdate = true; }
     else if (d > (s.far || 170) + 90 && s.m){ scene.remove(s.m); s.m.geometry.dispose(); s.m.material.dispose(); s.tx.dispose(); s.m = s.tx = s.cv = null; } }
@@ -264,6 +264,7 @@ function recBar(){
 }
 function recMenu(){
   const e = $('recLine'); if (!e) return; const t = recNote(); e.textContent = t; e.classList.toggle('hidden', !t);
+  const L = REC.d && !REC.d.sample && REC.d.cats.map((c, i) => recList('jp', i) || recList('us', i)).find(Boolean); $('recWk').textContent = L ? ` · ${recWeek(L.week).slice(EN ? 0 : 6)} 측정` : '';
   for (const b of document.querySelectorAll('[data-go]')){ const k = b.dataset.go; b.disabled = !player || !REC.sites[k]; b.querySelector('span').textContent = REC.pick && REC.pick.k === k && REC.d && REC.d.cats[REC.pick.i] ? `${REC.d.cats[REC.pick.i].name} 가게부터 보기` : '추천 거리 걷기'; b.classList.toggle('on', !!REC.pick && REC.pick.k === k); }
 }
 (() => {
