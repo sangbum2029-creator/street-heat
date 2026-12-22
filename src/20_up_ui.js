@@ -6,8 +6,10 @@ Object.assign(SET, Object.assign({ traffic: 1, peds: 1, shadow: 1, fps: 0, shake
 const TRAFFIC_K = () => [.55, 1, 1.5][SET.traffic ?? 1], PED_K = () => [.5, 1, 1.45][SET.peds ?? 1];
 const UPI = { inter: [], houses: [], owned: new Set(), fpsT: 0, fpsN: 0, tipI: 0, saveT: -99, gp: { on: false, prev: [] }, paintAt: null };
 // ---------- 상호작용 (F) ----------
+const RING_GEO = new THREE.RingGeometry(.9, 1.25, 32).rotateX(-Math.PI / 2), RING_MAT = new Map();   // 천오백 곳이 모양과 색을 함께 쓴다
+const ringMat = c => { if (!RING_MAT.has(c)) RING_MAT.set(c, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .8, blending: THREE.AdditiveBlending, depthWrite: false })); return RING_MAT.get(c); };
 function addInter(x, z, label, act, color = 0x4dff8a, r = 2.4){
-  const ring = new THREE.Mesh(new THREE.RingGeometry(.9, 1.25, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .8, blending: THREE.AdditiveBlending, depthWrite: false }));
+  const ring = new THREE.Mesh(RING_GEO, ringMat(color));
   ring.position.set(x, groundY(x, z) + .08, z); scene.add(ring); const it = { x, z, r, label, act, ring }; UPI.inter.push(it); return it;
 }
 function nearInter(){ const P = player; if (P.inCar || P.dead || performance.now() < FLY.until) return null; for (const it of UPI.inter) if (Math.hypot(P.pos.x - it.x, P.pos.z - it.z) < it.r) return it; return null; }

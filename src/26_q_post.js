@@ -28,13 +28,23 @@ const PP_M = {
     void main(){ vec3 c = texture2D(t, vUv).rgb * .2270270;
       c += (texture2D(t, vUv + d * 1.3846154).rgb + texture2D(t, vUv - d * 1.3846154).rgb) * .3162162;
       c += (texture2D(t, vUv + d * 3.2307692).rgb + texture2D(t, vUv - d * 3.2307692).rgb) * .0702703; gl_FragColor = vec4(c, 1.); }`, { t: { value: null }, d: { value: new THREE.Vector2() } }),
-  final: ppMat(`uniform sampler2D t, b1, b2; uniform float expo, bloom, sat, con, vig, warm, time; uniform vec2 res; varying vec2 vUv;
+  final: ppMat(`uniform sampler2D t, b1, b2; uniform float aa, expo, bloom, sat, con, vig, warm, time; uniform vec2 res; varying vec2 vUv;
     vec3 RRT(vec3 v){ vec3 a = v * (v + .0245786) - .000090537; vec3 b = v * (.983729 * v + .4329510) + .238081; return a / b; }
     vec3 aces(vec3 c){ const mat3 I = mat3(vec3(.59719, .07600, .02840), vec3(.35458, .90834, .13383), vec3(.04823, .01566, .83777));
       const mat3 O = mat3(vec3(1.60475, -.10208, -.00327), vec3(-.53108, 1.10813, -.07276), vec3(-.07367, -.00605, 1.07602)); c *= expo / .6; return clamp(O * RRT(I * c), 0., 1.); }
     vec3 l2s(vec3 c){ return mix(pow(c, vec3(.41666)) * 1.055 - .055, c * 12.92, vec3(lessThanEqual(c, vec3(.0031308)))); }
+    // FXAA: MSAA를 끈 느린 기기에서 계단 현상을 줄인다. 밝은 빛이 번지지 않게 눌러서 섞고 다시 편다
+    vec3 sq(vec2 u){ vec3 c = max(texture2D(t, u).rgb, 0.); return c / (1. + max(c.r, max(c.g, c.b))); }
+    vec3 unsq(vec3 c){ return c / max(1. - max(c.r, max(c.g, c.b)), 1e-3); }
+    float lu(vec3 c){ return sqrt(dot(c, vec3(.299, .587, .114))); }
+    vec3 fxaa(){
+      vec2 p = 1. / res; vec3 m = sq(vUv); float M = lu(m), nw = lu(sq(vUv + p * vec2(-1., 1.))), ne = lu(sq(vUv + p)), sw = lu(sq(vUv - p)), se = lu(sq(vUv + p * vec2(1., -1.)));
+      float lo = min(M, min(min(nw, ne), min(sw, se))), hi = max(M, max(max(nw, ne), max(sw, se))); if (hi - lo < max(.035, hi * .1)) return unsq(m);
+      vec2 d = vec2(-((nw + ne) - (sw + se)), (nw + sw) - (ne + se)); d = clamp(d / (min(abs(d.x), abs(d.y)) + max((nw + ne + sw + se) * .03, .008)), -8., 8.) * p;
+      vec3 a = .5 * (sq(vUv - d / 6.) + sq(vUv + d / 6.)), b = a * .5 + .25 * (sq(vUv - d * .5) + sq(vUv + d * .5)); float B = lu(b); return unsq(B < lo || B > hi ? a : b);
+    }
     void main(){
-      vec3 c = texture2D(t, vUv).rgb + (texture2D(b1, vUv).rgb * .6 + texture2D(b2, vUv).rgb * .4) * bloom;
+      vec3 c = (aa > .5 ? fxaa() : texture2D(t, vUv).rgb) + (texture2D(b1, vUv).rgb * .6 + texture2D(b2, vUv).rgb * .4) * bloom;
       c = aces(c);
       float l = dot(c, vec3(.2126, .7152, .0722));
       c = mix(vec3(l), c, mix(.92, sat, smoothstep(.02, .2, l)));
@@ -45,7 +55,7 @@ const PP_M = {
       vec2 q = (vUv - .5) * vec2(res.x / res.y, 1.) * .9; c *= 1. - vig * smoothstep(.35, 1.05, dot(q, q) * 1.6);
       c += (fract(sin(dot(vUv * res + time, vec2(12.9898, 78.233))) * 43758.5453) - .5) / 255.;
       gl_FragColor = vec4(c, 1.); }`,
-    { t: { value: null }, b1: { value: null }, b2: { value: null }, expo: { value: 1 }, bloom: { value: .3 }, sat: { value: 1.1 }, con: { value: 1.06 }, vig: { value: .22 }, warm: { value: 1 }, time: { value: 0 }, res: { value: new THREE.Vector2() } }),
+    { t: { value: null }, b1: { value: null }, b2: { value: null }, aa: { value: 0 }, expo: { value: 1 }, bloom: { value: .3 }, sat: { value: 1.1 }, con: { value: 1.06 }, vig: { value: .22 }, warm: { value: 1 }, time: { value: 0 }, res: { value: new THREE.Vector2() } }),
 };
 PP.q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), PP_M.final); PP.q.frustumCulled = false; PP.scene.add(PP.q);
 function ppRT(w, h, ms){ const r = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: !!ms, samples: ms || 0 }); r.texture.minFilter = r.texture.magFilter = THREE.LinearFilter; r.texture.generateMipmaps = false; return r; }
@@ -53,7 +63,7 @@ const _ppv = new THREE.Vector2();
 function ppSize(){
   renderer.getDrawingBufferSize(_ppv); const w = _ppv.x | 0, h = _ppv.y | 0; if (w === PP.w && h === PP.h && PP.rt) return;
   PP.w = w; PP.h = h;
-  if (!PP.rt){ PP.rt = ppRT(w, h, 4); PP.b = [ppRT(1, 1), ppRT(1, 1), ppRT(1, 1), ppRT(1, 1)]; }
+  if (!PP.rt){ PP.rt = ppRT(w, h, PP.ms ?? 4); PP.b = [ppRT(1, 1), ppRT(1, 1), ppRT(1, 1), ppRT(1, 1)]; }
   PP.rt.setSize(w, h);
   const w4 = Math.max(1, w >> 2), h4 = Math.max(1, h >> 2), w8 = Math.max(1, w >> 3), h8 = Math.max(1, h >> 3);
   PP.b[0].setSize(w4, h4); PP.b[1].setSize(w4, h4); PP.b[2].setSize(w8, h8); PP.b[3].setSize(w8, h8);

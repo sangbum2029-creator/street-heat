@@ -49,16 +49,16 @@ scene.fog = new THREE.Fog(FOG_COL, 70, LOW ? 300 : 380);
 function makeSky(){
   const mat = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
-    uniforms: { uLin: { value: 0 }, uExpo: { value: 1 }, uInI: { value: new THREE.Matrix3() }, uOutI: { value: new THREE.Matrix3() }, sunDir: { value: SUN }, uZen: { value: V3(.16, .27, .52) }, uMid: { value: V3(.62, .52, .66) }, uHor: { value: V3(.98, .66, .46) }, uNight: { value: 0 }, uTime: { value: 0 }, uCloud: { value: .4 }, uRain: { value: 0 }, uFlash: { value: 0 }, moonDir: { value: V3(.5, .4, .6).normalize() } },
+    uniforms: { uOct: { value: 5 }, uLin: { value: 0 }, uExpo: { value: 1 }, uInI: { value: new THREE.Matrix3() }, uOutI: { value: new THREE.Matrix3() }, sunDir: { value: SUN }, uZen: { value: V3(.16, .27, .52) }, uMid: { value: V3(.62, .52, .66) }, uHor: { value: V3(.98, .66, .46) }, uNight: { value: 0 }, uTime: { value: 0 }, uCloud: { value: .4 }, uRain: { value: 0 }, uFlash: { value: 0 }, moonDir: { value: V3(.5, .4, .6).normalize() } },
     vertexShader: `varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_Position = p.xyww; }`,
-    fragmentShader: `uniform vec3 sunDir, uZen, uMid, uHor, moonDir; uniform float uNight, uTime, uCloud, uRain, uFlash, uLin, uExpo; uniform mat3 uInI, uOutI; varying vec3 vD;
+    fragmentShader: `uniform vec3 sunDir, uZen, uMid, uHor, moonDir; uniform float uNight, uTime, uCloud, uRain, uFlash, uLin, uExpo, uOct; uniform mat3 uInI, uOutI; varying vec3 vD;
       vec3 s2l(vec3 c){ return mix(pow((c + .055) / 1.055, vec3(2.4)), c / 12.92, vec3(lessThanEqual(c, vec3(.04045)))); }
       vec3 invF(vec3 y){ const float a = .0245786, b = .000090537, cc = .983729, d = .4329510, f = .238081; vec3 A = 1. - y * cc, B = a - y * d, C = -(b + y * f); return (-B + sqrt(max(B * B - 4. * A * C, 0.))) / (2. * A); }
       vec3 invAces(vec3 disp){ vec3 t = clamp(s2l(clamp(disp, 0., 1.)), 0., .985); vec3 v = invF(uOutI * t); return max(uInI * v, 0.) * .6 / uExpo; }
       float h21(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
       float hn(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hn(i), hn(i + vec2(1., 0.)), f.x), mix(hn(i + vec2(0., 1.)), hn(i + vec2(1., 1.)), f.x), f.y); }
-      float fbm(vec2 p){ float v = 0., a = .5; for (int i = 0; i < 5; i++){ v += a * vn(p); p = p * 2.03 + 17.; a *= .5; } return v; }
+      float fbm(vec2 p){ float v = 0., a = .5; for (int i = 0; i < 5; i++){ if (float(i) >= uOct) break; v += a * vn(p); p = p * 2.03 + 17.; a *= .5; } return v; }
       void main(){ vec3 d = normalize(vD); float h = d.y;
         vec3 zen = uZen, mid = uMid, hor = uHor;
         vec3 c = mix(hor, mid, smoothstep(0.0, 0.22, h)); c = mix(c, zen, smoothstep(0.18, 0.75, h));
