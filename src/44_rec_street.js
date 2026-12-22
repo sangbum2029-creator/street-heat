@@ -205,7 +205,7 @@ function recPick(k, i, x){
 }
 function recFacts(k, c, L){
   if (k === 'home') return ''; if (!c.cmp) return '장소는 나라마다 다른 곳을 재는 순위라서 한국과 견주지 않아요.';
-  const n = L.top.slice(0, 5).filter(x => x.same.ko).length, at = REC_AT[k].at;
+  const T = L.top.slice(0, 5), n = T.filter(x => x.same.ko).length, at = REC_AT[k].at; if (T.some(x => x.same.ko === undefined)) return '한국 순위와 같은 이름인지 아직 확인하는 중이에요.';
   return n ? `${at} 상위 5곳 가운데 ${n}곳은 한국 상위 ${c.ko.top.length}곳에도 있는 이름이에요.` : `${at} 상위 5곳은 모두 한국 상위 ${c.ko.top.length}곳에 없던 이름이에요.`;
 }
 function recList5(k, i){
@@ -213,7 +213,7 @@ function recList5(k, i){
   const O = recEl('ol', 'rp-r');
   for (const x of L.top.slice(0, 5)){ const li = recEl('li'), t = recEl('div'), nm = recLink('rp-n', x.name, recUrl(k, 'e', x.slug)); t.append(nm); const bits = [];
     if (x.read) bits.push(x.read); if (x.of) bits.push(`답 ${x.of}개 중 ${x.n}개에 나옴`); if (x.was == null) bits.push('새로 들어옴'); else if (x.was !== x.rank) bits.push(`지난 측정 ${x.was}위`);
-    if (k !== 'home' && c.cmp) bits.push(x.same.ko ? `한국 ${x.same.ko}위` : `한국 ${c.ko.top.length}위 안에 없음`); t.append(recEl('span', '', bits.join(' · ')));
+    if (k !== 'home' && c.cmp && x.same.ko !== undefined) bits.push(x.same.ko ? `한국 ${x.same.ko}위` : `한국 ${c.ko.top.length}위 안에 없음`); t.append(recEl('span', '', bits.join(' · ')));
     const has = () => REC.memo.some(m => m.k === k && m.id === x.id), b = recEl('button', 'rp-m'), lab = () => { b.textContent = has() ? '담음' : '담기'; b.setAttribute('aria-pressed', has()); b.setAttribute('aria-label', `${x.name} 메모에 ${has() ? '담음' : '담기'}`); }; lab();
     b.onclick = () => { if (has()) REC.memo = REC.memo.filter(m => !(m.k === k && m.id === x.id)); else REC.memo.push({ k, id: x.id, key: c.key, cat: c.name, name: x.name, read: x.read || '', rank: x.rank, w: L.week, sample: !!REC.d.sample }); recMemoSave(); lab(); sfx('pick'); };
     li.append(recEl('i', '', String(x.rank)), t, b); O.append(li); }
@@ -229,7 +229,7 @@ function recAnswer(k, i, pick){
 }
 function recEnd(k){
   const A = REC.sites[k].A, at = REC_AT[k].at, all = REC.d.cats.map((c, i) => ({ c, L: recList(k, i), g: REC.got[k + ':' + c.key] })).filter(q => q.L), B = recPanel(`${A.name} 추천 거리`, '거리를 다 봤어요');
-  const cmp = all.filter(q => q.c.cmp), fresh = cmp.filter(q => !q.L.top[0].same.ko);
+  const cmp = all.filter(q => q.c.cmp && q.L.top[0].same.ko !== undefined), fresh = cmp.filter(q => !q.L.top[0].same.ko);
   B.append(recEl('p', 'rp-q', `${all.length}곳 가운데 ${all.filter(q => q.g && q.g.ok).length}곳의 1위를 맞혔어요.`));
   if (k !== 'home' && cmp.length){ B.append(recEl('p', 'rp-p mark', fresh.length ? `${at} 1위 ${cmp.length}곳 가운데 ${fresh.length}곳은 한국어로 물으면 상위권에 나오지 않는 이름이에요.` : `${at} 1위는 모두 한국 상위권에도 있는 이름이에요.`));
     if (fresh.length){ const U = recEl('ul', 'rp-u'); for (const q of fresh){ const li = recEl('li'), x = q.L.top[0]; li.append(recEl('span', '', q.c.name), recLink('', x.name + (x.read ? ` (${x.read})` : ''), recUrl(k, 'e', x.slug))); U.append(li); } B.append(U); } }

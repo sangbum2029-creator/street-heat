@@ -38,6 +38,7 @@ MODELS = [('m1', '예시 AI 가'), ('m2', '예시 AI 나'), ('m3', '예시 AI �
 class State:
     runs = {'ko': '2026-12-20', 'en': '2026-11-29', 'ja': '2026-11-29'}
     calls, faults, down = [], True, False
+    quota = None  # 하루에 남은 횟수. None이면 한도 없음
 
 
 def ranking(key, lang):
@@ -66,6 +67,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.send_response(code)
         self.send_header('Content-Type', 'application/json; charset=utf-8')
         self.send_header('X-RateLimit-Limit', '30')
+        if State.quota is not None:
+            self.send_header('X-Quota-Limit', '100')
+            self.send_header('X-Quota-Remaining', str(State.quota))
         for k, v in headers.items():
             self.send_header(k.replace('_', '-'), v)
         self.end_headers()
@@ -84,6 +88,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self.reply(429, {'error': 'slow down', 'code': 'RATE_LIMITED'}, Retry_After='0')
         if State.faults and len(State.calls) == 9:
             return self.reply(503, {'error': 'busy', 'code': 'UNAVAILABLE'}, Retry_After='0')
+        if State.quota == 0:
+            return self.reply(429, {'error': 'quota', 'code': 'QUOTA_EXCEEDED'}, Retry_After='3600')
+        if State.quota is not None:
+            State.quota -= 1
         lang = q.get('language')
         if lang not in ('ko', 'en', 'ja'):
             return self.reply(400, {'error': 'language', 'code': 'VALIDATION_ERROR'})

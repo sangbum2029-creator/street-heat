@@ -55,13 +55,24 @@ class ApiError(Exception):
     pass
 
 
+class QuotaError(ApiError):
+    """하루 또는 한 달 한도를 다 썼을 때. 받은 데까지 저장하고 다음번에 이어서 받아요."""
+
+
 class Api:
     """한도(분당 횟수)를 지키면서 부르고, 429와 503은 서버가 알려 준 시간만큼 기다렸다 다시 불러요."""
 
     def __init__(self, key):
         self.key, self.calls, self.gap, self.last = key, 0, float(os.environ.get('GENRANK_GAP', '6.2')), 0.0
+        self.left = None  # 오늘과 이번 달에 남은 횟수 가운데 적은 쪽
+
+    def note_quota(self, headers):
+        left = [int(headers[h]) for h in ('X-Quota-Remaining', 'X-Quota-Month-Remaining') if (headers.get(h) or '').isdigit()]
+        self.left = min(left) if left else self.left
 
     def get(self, path, **params):
+        if self.left == 0:
+            raise QuotaError('오늘 또는 이번 달 한도를 다 썼어요')
         url = f'{BASE}{path}?{urllib.parse.urlencode(params)}'
         for attempt in range(5):
             wait = self.last + self.gap - time.time()
@@ -74,6 +85,7 @@ class Api:
                 'User-Agent': 'street-heat-site (+https://github.com/sangbum2029-creator/street-heat)'})
             try:
                 with urllib.request.urlopen(req, timeout=30) as r:
+                    self.note_quota(r.headers)
                     limit = r.headers.get('X-RateLimit-Limit', '')
                     if limit.isdigit() and int(limit) > 0 and 'GENRANK_GAP' not in os.environ:
                         self.gap = 60 / int(limit) * 1.08
@@ -83,12 +95,12 @@ class Api:
                     code = json.load(e).get('code', '')
                 except ValueError:
                     code = ''
-                if e.code == 404:
+                if e.code in (404, 410):  # 없거나 지수에서 빠진 이름
                     return None
                 if e.code in (401, 403):
                     raise ApiError(f'키를 확인해 주세요 ({e.code} {code})') from None
                 if code == 'QUOTA_EXCEEDED':
-                    raise ApiError('오늘 또는 이번 달 한도를 다 썼어요') from None
+                    raise QuotaError('오늘 또는 이번 달 한도를 다 썼어요') from None
                 if e.code in (429, 500, 502, 503, 504) and attempt < 4:
                     after = e.headers.get('Retry-After', '')
                     time.sleep(min(90, float(after)) if after.replace('.', '', 1).isdigit() else 5 * (attempt + 1))
@@ -259,34 +271,50 @@ def candidates(trees):
     return out, rest
 
 
-def fetch_list(api, key, lang):
-    r = api.get(f'/categories/{urllib.parse.quote(key)}/rankings', language=lang, limit=DEPTH)
-    rows = (r or {}).get('rankings') or []
-    if len(rows) < 4:  # 네 이름 가운데 1위를 맞히는 문제라서 네 곳은 있어야 해요
+def path_of(key, what):
+    return f'/categories/{urllib.parse.quote(key)}/{what}'
+
+
+def fetch_rank(api, key, lang):
+    """순위만. 네 이름 가운데 1위를 맞히는 문제라서 네 곳은 있어야 해요."""
+    r = api.get(path_of(key, 'rankings'), language=lang, limit=DEPTH) or {}
+    rows = r.get('rankings') or []
+    if len(rows) < 4:
         return None
-    m = api.get(f'/categories/{urllib.parse.quote(key)}/matrix', language=lang, limit=DEPTH) or {}
-    q = api.get(f'/categories/{urllib.parse.quote(key)}/questions', language=lang, limit=3) or {}
-    names = {s['model_id']: s.get('name') or s['model_id'] for s in m.get('surfaces', []) if s.get('role') == 'scored'}
-    seen = {}
+    return {'week': r.get('week_start'), 'prev': r.get('previous_week'),
+            'top': [{'id': x['id'], 'slug': x['slug'], 'name': x['name'], 'rank': x['rank'], 'was': x.get('previous_rank'),
+                     'k': tokens(x['name'], [], ''), 'read': reading(x['name'], [])} for x in rows]}
+
+
+def add_matrix(api, key, lang, lst):
+    """근거: AI마다 답 몇 개에 나왔는지"""
+    m = api.get(path_of(key, 'matrix'), language=lang, limit=DEPTH) or {}
+    names = {q['model_id']: q.get('name') or q['model_id'] for q in m.get('surfaces', []) if q.get('role') == 'scored'}
     for row in m.get('rows', []):
+        x = next((q for q in lst['top'] if q['id'] == row['id']), None)
         cells = [c for c in row.get('cells', []) if c.get('model_id') in names]
-        seen[row['id']] = {'n': sum(c['mentions'] for c in cells), 'of': sum(c['trials'] for c in cells),
-                           'by': [[names[c['model_id']], c['mentions'], c['trials']] for c in cells]}
+        if x and cells:
+            x.update(n=sum(c['mentions'] for c in cells), of=sum(c['trials'] for c in cells), by=[[names[c['model_id']], c['mentions'], c['trials']] for c in cells])
     win = m.get('window') or {}
+    lst['from'], lst['to'] = win.get('from_week'), win.get('to_week')
+
+
+def fetch_question(api, key, lang):
+    q = api.get(path_of(key, 'questions'), language=lang, limit=3) or {}
     qs = [x for x in q.get('questions', []) if x.get('status', 'active') == 'active' and x.get('text')]
-    return {'week': r.get('week_start'), 'prev': r.get('previous_week'), 'from': win.get('from_week'), 'to': win.get('to_week'),
-            'q': {'slug': qs[0]['slug'], 'text': qs[0]['text']} if qs else None,
-            'top': [{'id': x['id'], 'slug': x['slug'], 'name': x['name'], 'rank': x['rank'], 'was': x.get('previous_rank'), **seen.get(x['id'], {})} for x in rows]}
+    return {'slug': qs[0]['slug'], 'text': qs[0]['text']} if qs else None
 
 
-def add_details(api, lst, lang, cache):
-    for x in lst['top']:
-        c = cache.get(f"{lang}:{x['id']}")
-        if not c:
-            e = (api.get(f"/entities/{urllib.parse.quote(str(x['id']))}", language=lang) or {}).get('entity') or {}
-            al = [a for a in e.get('aliases') or [] if isinstance(a, str)]
-            c = {'k': tokens(x['name'], al, e.get('website')), 'read': reading(x['name'], al)}
-        x['k'], x['read'] = c['k'], c['read']
+def add_detail(api, x, lang, seen):
+    """다른 이름과 웹사이트: 나라끼리 같은 브랜드를 맞추고 읽는 법을 적는 데 써요. 한 번 받은 것은 다시 받지 않아요."""
+    if x.get('full'):
+        return
+    c = seen.get(f"{lang}:{x['id']}")
+    if not c:
+        e = (api.get(f"/entities/{urllib.parse.quote(str(x['id']))}", language=lang) or {}).get('entity') or {}
+        al = [a for a in e.get('aliases') or [] if isinstance(a, str)]
+        c = seen[f"{lang}:{x['id']}"] = {'k': tokens(x['name'], al, e.get('website')), 'read': reading(x['name'], al)}
+    x.update(c, full=1)
 
 
 def match(cats):
@@ -301,49 +329,80 @@ def match(cats):
                 for o in LANGS:
                     if o != l:
                         hit = next((y for y in c[o]['top'] if set(x['k']) & set(y['k'])), None)
-                        x['same'][o] = hit['rank'] if hit else 0
+                        if hit:
+                            x['same'][o] = hit['rank']
+                        elif x.get('full') and all(y.get('full') for y in c[o]['top']):  # 다른 이름까지 다 본 뒤에만 '없음'
+                            x['same'][o] = 0
+
+
+def choose(api, runs):
+    """거리의 가게로 쓸 카테고리를 고르고 세 나라의 순위를 받아요."""
+    trees = {l: {c['key']: c for c in (api.get('/categories', language=l) or {}).get('categories', [])} for l in LANGS}
+    slots, rest = candidates(trees)
+    cats = []
+    for picks in [*slots, *([k] for k in rest[:12])]:
+        if len(cats) >= SHOPS:
+            break
+        for key in picks:
+            if any(c['key'] == key for c in cats):
+                continue
+            got = {}
+            for l in LANGS:
+                got[l] = fetch_rank(api, key, l)
+                if not got[l]:
+                    break
+                got[l]['run'] = runs[l]
+            if all(got.get(l) for l in LANGS):
+                t = trees['ko'][key]
+                cats.append({'key': key, 'name': t['name_ko'], 'en_name': t.get('name_en') or '', 'ja_name': t.get('name_ja') or '', **got})
+                print(f'  가게 {len(cats)}: {t["name_ko"]} ({key})')
+                break
+    if len(cats) < 4:
+        raise ApiError(f'세 나라에 모두 순위가 있는 카테고리가 {len(cats)}곳뿐이에요')
+    return cats
+
+
+def fill(api, cats, runs, seen):
+    """먼저 필요한 것부터 채워요: 새 순위, 근거, 질문, 다른 이름. 한도에 걸리면 거기서 멈춰요."""
+    lists = [(c, l) for c in cats for l in LANGS]
+    for c, l in lists:
+        if runs[l] and c[l].get('run') != runs[l]:
+            got = fetch_rank(api, c['key'], l)
+            c[l] = {**(got or c[l]), 'run': runs[l], **({'q': c[l]['q']} if 'q' in c[l] else {})}
+    for c, l in lists:
+        if 'from' not in c[l]:
+            add_matrix(api, c['key'], l, c[l])
+    for c, l in lists:
+        if 'q' not in c[l]:
+            c[l]['q'] = fetch_question(api, c['key'], l)
+    for r in range(DEPTH):
+        for c, l in lists:
+            if r < len(c[l]['top']):
+                add_detail(api, c[l]['top'][r], l, seen)
+
+
+def missing(cats, runs):
+    return sum((bool(runs[l]) and c[l].get('run') != runs[l]) + ('from' not in c[l]) + ('q' not in c[l]) + sum(not x.get('full') for x in c[l]['top']) for c in cats for l in LANGS)
 
 
 def collect(api, prev, force):
+    """새로 받을 것이 없으면 None. 한도에 걸리면 받은 데까지 돌려주고, 다음번에 남은 것부터 이어서 받아요."""
     runs = {l: latest_run(api, l) for l in LANGS}
-    todo = [l for l in LANGS if force or not prev or not runs[l] or prev.get('runs', {}).get(l) != runs[l]]
-    if not todo:
-        return None
-    cache = {f"{l}:{x['id']}": {'k': x['k'], 'read': x.get('read', '')} for c in (prev or {}).get('cats', []) for l in LANGS for x in c[l]['top'] if 'k' in x}
-    cats = []
     if prev and not force:
-        for old in prev['cats']:
-            c = {k: v for k, v in old.items()}
-            for l in todo:
-                c[l] = fetch_list(api, c['key'], l) or old[l]
-            cats.append(c)
+        cats = json.loads(json.dumps(prev['cats']))
+        if not missing(cats, runs):
+            return None
     else:
-        trees = {l: {c['key']: c for c in (api.get('/categories', language=l) or {}).get('categories', [])} for l in LANGS}
-        slots, rest = candidates(trees)
-        for picks in [*slots, *([k] for k in rest[:12])]:
-            if len(cats) >= SHOPS:
-                break
-            for key in picks:
-                if any(c['key'] == key for c in cats):
-                    continue
-                got = {}
-                for l in LANGS:
-                    got[l] = fetch_list(api, key, l)
-                    if not got[l]:
-                        break
-                if all(got.get(l) for l in LANGS):
-                    t = trees['ko'][key]
-                    cats.append({'key': key, 'name': t['name_ko'], 'en_name': t.get('name_en') or '', 'ja_name': t.get('name_ja') or '', **got})
-                    print(f'  가게 {len(cats)}: {t["name_ko"]} ({key})')
-                    break
-    if len(cats) < 4:
-        raise ApiError(f'세 나라에 모두 순위가 있는 카테고리가 {len(cats)}곳뿐이에요')
-    for c in cats:
-        for l in LANGS:
-            add_details(api, c[l], l, cache)
+        cats = choose(api, runs)
+    seen = {} if force else {f"{l}:{x['id']}": {'k': x['k'], 'read': x.get('read', '')} for c in (prev or {}).get('cats', []) for l in LANGS for x in c[l]['top'] if x.get('full')}
+    stop = ''
+    try:
+        fill(api, cats, runs, seen)
+    except ApiError as e:
+        stop = str(e)
     match(cats)
     return {'source': 'GenRank.com', 'url': 'https://www.genrank.com', 'fetched': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
-            'runs': runs, 'cats': cats}
+            'runs': runs, 'late': any(runs[l] and c[l].get('run') != runs[l] for c in cats for l in LANGS), 'left': missing(cats, runs), 'stop': stop, 'cats': cats}
 
 
 def main():
@@ -367,7 +426,9 @@ def main():
         api = Api(key)
         try:
             out = collect(api, prev, a.force)
-            print(f'API를 {api.calls}번 불렀어요.', '새 측정을 저장해요.' if out else '새 측정이 없어서 지난 순위를 그대로 써요.')
+            print(f'API를 {api.calls}번 불렀어요.', '새 측정을 저장해요.' if out else '새 측정이 없어서 지난 순위를 그대로 써요.', '' if api.left is None else f'남은 횟수 {api.left}번.')
+            if out and out['left']:
+                print(f"아직 {out['left']}가지가 남았어요. 다음에 이어서 받아요. ({out['stop']})")
         except ApiError as e:
             note = f'GenRank API에서 새 순위를 받지 못했어요: {e}'
     if note:
@@ -376,7 +437,8 @@ def main():
     if not data:
         print('저장할 순위가 아직 없어요.')
         return 0
-    data = {**data, 'late': bool(note)}
+    data = {k: v for k, v in data.items() if k != 'stop'}
+    data['late'] = bool(note) or bool(out and out['late'])
     os.makedirs(os.path.dirname(a.out) or '.', exist_ok=True)
     with open(a.out, 'w', encoding='utf-8') as f:
         json.dump(data, f, ensure_ascii=False, separators=(',', ':'))

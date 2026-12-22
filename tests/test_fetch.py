@@ -32,7 +32,7 @@ class Fetch(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.TemporaryDirectory()
         self.path = os.path.join(self.dir.name, 'genrank.json')
-        mock.State.calls, mock.State.faults, mock.State.down = [], True, False
+        mock.State.calls, mock.State.faults, mock.State.down, mock.State.quota = [], True, False, None
         mock.State.runs = {'ko': '2026-12-20', 'en': '2026-11-29', 'ja': '2026-11-29'}
 
     def tearDown(self):
@@ -79,6 +79,28 @@ class Fetch(unittest.TestCase):
         finally:
             f.time.sleep = keep
         self.assertEqual({**before, 'late': True}, self.load())
+
+    def test_small_daily_quota_continues_next_day(self):
+        run(self.path)
+        whole, total = self.load(), len(mock.State.calls) - 2  # 429와 503으로 다시 부른 두 번은 뺀다
+        os.remove(self.path)
+        mock.State.calls, mock.State.faults, days = [], False, 0
+        while days < 9:
+            mock.State.quota, days = 100, days + 1
+            log = run(self.path)
+            d = self.load()
+            self.assertEqual(len(d['cats']), f.SHOPS, '첫날에도 가게 여덟 곳의 순위는 있어야 해요')
+            self.assertFalse(d['late'])
+            if days == 1:
+                self.assertIn('다음에 이어서', log)
+                pay = next(c for c in d['cats'] if c['key'] == 'services-financial-payments')
+                self.assertNotIn(0, [x['same'].get('ko') for x in pay['ja']['top']], '다 확인하기 전에는 없다고 말하지 않아요')
+                self.assertTrue(all('from' in c[l] and 'q' in c[l] for c in d['cats'] for l in f.LANGS))
+            if not d['left']:
+                break
+        self.assertEqual(d['cats'], whole['cats'])
+        self.assertEqual(len(mock.State.calls), total + 3 * (days - 1), '받은 것을 다시 받으면 안 돼요')
+        self.assertLessEqual(days, 4)
 
     def test_without_key_or_with_wrong_key_nothing_is_written(self):
         self.assertIn('GENRANK_API_KEY', run(self.path, ''))

@@ -61,11 +61,13 @@ def head(title, desc, url, image, robots='', lang='ko', both=False):
 
 def differ(d):
     """견줄 수 있는 카테고리 가운데 세 나라 1위가 모두 다른 곳"""
-    cats = [c for c in d['cats'] if c['cmp']]
+    cats = [c for c in d['cats'] if c['cmp'] and all(o in c[l]['top'][0]['same'] for l in LANG for o in LANG if o != l)]
     return [c for c in cats if not any(c[l]['top'][0]['same'].get(o) == 1 for l in LANG for o in LANG if o != l)], cats
 
 
 def split_line(diff, cats):
+    if not cats:
+        return '나라끼리 같은 이름인지 아직 확인하는 중이에요.'
     return f'나라끼리 견줄 수 있는 {len(cats)}가지 가운데 {len(diff)}가지는 세 나라의 1위가 모두 달라요.' if diff else f'나라끼리 견줄 수 있는 {len(cats)}가지는 모두 두 나라 이상에서 1위가 같아요.'
 
 
@@ -150,7 +152,9 @@ def page(d, title, desc, path, body, image, depth):
 def category(d, c, image):
     one = {l: c[l]['top'][0] for l in LANG}
     lead = f'물어본 말에 따라 1위가 이래요. 한국어: <b>{esc(one["ko"]["name"])}</b>, 일본어: <b>{esc(one["ja"]["name"] + read(one["ja"]))}</b>, 영어: <b>{esc(one["en"]["name"])}</b>.'
-    if c['cmp']:
+    if c['cmp'] and any('ko' not in x['same'] for l in ('ja', 'en') for x in c[l]['top'][:5]):
+        lead += ' 한국 순위와 같은 이름인지 아직 확인하는 중이에요.'
+    elif c['cmp']:
         n, m = overlap(c, 'ja'), overlap(c, 'en')
         lead += f' <mark>상위 5곳 가운데 한국 상위 {len(c["ko"]["top"])}곳에도 있는 이름은 일본 {n}곳, 북미 {m}곳이에요.</mark>'
     else:
@@ -166,7 +170,7 @@ def category(d, c, image):
                 bits.append('새로 들어옴')
             elif x['was'] != x['rank']:
                 bits.append(f'지난 측정 {x["was"]}위')
-            if l != 'ko' and c['cmp']:
+            if l != 'ko' and c['cmp'] and 'ko' in x['same']:
                 bits.append(f'한국 {x["same"]["ko"]}위' if x['same'].get('ko') else f'한국 {len(c["ko"]["top"])}위 안에 없음')
             m = {'k': {'ko': 'home', 'ja': 'jp', 'en': 'us'}[l], 'id': x['id'], 'key': c['key'], 'cat': c['name'], 'name': x['name'], 'read': x.get('read', ''), 'rank': x['rank'], 'w': t['week'], 'sample': bool(d.get('sample'))}
             rows += f'<li><i>{x["rank"]}</i><div>{a(link(l, "e", x["slug"]), x["name"])}<span>{esc(" · ".join(bits))}</span><button data-m="{esc(json.dumps(m, ensure_ascii=False))}">담기</button></div></li>'
