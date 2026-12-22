@@ -2,7 +2,7 @@
 // 간판(글자 텍스처)과 사람은 가까이 갔을 때만 만들어서 휴대폰 메모리를 아낀다.
 const ABSIGN = [], _sgGeo = new THREE.PlaneGeometry(4.4, 1.4);
 function absign(x, z, txt, bg, fg, rot = 0, g = null, pole = true, h = 4.2){
-  if (pole){ if (g) g.add(new THREE.CylinderGeometry(.12, .12, 4.6, 6), M4(x, 2.3, z), col(0x55595e)); else { const pg = new GeoBuilder(); pg.add(new THREE.CylinderGeometry(.12, .12, 4.6, 6), M4(x, 2.3, z), col(0x55595e)); addGeo(pg); }
+  if (pole){ const pg = g || new GeoBuilder(), ph = h - .7; pg.add(new THREE.CylinderGeometry(.12, .12, ph, 6), M4(x, ph / 2, z), col(0x55595e)); if (!g) addGeo(pg);
     XB.push({ x0: x - .2, x1: x + .2, z0: z - .2, z1: z + .2, h: 4.6 }); }
   ABSIGN.push({ x, z, txt, bg, fg, rot, h, m: null });
 }

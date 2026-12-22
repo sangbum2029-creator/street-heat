@@ -118,7 +118,7 @@ function buildLandmarks(){
   // 고속도로 거리 표지판
   for (const [idx, s] of [[Math.floor(HW.n * .3), 1], [Math.floor(HW.n * .6), 1], [Math.floor(HW.n * .45), -1], [Math.floor(HW.n * .8), -1]]){
     const p = HW.pts[idx], o = 11.8 * s, x = p.x - p.tz * o, z = p.z + p.tx * o, distM = s > 0 ? HW.len - p.cum : p.cum, g = new GeoBuilder();
-    g.add(new THREE.CylinderGeometry(.12, .12, 6, 6), M4(x, 3, z), col(0x6f747a)); addGeo(g);
+    g.add(new THREE.CylinderGeometry(.12, .12, 4.75, 6), M4(x, 2.375, z), col(0x6f747a)); addGeo(g);
     const m = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.7), new THREE.MeshBasicMaterial({ map: signTex(`${s > 0 ? '노스밸리' : '하버시티'} ${(distM / 1000).toFixed(1)}km`, '#0b6b3a', '#ffffff', 512, 190) }));
     m.position.set(x, 5.6, z); m.rotation.y = Math.atan2(-p.tx * s, -p.tz * s); scene.add(m);
   }

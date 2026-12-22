@@ -196,16 +196,23 @@ function upPlayInit(){
 // ---------- 택시 장거리 손님 · 행인 말풍선 · 헬기 서치라이트 ----------
 function intercitySpot(x, z){ const g = (gridAt(x, z, 400) || GA) === GB ? GA : GB, s = randomRoadSpot(0, 300, g.cx, g.cz, true); if (s) notify('장거리 손님이에요! 요금이 두둑해요', 2.5); return s; }
 function speech(h){ const p = h.group.position; popText(p.x, p.y + 2.3, p.z, pick(['으악!', '살려주세요!', '도망쳐!', '경찰 불러요!', '어머나!', '저리 가!']), '#ffffff'); }
-const SL_MAT = new THREE.MeshBasicMaterial({ color: 0xfff4d0, transparent: true, opacity: .13, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+// 빛기둥: 비스듬히 볼수록, 카메라에 가까울수록 옅어진다. 안에 들어가도 각진 모서리가 보이지 않는다
+const SL_MAT = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+  vertexShader: 'varying vec3 vN, vV; void main(){ vec4 m = modelViewMatrix * vec4(position, 1.); vN = normalMatrix * normal; vV = m.xyz; gl_Position = projectionMatrix * m; }',
+  fragmentShader: 'varying vec3 vN, vV; void main(){ float d = length(vV), f = abs(dot(normalize(vN), vV / d)); gl_FragColor = vec4(vec3(1., .94, .76) * .34 * f * f * smoothstep(7., 26., d), 1.); }' });
+// 바닥에 떨어진 둥근 빛
+const SL_SPOT = new THREE.CircleGeometry(7.5, 32).rotateX(-Math.PI / 2), SL_SPOT_MAT = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
+  vertexShader: 'varying vec2 vP; void main(){ vP = position.xz / 7.5; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+  fragmentShader: 'varying vec2 vP; void main(){ float r = length(vP); gl_FragColor = vec4(vec3(1., .94, .76) * .2 * (1. - smoothstep(.55, 1., r)), 1.); }' });
 const SL_GEO = new THREE.ConeGeometry(7, 1, 20, 1, true); SL_GEO.translate(0, -.5, 0);
 function updateHeliLights(){
   const night = ENV.nightish > .3, P = player, tx = P.inCar ? P.car.x : P.pos.x, tz = P.inCar ? P.car.z : P.pos.z;
   for (const hc of helis){
-    if (!hc.sl){ hc.sl = new THREE.Mesh(SL_GEO, SL_MAT); hc.sl.frustumCulled = false; scene.add(hc.sl); }
-    hc.sl.visible = night && !hc.dead; if (!hc.sl.visible) continue;
+    if (!hc.sl){ hc.sl = new THREE.Mesh(SL_GEO, SL_MAT); hc.sl.frustumCulled = false; hc.spot = new THREE.Mesh(SL_SPOT, SL_SPOT_MAT); scene.add(hc.sl, hc.spot); }
+    hc.sl.visible = hc.spot.visible = night && !hc.dead; if (!hc.sl.visible) continue; hc.spot.position.set(tx, groundY(tx, tz) + .07, tz);
     const a = hc.pos, d = V3(tx - a.x, groundY(tx, tz) - a.y, tz - a.z), L = d.length(); hc.sl.position.copy(a); hc.sl.scale.set(1, L, 1); hc.sl.quaternion.setFromUnitVectors(V3(0, -1, 0), d.normalize());
   }
-  for (const o of scene.children) if (o.geometry === SL_GEO && !helis.some(h => h.sl === o)) scene.remove(o);
+  for (const o of [...scene.children]) if ((o.geometry === SL_GEO || o.geometry === SL_SPOT) && !helis.some(h => h.sl === o || h.spot === o)) scene.remove(o);
 }
 const updateUpPlay0 = updateUpPlay;
 updateUpPlay = function(dt){ updateUpPlay0(dt); if (frameNo % 2 === 0) updateHeliLights(); };

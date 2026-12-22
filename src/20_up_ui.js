@@ -12,7 +12,7 @@ function addInter(x, z, label, act, color = 0x4dff8a, r = 2.4){
 }
 function nearInter(){ const P = player; if (P.inCar || P.dead || performance.now() < FLY.until) return null; for (const it of UPI.inter) if (Math.hypot(P.pos.x - it.x, P.pos.z - it.z) < it.r) return it; return null; }
 function doInter(){ const it = nearInter(); if (it) it.act(); }
-function poleSign(x, z, txt, bg, fg, rot = 0){ const g = new GeoBuilder(); g.add(new THREE.CylinderGeometry(.12, .12, 4.6, 6), M4(x, 2.3, z), col(0x55595e)); addGeo(g); XB.push({ x0: x - .2, x1: x + .2, z0: z - .2, z1: z + .2, h: 4.6 });
+function poleSign(x, z, txt, bg, fg, rot = 0){ const g = new GeoBuilder(); g.add(new THREE.CylinderGeometry(.12, .12, 3.5, 6), M4(x, 1.75, z), col(0x55595e)); addGeo(g); XB.push({ x0: x - .2, x1: x + .2, z0: z - .2, z1: z + .2, h: 4.6 });
   for (const [ry, o] of [[rot, .03], [rot + Math.PI, -.03]]){ const m = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 1.4), new THREE.MeshBasicMaterial({ map: signTex(txt, bg, fg, 512, 160) })); m.position.set(x + Math.sin(rot) * o, 4.2, z + Math.cos(rot) * o); m.rotation.y = ry; scene.add(m); } }
 function blockSign(b, txt, bg, fg){ const B = b.bld[0]; if (!B) return { x: (b.x0 + b.x1) / 2, z: b.z1 - 2 }; const m = new THREE.Mesh(new THREE.PlaneGeometry(12, 3.6), new THREE.MeshBasicMaterial({ map: signTex(txt, bg, fg) })); m.position.set((B.x0 + B.x1) / 2, Math.min(B.h - 2.5, 8), B.z1 + .1); scene.add(m); return { x: (B.x0 + B.x1) / 2, z: b.z1 - 2 }; }
 function buildUpPOIs(){
