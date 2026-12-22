@@ -54,7 +54,7 @@ Polar가 수수료를 떼고 판매자 계좌로 보내 줌
 
 ## 3. Cloudflare에 올리기
 
-휴대폰 브라우저에서도 할 수 있어요. 컴퓨터에 설치할 것은 없어요.
+휴대폰 브라우저에서도 할 수 있어요. 컴퓨터에 설치할 것은 없어요. 이 폴더의 최신 코드가 GitHub 저장소에 올라간 뒤에 해요.
 
 1. Cloudflare에 가입하고 **Workers & Pages → Create application → GitHub**에서 `street-heat` 저장소를 골라요. [안내](https://developers.cloudflare.com/workers/ci-cd/builds/)
 2. 설정을 이렇게 적어요.
