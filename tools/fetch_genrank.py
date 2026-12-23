@@ -26,6 +26,9 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from names import NAMES, WORDS  # noqa: E402
+
 BASE = os.environ.get('GENRANK_BASE', 'https://www.genrank.com/api/v2').rstrip('/')
 LANGS = ('ko', 'en', 'ja')
 SHOPS = 8        # 거리의 가게 수
@@ -188,7 +191,10 @@ def _long(ch, kana):
 
 
 def kana_to_hangul(s):
-    s = ''.join(chr(ord(c) + 0x60) if 'ぁ' <= c <= 'ゖ' else c for c in unicodedata.normalize('NFKC', s))
+    s = unicodedata.normalize('NFKC', s)
+    for w in sorted(WORDS, key=len, reverse=True):
+        s = s.replace(w, WORDS[w])
+    s = ''.join(chr(ord(c) + 0x60) if 'ぁ' <= c <= 'ゖ' else c for c in s)
     out, first, i = [], True, 0
     while i < len(s):
         two, one = s[i:i + 2], s[i]
@@ -210,7 +216,7 @@ def kana_to_hangul(s):
                 out.append(' ')
                 first = True
                 continue
-            if not one.isascii():
+            if not one.isascii() and not '가' <= one <= '힣':
                 return ''
             out.append(one)
             first = False
@@ -222,8 +228,10 @@ def kana_to_hangul(s):
 
 def reading(name, aliases):
     """한글로 읽는 법. 가나로 된 이름이나 별칭이 있을 때만 적고, 한자뿐이면 라틴 표기를 써요."""
-    if re.search(r'[가-힣]', name) or name.isascii():
+    if re.search(r'[가-힣]', name) or not re.search(r'[ぁ-ヿ㐀-鿿]', name):
         return ''
+    if name in NAMES['ja']:
+        return NAMES['ja'][name][0]
     if re.search(r'[ぁ-ヿ]', name):
         r = kana_to_hangul(name)
         if r:

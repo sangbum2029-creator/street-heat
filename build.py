@@ -16,6 +16,7 @@ import urllib.parse
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import i18n  # noqa: E402
+import names  # noqa: E402
 
 OUT = os.path.join(ROOT, 'site')
 # --game: 첫 화면에서 한탕을 앞세우는 게임판 (기본은 추천 거리를 앞세우는 공모전판)
@@ -24,7 +25,7 @@ ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
 BASE = (ARGS[0] if ARGS else 'https://street-heat.lizard-trader-7e5.workers.dev/').rstrip('/') + '/'
 LANG = {'ko': ('ko-kr', '한국', '한국어'), 'ja': ('ja-jp', '일본', '일본어'), 'en': ('en-us', '북미', '영어')}
 GO = {'ja': ('jp', '일본'), 'en': ('us', '미국')}
-NOTE = 'AI 답에 많이 나온 순서이고, 품질을 보증하는 순위가 아니에요. 나라끼리 같은 브랜드인지는 이름, 별칭, 웹사이트 주소로 이 게임이 맞춰 본 결과예요. 브랜드 이름은 데이터를 설명하려고 글자로만 적었고, 이 게임은 브랜드나 GenRank.com과 제휴하지 않았어요.'
+NOTE = 'AI 답에 자주, 앞쪽에 나온 이름일수록 순위가 높아요. 품질을 보증하는 순위는 아니에요. 나라끼리 같은 브랜드인지는 이름, 별칭, 웹사이트 주소로 이 게임이 맞춰 본 결과예요. 브랜드 이름은 데이터를 설명하려고 글자로만 적었고, 이 게임은 브랜드나 GenRank.com과 제휴하지 않았어요.'
 esc = lambda s: html.escape(str(s), quote=True)
 
 
@@ -167,7 +168,8 @@ def category(d, c, image):
             if x.get('of'):
                 bits.append(f'답 {x["of"]}개 중 {x["n"]}개에 나옴')
             if x.get('was') is None:
-                bits.append('새로 들어옴')
+                if any(y.get('was') is not None for y in t['top']):   # 첫 측정이면 모두 비어 있어요
+                    bits.append('새로 들어옴')
             elif x['was'] != x['rank']:
                 bits.append(f'지난 측정 {x["was"]}위')
             if l != 'ko' and c['cmp'] and 'ko' in x['same']:
@@ -176,21 +178,21 @@ def category(d, c, image):
             rows += f'<li><i>{x["rank"]}</i><div>{a(link(l, "e", x["slug"]), x["name"])}<span>{esc(" · ".join(bits))}</span><button data-m="{esc(json.dumps(m, ensure_ascii=False))}">담기</button></div></li>'
         by = t['top'][0].get('by') or []
         why = f'<p class="q">1위 이름이 나온 답: {esc(", ".join(f"{n} {k}/{of}" for n, k, of in by))}</p>' if by else ''
-        ask = f'<p class="q">AI에게 물은 말: {a(link(l, "q", t["q"]["slug"]), t["q"]["text"])}</p>' if t.get('q') else ''
+        ask = f'<p class="q">AI에게 물은 말 가운데 하나: {a(link(l, "q", t["q"]["slug"]), t["q"]["text"])}</p>' if t.get('q') else ''
         cols += f'<section id="{l}"><h2>{LANG[l][1]}</h2><p class="w">{LANG[l][2]}로 물은 답 · {week(t["week"])} 측정 · {a(link(l, "c", c["key"]), "GenRank.com 원본")}</p><ol>{rows}</ol>{why}{ask}</section>'
     go = ''.join(a(f'../../?go={k}&c={c["key"]}', f'{nm} 거리에서 걸어 보기') for k, nm in GO.values())
     nav = ''.join(f'<li>{a(f"../{o["key"]}/", o["name"])}</li>' for o in d['cats'] if o is not c)
     split = c in differ(d)[0]
     head1 = f'{c["name"]}, 나라마다 AI가 추천하는 이름이 달라요' if split else f'{c["name"]}, 세 나라의 AI는 무엇을 추천할까요'
     title = f'{c["name"]}: 한국, 일본, 북미 AI가 추천하는 이름 비교 | Street Heat'
-    desc = f'{c["name"]} 추천을 한국어, 일본어, 영어로 물었을 때 AI가 많이 추천한 이름을 나라별로 견줬어요. 1위는 한국 {one["ko"]["name"]}, 일본 {one["ja"]["name"]}, 북미 {one["en"]["name"]}. 출처 GenRank.com, {week(c["ko"]["week"])} 측정.'
+    desc = f'{c["name"]} 추천을 한국어, 일본어, 영어로 물었을 때 AI가 추천한 이름을 나라별로 견줬어요. 1위는 한국 {one["ko"]["name"]}, 일본 {one["ja"]["name"]}, 북미 {one["en"]["name"]}. 출처 GenRank.com, {week(c["ko"]["week"])} 측정.'
     page(d, title, desc, f'rec/{c["key"]}/', f'<h1>{esc(head1)}</h1><p class="lead">{lead}</p><div class="go">{go}</div><div class="cols">{cols}</div><nav aria-label="다른 카테고리"><h2 class="w">다른 가게도 보기</h2><ul>{nav}</ul></nav>', image, 2)
 
 
 def listing(d):
     diff, cats = differ(d)
     rows = ''.join(f'<li>{a(c["key"] + "/", c["name"])}' + ''.join(f'<span>{LANG[l][1]}<b>{esc(c[l]["top"][0]["name"])}</b></span>' for l in LANG) + '</li>' for c in d['cats'])
-    body = (f'<h1>{"같은 말을 물어도 AI의 1위는 나라마다 달라요" if len(diff) * 2 > len(cats) else "같은 말을 물으면 세 나라의 AI는 무엇을 1위로 꼽을까요"}</h1><p class="lead">한국어, 일본어, 영어로 물었을 때 AI가 가장 많이 추천한 이름이에요. <mark>{split_line(diff, cats)}</mark> '
+    body = (f'<h1>{"같은 걸 찾아도 AI의 1위는 나라마다 달라요" if len(diff) * 2 > len(cats) else "같은 걸 찾으면 세 나라의 AI는 무엇을 1위로 꼽을까요"}</h1><p class="lead">한국어, 일본어, 영어로 물었을 때 AI 추천 1위에 오른 이름이에요. <mark>{split_line(diff, cats)}</mark> '
             f'한국은 {week(d["cats"][0]["ko"]["week"])}, 일본과 북미는 {week(d["cats"][0]["ja"]["week"])} 측정이에요.</p><div class="go">{a("../?go=jp", "일본 거리에서 맞혀 보기")}{a("../?go=us", "미국 거리에서 맞혀 보기")}</div><ul class="list">{rows}</ul>')
     page(d, '한국, 일본, 북미 AI의 1위 추천 비교 | Street Heat', f'여행 전에 볼 {len(d["cats"])}가지를 한국어, 일본어, 영어로 물었을 때 AI가 1위로 추천한 이름을 견줬어요. 출처 GenRank.com.', 'rec/', body, 'og.png', 1)
 
@@ -226,9 +228,10 @@ def main():
     d = None
     try:
         with open(os.path.join(ROOT, 'data', 'genrank.json'), encoding='utf-8') as f:
-            d = json.load(f)
+            d = names.apply(json.load(f))
         os.makedirs(os.path.join(OUT, 'data'), exist_ok=True)
-        shutil.copy(os.path.join(ROOT, 'data', 'genrank.json'), os.path.join(OUT, 'data'))
+        with open(os.path.join(OUT, 'data', 'genrank.json'), 'w', encoding='utf-8') as f:
+            json.dump(d, f, ensure_ascii=False, separators=(',', ':'))
     except (OSError, ValueError):
         print('받아 둔 순위가 없어서 비교 페이지 없이 만들어요.')
     parts = sorted(glob.glob(os.path.join(ROOT, 'src', '[0-9][0-9]*.js')))
