@@ -2,7 +2,7 @@
 
 일본이나 미국으로 떠나기 전, **그 나라 말로 물으면 AI가 무엇을 추천하는지** 3D 거리를 걸으며 맞혀 보는 브라우저 게임이에요. 설치 없이 PC와 휴대폰에서 바로 열려요.
 
-- 플레이: https://sangbum2029-creator.github.io/street-heat/ (영어: [en/](https://sangbum2029-creator.github.io/street-heat/en/))
+- 플레이: https://street-heat.lizard-trader-7e5.workers.dev/ (영어: [en/](https://street-heat.lizard-trader-7e5.workers.dev/en/)). 같은 내용이 [GitHub Pages](https://sangbum2029-creator.github.io/street-heat/)에도 있어요.
 - 순위 출처: [GenRank.com](https://www.genrank.com)
 
 ![Street Heat](static/og.png)
@@ -19,7 +19,7 @@
 4. 실제 순위, AI마다 답 몇 개에 나왔는지, 한국 순위에도 있는 이름인지가 나와요. 이름을 누르면 GenRank.com 원본이 열려요.
 5. 마음에 든 이름은 **담기**로 메모에 모아요. 여덟 곳을 다 보면 한국에서 못 듣던 이름을 정리해 주고, 메모는 글로 복사하거나 공유할 수 있어요.
 
-걷지 않고 읽기만 하려면 [모든 비교](https://sangbum2029-creator.github.io/street-heat/rec/)를 열어요. 카테고리마다 주소가 따로 있어요.
+걷지 않고 읽기만 하려면 [모든 비교](https://street-heat.lizard-trader-7e5.workers.dev/rec/)를 열어요. 카테고리마다 주소가 따로 있어요.
 
 ## 거리 밖에서도 순위를 만나요
 

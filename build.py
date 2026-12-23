@@ -21,7 +21,7 @@ OUT = os.path.join(ROOT, 'site')
 # --game: 첫 화면에서 한탕을 앞세우는 게임판 (기본은 추천 거리를 앞세우는 공모전판)
 GAME = '--game' in sys.argv
 ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
-BASE = (ARGS[0] if ARGS else 'https://sangbum2029-creator.github.io/street-heat/').rstrip('/') + '/'
+BASE = (ARGS[0] if ARGS else 'https://street-heat.lizard-trader-7e5.workers.dev/').rstrip('/') + '/'
 LANG = {'ko': ('ko-kr', '한국', '한국어'), 'ja': ('ja-jp', '일본', '일본어'), 'en': ('en-us', '북미', '영어')}
 GO = {'ja': ('jp', '일본'), 'en': ('us', '미국')}
 NOTE = 'AI 답에 많이 나온 순서이고, 품질을 보증하는 순위가 아니에요. 나라끼리 같은 브랜드인지는 이름, 별칭, 웹사이트 주소로 이 게임이 맞춰 본 결과예요. 브랜드 이름은 데이터를 설명하려고 글자로만 적었고, 이 게임은 브랜드나 GenRank.com과 제휴하지 않았어요.'
