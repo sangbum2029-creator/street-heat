@@ -10,7 +10,7 @@ function paintRank(q, W, H, k, i, tall){
   const c = REC.d.cats[i], L = recList(k, i); q.fillStyle = '#f5eedd'; q.fillRect(0, 0, W, H); q.textAlign = 'left';
   const m = W * .06, hd = tall ? H * .3 : H * .27; q.fillStyle = '#b8301a'; q.fillRect(0, 0, W, hd); q.fillStyle = '#fff8ea';
   if (tall){ artFit(q, `${REC_AT[k].ask}로 물으면 AI가`, m, H * .075, W * .88, H * .052); artFit(q, '추천하는 이름', m, H * .135, W * .88, H * .052); artFit(q, c.name, m, H * .225, W * .88, H * .1, true); }
-  else { artFit(q, `AI가 추천한 ${c.name}`, m, hd * .54, W * .6, hd * .52, true); q.textAlign = 'right'; artFit(q, `${REC_AT[k].at} ${REC_AT[k].ask} 순위`, W - m, hd * .56, W * .26, hd * .3); q.textAlign = 'left'; }
+  else { artFit(q, `AI가 추천한 ${c.name}`, m, hd * .54, W * .6, hd * .52, true); q.textAlign = 'right'; artFit(q, `${REC_AT[k].ask}로 물은 순위`, W - m, hd * .56, W * .26, hd * .3); q.textAlign = 'left'; }
   const y0 = hd + (H - hd) * (tall ? .14 : .2), dy = (H - hd) * (tall ? .25 : .25);
   L.top.slice(0, 3).forEach((x, n) => { const y = y0 + n * dy, s = Math.min(dy * .56, H * .13); q.fillStyle = n ? '#1c1a17' : '#b8301a'; q.textAlign = 'left'; artFit(q, String(n + 1), m, y, W * .1, s * 1.15, true); q.fillStyle = '#1c1a17'; artFit(q, x.name, m + W * (tall ? .13 : .07), y - (x.read && tall ? s * .22 : 0), W * (tall ? .76 : x.read ? .5 : .8), s * (n ? .86 : 1), !n);
     if (x.read){ q.fillStyle = '#645c4e'; if (tall) artFit(q, x.read, m + W * .13, y + s * .52, W * .76, s * .42); else { q.textAlign = 'right'; artFit(q, x.read, W - m, y, W * .3, s * .56); } } });

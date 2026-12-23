@@ -237,7 +237,11 @@ function talkNext(){
 }
 // 대화 중에는 세상이 멈춘다
 const stepS0 = step;
-step = function(dt){ if (STORY.talk){ updateCamera(0); updateChunks(); return; } stepS0(dt); };
+// 대화 중에는 세상이 멈추지만 하늘과 햇빛은 따라오고, 먼 곳에서 막 옮겨 왔을 때를 위해 첫 장면에 도시와 지도를 바로 그려요
+step = function(dt){
+  const T = STORY.talk; if (!T) return stepS0(dt); const q = player.inCar ? player.car : player.pos;
+  updateCamera(0); updateChunks(!T.map); updateEnv(0); updateSun(q.x, q.z); if (!T.map){ T.map = 1; updateHUD(); drawRadar(); }
+};
 
 // ---------- 메뉴 ----------
 (() => {
