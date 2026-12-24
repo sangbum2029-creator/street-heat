@@ -115,7 +115,7 @@ function storyStart(fresh){
     player.pos.set(POI.hosp.x + 6, 0, POI.hosp.z + 4); player.yaw = cam.yaw = 0; player.vx = player.vz = 0; W.heat = 0; W.stars = 0; }
   if (NET.on) return notify('온라인 중에는 스토리 모드를 할 수 없어요', 2.5);
   STORY.on = true; if (MS.active) endMission(); MS.cool = 1e9;
-  startGame(); setTimeout(() => storyRun(!fresh), 900);
+  startGame(); const g0 = gameT, t0 = performance.now(), go = () => { if (gameT - g0 < .5 && performance.now() - t0 < 4000) return setTimeout(go, 60); storyRun(!fresh); }; setTimeout(go, 900);   // 느린 기기에서도 눈과 간판이 다 그려진 뒤에 이야기를 시작한다
 }
 function storyRun(resume){
   if (!STORY.on) return;
