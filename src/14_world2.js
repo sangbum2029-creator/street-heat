@@ -10,7 +10,7 @@ function buildPOI2(){
   ring.position.set(POI.shop.x, .2, POI.shop.z); scene.add(ring); POI.shop.ring = ring;
   const gring = ring.clone(); gring.material = ring.material.clone(); gring.material.color.set(0x5ab4ff); gring.scale.setScalar(4.5); gring.position.set(POI.garage.x, .05, POI.garage.z); scene.add(gring);
 }
-const nearShop = () => !player.inCar && !player.dead && Math.hypot(player.pos.x - POI.shop.x, player.pos.z - POI.shop.z) < 2.4;
+const nearShop = () => !player.inCar && !player.dead && player.pos.y < 3 && Math.hypot(player.pos.x - POI.shop.x, player.pos.z - POI.shop.z) < 2.4;
 
 // ---------- 총포상 ----------
 const SHOP = [
@@ -62,7 +62,7 @@ $('bMap2').addEventListener('click', () => { $('pause').classList.add('hidden');
 let WP = null;
 const bigmap = $('bigmap'), bctx = bigmap.getContext('2d');
 // 지도 기호 설명: 지금 지도에 쓰는 기호만
-function mapLegend(){ const L = $('maplg'); if (L.firstChild) return; for (const t of ['추', '◆', '!', '★', '+', '편', '$', '총', '옷', '경', '관', '국', '공', '항', 'H', '뛰', '기', '탱', '전', '함', '정', '우']){ const li = uiEl('li'), i = uiEl('i', '', t); i.style.background = MAP_ICON[t][0]; li.append(i, MAP_ICON[t][1]); L.append(li); } }
+function mapLegend(){ const L = $('maplg'); if (L.firstChild) return; for (const t of ['추', '◆', '!', '★', ...(FEST.on ? ['축'] : []), '설', '+', '편', '$', '총', '옷', '경', '관', '국', '공', '항', 'H', '뛰', '기', '탱', '전', '함', '정', '우']){ const li = uiEl('li'), i = uiEl('i', '', t); i.style.background = MAP_ICON[t][0]; li.append(i, MAP_ICON[t][1]); L.append(li); } }
 function drawBigMap(){
   mapLegend();
   // 화면 크기에 맞춰 다시 그려 휴대폰에서도 글씨와 기호가 같은 크기로 보이게 한다
@@ -248,7 +248,7 @@ function extrasInit(d){
   decalsInit(); gstarsInit(); buildLandmarks(); upPlayInit(); upUIInit(d);
   if (d){ if (Array.isArray(d.gs)) gstarGot = new Set(d.gs.filter(k => k >= 0 && k < GSTAR_N)); stats.gstars = gstarGot.size;
     if (Array.isArray(d.ach)) for (const a of d.ach) if (ACH.some(x => x[0] === a)) ACHV.add(a);
-    if (d.st && typeof d.st === 'object') for (const k in stats) if (typeof d.st[k] === 'number') stats[k] = d.st[k];
+    if (d.st && typeof d.st === 'object') for (const k in d.st) if (typeof d.st[k] === 'number' && /^[a-zA-Z0-9]{1,16}$/.test(k)) stats[k] = d.st[k];
     if (typeof d.gr === 'number') player.grenades = clamp(d.gr | 0, 0, 9); }
   moreInit(d);
   applySettings(false);

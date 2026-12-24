@@ -55,24 +55,28 @@ function makeHumanGeo2(o){
   const lip = S.clone().lerp(col(0xb05050), .35);
   g.ao = qBodyAO;
   // 몸통
-  const tr = [[1.52, .05, .048, 0], [1.485, .085, .066, -.006], [1.45, .155 * swM, .084, -.012], [1.40, .176 * swM, .1, -.002], [1.32, .17 * swM, fem ? .118 : .111, .012], [1.24, .158 * swM, fem ? .112 : .107, .012],
-    [1.16, (fem ? .132 : .146), .099, .006], [1.08, (fem ? .124 : .139), .094, .004], [1.0, (fem ? .158 : .15), .1, 0], [.93, (fem ? .176 : .164), .108, -.008], [.87, .15, .1, -.01], [.83, .1, .075, -.005]]
+  const wa = fem ? .146 : .146, tr = [[1.525, .05, .048, 0], [1.5, .078, .06, -.004], [1.478, .115 * swM, .072, -.008], [1.45, .158 * swM, .086, -.01], [1.40, .178 * swM, .1, -.002], [1.32, .17 * swM, fem ? .118 : .111, .012], [1.24, .158 * swM, fem ? .112 : .107, .012],
+    [1.16, (fem ? .132 : .146), .099, .006], [1.08, (fem ? .124 : .139), .094, .004], [1.04, wa, .099, .003], [1.024, wa + .003, .102, .002], [1.018, wa - .001, .098, .002], [.994, wa + .005, .1, 0], [.988, wa + .006, .101, 0], [.93, (fem ? .176 : .164), .104, -.008], [.87, .148, .084, -.01], [.83, .1, .06, -.005]]
     .map(([y, rx, rz, cz]) => ({ y, cx: 0, cz, rx, rz }));
   const torsoCol = (k, x, y, z) => {
-    if (y > 1.49) return S;
+    if (y > (o.sleeve === 'tank' ? 1.49 : 1.51)) return S;
     if (o.sleeve === 'tank' && y > 1.37 && Math.abs(x) > .09) return S;
     if (y < .99) return o.skirt ? T : P;
     if (y < 1.02 && o.belt !== false) return col(0x1f1a16);
-    if (o.tee && z > .045 && Math.abs(x) < .052 && y < 1.46) return col(o.tee);
+    if (o.tee && !o.vest) return T; if (o.tee && z > .045 && Math.abs(x) < .052 && y < 1.46) return col(o.tee);
     if (o.tie && z > .06 && Math.abs(x) < .016 && y > 1.1 && y < 1.45) return col(o.tie);
     return T;
   };
   g.tube(tr, 22, torsoCol, y => y >= 1.46 ? [3, 4, ss(1.46, 1.52, y)] : y >= 1.22 ? [3, 3, 0] : y >= 1.14 ? [2, 3, ss(1.14, 1.22, y)] : y >= 1.04 ? [2, 2, 0] : y >= .96 ? [1, 2, ss(.96, 1.04, y)] : [1, 1, 0], false, true);
+  // 앞을 연 겉옷: 안에 입은 옷, 지퍼, 깃을 또렷하게 덧댄다
+  const at = (y, x) => { let i = 0; while (i < tr.length - 2 && tr[i + 1].y > y) i++; const a = tr[i], b = tr[i + 1], t = clamp((a.y - y) / (a.y - b.y || 1), 0, 1), rx = lerp(a.rx, b.rx, t), rz = lerp(a.rz, b.rz, t), cz = lerp(a.cz, b.cz, t); return cz + rz * Math.sqrt(Math.max(.05, 1 - (x / rx) ** 2)); };
+  const strip = (x0, x1, y0, y1, up, c, f = 0) => { const n = 9, w = y => y >= 1.22 ? [3, 3, 0] : y >= 1.14 ? [2, 3, ss(1.14, 1.22, y)] : y >= 1.04 ? [2, 2, 0] : [1, 2, ss(.96, 1.04, y)], base = g.count; for (let i = 0; i <= n; i++) for (const k of [0, .5, 1]){ const y = lerp(y0, y1, i / n), x = lerp(x0, x1, k) * (1 + f * (y - y0) / (y1 - y0 || 1)), [b0, b1, q] = w(y); g.v(x, y, at(y, x) + up, x * 3, 0, 1, c, b0, b1, q); } for (let i = 0; i < n; i++) for (let k = 0; k < 2; k++){ const a = base + i * 3 + k; if (y1 < y0) g.idx.push(a, a + 3, a + 1, a + 1, a + 3, a + 4); else g.idx.push(a, a + 1, a + 3, a + 1, a + 4, a + 3); } };
+  if (o.tee && !o.vest){ const tc = col(o.tee); strip(-.05, .05, 1.475, 1.02, .0035, tc); for (const s of [-1, 1]){ strip(s * .054 - .005, s * .054 + .005, 1.47, 1.022, .0065, col(0x8a8e92)); g.geo(new THREE.BoxGeometry(.05, .062, .012), M4(s * .062, 1.468, at(1.45, .062) + .012, -.5, s * .35, s * .5), T.clone().multiplyScalar(.86), 3); if (o.sleeve === 'long') strip(s * .098 - .024, s * .098 + .024, 1.135, 1.127, .004, T.clone().multiplyScalar(.55)); } g.tube([[1.052, wa + .006, .106], [1.022, wa + .008, .107]].map(([y, rx, rz]) => ({ y, cx: 0, cz: .002, rx, rz })), 22, () => T.clone().multiplyScalar(.7), () => [2, 2, 0], false, false); }
   // 목
   g.tube([[1.61, .052], [1.56, .056], [1.5, .061]].map(([y, r]) => ({ y, cx: 0, cz: .0, rx: r, rz: r * .95 })), 14, () => S, y => [4, 5, ss(1.56, 1.6, y)], false, false);
-  if (o.sleeve !== 'tank' && !o.vest) g.tube([[1.515, .066, .062], [1.47, .095, .078]].map(([y, rx, rz]) => ({ y, cx: 0, cz: -.004, rx, rz })), 16, () => o.tee && !o.tie ? T : T, y => y > 1.49 ? [3, 4, .5] : [3, 3, 0], false, false);
+  if (o.sleeve !== 'tank' && !o.vest) g.tube([[1.528, .063, .06], [1.505, .078, .068], [1.476, .108, .08]].map(([y, rx, rz]) => ({ y, cx: 0, cz: -.004, rx, rz })), 16, () => o.tee && !o.tie ? T : T, y => y > 1.49 ? [3, 4, .5] : [3, 3, 0], false, false);
   // 다리
-  const LR = [[.97, .082, .088, .086, -.005], [.9, .086, .088, .092, 0], [.8, .079, .08, .094, .005], [.7, .07, .072, .093, .008], [.6, .058, .06, .092, .008], [.52, .049, .052, .09, .006],
+  const LR = [[.985, .07, .09, .08, -.004], [.95, .08, .1, .086, -.004], [.9, .087, .097, .091, 0], [.8, .079, .08, .094, .005], [.7, .07, .072, .093, .008], [.6, .058, .06, .092, .008], [.52, .049, .052, .09, .006],
     [.46, .05, .054, .09, -.002], [.38, .054, .058, .09, -.012], [.28, .046, .048, .09, -.01], [.18, .037, .038, .09, -.006], [.11, .031, .033, .09, -.004]];
   for (const s of [1, -1]){
     const th = s > 0 ? 12 : 15, sh = th + 1, ft = th + 2;
@@ -87,7 +91,7 @@ function makeHumanGeo2(o){
   }
   if (o.skirt) g.tube([[1.0, .156, .104], [.8, .2, .15], [.64, .235, .18]].map(([y, rx, rz]) => ({ y, cx: 0, cz: -.005, rx, rz })), 16, () => T, () => [1, 1, 0], false, false);
   // 팔
-  const AR = [[1.465, .046, .05, .172, 0], [1.43, .054, .056, .196, 0], [1.36, .051, .053, .204, 0], [1.28, .045, .047, .205, .002], [1.2, .039, .041, .203, .002], [1.15, .036, .038, .202, 0],
+  const AR = [[1.484, .012, .02, .148, 0], [1.478, .034, .038, .156, 0], [1.462, .049, .052, .17, 0], [1.43, .057, .06, .188, 0], [1.38, .054, .056, .2, 0], [1.33, .049, .051, .204, 0], [1.28, .045, .047, .205, .002], [1.2, .039, .041, .203, .002], [1.15, .036, .038, .202, 0],
     [1.1, .039, .04, .201, .004], [1.02, .036, .034, .2, .004], [.95, .028, .024, .2, .002], [.915, .026, .021, .2, 0]];
   for (const s of [1, -1]){
     const A = s > 0 ? 6 : 9, Fa = A + 1, Hd = A + 2;
@@ -104,7 +108,7 @@ function makeHumanGeo2(o){
   // 소품: 경찰 장비, 조끼, 배낭
   if (o.cop){ g.geo(new THREE.BoxGeometry(.045, .055, .02), M4(.075, 1.37, .118), col(0xd8b54a), 3); g.geo(new THREE.BoxGeometry(.05, .085, .03), M4(-.08, 1.35, .11), dark, 3); g.geo(new THREE.BoxGeometry(.06, .11, .065), M4(-.155, .95, .04), dark, 1); }
   if (o.vest){ g.tube([[1.43, .168, .112], [1.3, .176, .124], [1.1, .158, .112]].map(([y, rx, rz]) => ({ y, cx: 0, cz: .008, rx, rz })), 16, () => col(o.vest), y => y > 1.22 ? [3, 3, 0] : [2, 3, ss(1.14, 1.22, y)], true, true); g.geo(new THREE.BoxGeometry(.2, .04, .01), M4(0, 1.34, .135), col(0xd8d8d8), 3); }
-  if (o.pack){ const pc = col(pick(['#2b3a55', '#7a2e12', '#1f1f24', '#3d5a3a'])); g.geo(new THREE.BoxGeometry(.25, .32, .11), M4(0, 1.24, -.155), pc, 3); for (const s of [1, -1]) g.geo(new THREE.BoxGeometry(.03, .3, .02), M4(.1 * s, 1.3, .1, .1, 0, 0), pc, 3); }
+  if (o.pack){ const pc = col(['#2b3a55', '#7a2e12', '#1f1f24', '#3d5a3a'][String(o.key).length % 4]); g.geo(new THREE.BoxGeometry(.25, .32, .11), M4(0, 1.24, -.155), pc, 3); for (const s of [1, -1]) g.geo(new THREE.BoxGeometry(.03, .3, .02), M4(.1 * s, 1.3, .1, .1, 0, 0), pc, 3); }
   g.ao = null;
   return g.build();
 }
@@ -129,6 +133,11 @@ function animHuman2(h, dt){
     R(HB.armL, -.4, 0, 1.3 * e); R(HB.armR, -.2, 0, -1.2 * e); R(HB.foreL, -.3); R(HB.foreR, -.6);
     R(HB.thighL, -.15 * e); R(HB.thighR, .2 * e); R(HB.shinL, .3 * e); R(HB.shinR, .1); R(HB.spine, 0); R(HB.chest, 0); R(HB.neck, 0); R(HB.head, 0, .4 * e, 0); R(HB.hips, 0);
     hips.position.set(0, .95, 0); h.group.rotation.x = a.fallDir * (Math.PI / 2) * e; h.gun.visible = false; return;
+  }
+  if (a.ride && a.drive){ // 자동차 운전석. st는 핸들을 돌린 만큼
+    const st = a.steer || 0, sway = Math.sin(now * 1.3) * .01; hips.position.set(0, .53, .02); R(HB.hips, 0); R(HB.spine, -.13, 0, st * .04); R(HB.chest, .04 + sway, st * .06); R(HB.neck, .02); R(HB.head, .06, st * .32, 0);
+    R(HB.thighL, -1.64, 0, .12); R(HB.thighR, -1.64, 0, -.12); R(HB.shinL, .78); R(HB.shinR, .78 + (a.gas || 0) * -.08); R(HB.footL, .3); R(HB.footR, .3 + (a.gas || 0) * .14);
+    R(HB.armL, -.92 - st * .3, .1, .12 - st * .1); R(HB.armR, -.92 + st * .3, -.1, -.12 - st * .1); R(HB.foreL, -.62 + st * .12); R(HB.foreR, -.62 - st * .12); R(HB.handL, .1); R(HB.handR, .1); h.gun.visible = false; return;
   }
   if (a.ride){ // 오토바이 탑승
     hips.position.set(0, .95, 0); R(HB.hips, 0); R(HB.spine, .32); R(HB.chest, .1, a.twist || 0); R(HB.neck, -.2); R(HB.head, -.12);
@@ -194,7 +203,7 @@ function animHuman2(h, dt){
   const gun = h.gun;
   if (a.hold){
     gun.visible = true;
-    if (gun.geometry !== GUN_GEO[a.hold] && (a.hold === 'phone' || a.hold === 'umbrella' || a.hold === 'bat')) gun.geometry = GUN_GEO[a.hold];
+    if (gun.geometry !== GUN_GEO[a.hold] && (a.hold === 'phone' || a.hold === 'umbrella' || (a.hold === 'bat' && h !== player && !h.curW))) gun.geometry = GUN_GEO[a.hold];
     h.group.updateMatrixWorld(true);
     B[HB.handR].getWorldPosition(_hv); h.group.worldToLocal(_hv);
     if (a.hold === 'umbrella'){ gun.quaternion.identity(); gun.position.copy(_hv); return; }

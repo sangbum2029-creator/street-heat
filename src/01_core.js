@@ -49,9 +49,9 @@ scene.fog = new THREE.Fog(FOG_COL, 70, LOW ? 300 : 380);
 function makeSky(){
   const mat = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
-    uniforms: { uOct: { value: 5 }, uLin: { value: 0 }, uExpo: { value: 1 }, uInI: { value: new THREE.Matrix3() }, uOutI: { value: new THREE.Matrix3() }, sunDir: { value: SUN }, uZen: { value: V3(.16, .27, .52) }, uMid: { value: V3(.62, .52, .66) }, uHor: { value: V3(.98, .66, .46) }, uNight: { value: 0 }, uTime: { value: 0 }, uCloud: { value: .4 }, uRain: { value: 0 }, uFlash: { value: 0 }, moonDir: { value: V3(.5, .4, .6).normalize() } },
+    uniforms: { uFogD: { value: V3(-1, 0, 0) }, uOct: { value: 5 }, uLin: { value: 0 }, uExpo: { value: 1 }, uInI: { value: new THREE.Matrix3() }, uOutI: { value: new THREE.Matrix3() }, sunDir: { value: SUN }, uZen: { value: V3(.16, .27, .52) }, uMid: { value: V3(.62, .52, .66) }, uHor: { value: V3(.98, .66, .46) }, uNight: { value: 0 }, uTime: { value: 0 }, uCloud: { value: .4 }, uRain: { value: 0 }, uFlash: { value: 0 }, moonDir: { value: V3(.5, .4, .6).normalize() } },
     vertexShader: `varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_Position = p.xyww; }`,
-    fragmentShader: `uniform vec3 sunDir, uZen, uMid, uHor, moonDir; uniform float uNight, uTime, uCloud, uRain, uFlash, uLin, uExpo, uOct; uniform mat3 uInI, uOutI; varying vec3 vD;
+    fragmentShader: `uniform vec3 sunDir, uZen, uMid, uHor, moonDir, uFogD; uniform float uNight, uTime, uCloud, uRain, uFlash, uLin, uExpo, uOct; uniform mat3 uInI, uOutI; varying vec3 vD;
       vec3 s2l(vec3 c){ return mix(pow((c + .055) / 1.055, vec3(2.4)), c / 12.92, vec3(lessThanEqual(c, vec3(.04045)))); }
       vec3 invF(vec3 y){ const float a = .0245786, b = .000090537, cc = .983729, d = .4329510, f = .238081; vec3 A = 1. - y * cc, B = a - y * d, C = -(b + y * f); return (-B + sqrt(max(B * B - 4. * A * C, 0.))) / (2. * A); }
       vec3 invAces(vec3 disp){ vec3 t = clamp(s2l(clamp(disp, 0., 1.)), 0., .985); vec3 v = invF(uOutI * t); return max(uInI * v, 0.) * .6 / uExpo; }
@@ -61,9 +61,9 @@ function makeSky(){
       float fbm(vec2 p){ float v = 0., a = .5; for (int i = 0; i < 5; i++){ if (float(i) >= uOct) break; v += a * vn(p); p = p * 2.03 + 17.; a *= .5; } return v; }
       void main(){ vec3 d = normalize(vD); float h = d.y;
         vec3 zen = uZen, mid = uMid, hor = uHor;
-        vec3 c = mix(hor, mid, smoothstep(0.0, 0.22, h)); c = mix(c, zen, smoothstep(0.18, 0.75, h));
+        vec3 c = mix(hor, mid, smoothstep(0.0, 0.22, h)); c = mix(c, zen, smoothstep(0.18, 0.75, h)); vec3 fg = uFogD.x < 0. ? hor : uFogD; c = mix(fg, c, smoothstep(-.004, .085, h));
         float s = max(dot(d, sunDir), 0.0);
-        c += (vec3(1.0,0.55,0.25) * pow(s, 6.0) * 0.55 + vec3(1.0,0.9,0.7) * pow(s, 900.0) * 3.0) * (1. - uNight);
+        c += (vec3(1.0,0.55,0.25) * pow(s, 6.0) * 0.55 * mix(1., smoothstep(-.005, .1, h), smoothstep(.05, .32, sunDir.y) * .92) + vec3(1.0,0.9,0.7) * pow(s, 900.0) * 3.0) * (1. - uNight);
         if (uNight > .01 && h > 0.){ float st = h21(floor(d * 260.)); c += vec3(step(.9972, st) * uNight * smoothstep(0., .25, h) * (.6 + .4 * fract(st * 91.)));
           float m = max(dot(d, moonDir), 0.); c += vec3(.92, .95, 1.) * smoothstep(.9994, .9997, m) * uNight + vec3(.25, .32, .5) * pow(m, 40.) * .35 * uNight; }
         if (h > .015){ vec2 cp = d.xz / (h + .14) * 1.5 + vec2(uTime * .01, uTime * .004); float cl = fbm(cp); float cov = smoothstep(1. - uCloud, 1. - uCloud + .3, cl) * smoothstep(.015, .16, h);
@@ -71,7 +71,7 @@ function makeSky(){
           cc += vec3(1., .66, .38) * pow(max(dot(d, sunDir), 0.), 5.) * (1. - uNight) * .5; cc *= .85 + .15 * smoothstep(.3, .9, cl);
           c = mix(c, cc, cov * .88); }
         c += vec3(.55, .6, .75) * uFlash;
-        if (h < 0.0) c = mix(hor, vec3(0.32,0.36,0.44), smoothstep(0.0, -0.25, h));
+        if (h < 0.0) c = mix(fg, vec3(0.32,0.36,0.44), smoothstep(-.02, -0.3, h));
         gl_FragColor = vec4(uLin > .5 ? invAces(c) : c, 1.0); }`
   });
   const m = new THREE.Mesh(new THREE.SphereGeometry(1000, 32, 16), mat);
@@ -112,41 +112,77 @@ const _gbN = new THREE.Matrix3(), _hexC = new Map(), hexCol = h => { let c = _he
 const _memo = new Map(), memoGeo = (k, f) => { let g = _memo.get(k); if (!g){ g = f(); if (_memo.size < 3000) _memo.set(k, g); } return g; };
 const boxG = (...a) => memoGeo('b' + a, () => new THREE.BoxGeometry(...a)), cylG = (...a) => memoGeo('c' + a, () => new THREE.CylinderGeometry(...a)), coneG = (...a) => memoGeo('k' + a, () => new THREE.ConeGeometry(...a)), sphG = (...a) => memoGeo('s' + a, () => new THREE.SphereGeometry(...a));
 const UBOX = new THREE.BoxGeometry(1, 1, 1);
-// 도형을 하나로 이어 붙이는 통. 세상을 지을 때 수백만 번 쓰는 곳이라, 두 배씩 늘어나는 숫자 배열에 바로 적는다
+// ---------- 도형을 하나로 이어 붙이는 통 ----------
+// add()는 무엇을 어디에 놓을지만 적어 두고, 숫자 배열은 그 모양이 화면에 처음 나올 때 한 번에 만든다.
+// 그래서 가 보지 않은 나라는 메모리도 시간도 거의 쓰지 않는다. 색과 방향은 한 바이트씩이면 충분하다
+const GB_POOL = [], GB_STAT = { made: 0, verts: 0 }, gbF = (cap, icap) => ({ cap, icap, p: new Float32Array(cap * 3), n: new Int8Array(cap * 4), c: new Uint8Array(cap * 4), uv: new Float32Array(cap * 2), idx: new Uint32Array(icap) });
 class GeoBuilder {
-  constructor(skinned = false){ this.skinned = skinned; this.count = this.ni = 0; this.cap = 64; this.icap = 128; this.p = new Float32Array(192); this.n = new Float32Array(192); this.c = new Float32Array(192); this.uv = new Float32Array(128); this.si = skinned ? new Uint16Array(64) : null; this.idx = new Uint32Array(128); }
+  constructor(skinned = false){ this.skinned = skinned; this.count = this.ni = this.cap = this.icap = this.qk = this.qn = this.qi = 0; this.p = this.n = this.c = this.uv = this.idx = this.qg = this.qm = this.geo = null; this.hot = false; }
+  get size(){ return this.count + this.qn; }
+  // 점을 하나씩 찍는 쪽(벽, 길)이 쓰는 배열
   need(v, i){
-    if (this.count + v > this.cap){ let k = this.cap; while (k < this.count + v) k *= 2; this.cap = k; const up = (a, m) => { const b = new a.constructor(k * m); b.set(a); return b; }; this.p = up(this.p, 3); this.n = up(this.n, 3); this.c = up(this.c, 3); this.uv = up(this.uv, 2); if (this.si) this.si = up(this.si, 1); }
-    if (this.ni + i > this.icap){ let k = this.icap; while (k < this.ni + i) k *= 2; this.icap = k; const b = new Uint32Array(k); b.set(this.idx); this.idx = b; }
+    if (this.geo) this.wake(); if (!this.p) Object.assign(this, GB_POOL.pop() || gbF(256, 512));
+    if (this.count + v > this.cap){ let k = this.cap; while (k < this.count + v) k *= k < 4096 ? 4 : 2; this.cap = k; const n = this.count, up = (a, m) => { const b = new a.constructor(k * m); b.set(a.subarray(0, n * m)); return b; }; this.p = up(this.p, 3); this.n = up(this.n, 4); this.c = up(this.c, 4); this.uv = up(this.uv, 2); }
+    if (this.ni + i > this.icap){ let k = this.icap; while (k < this.ni + i) k *= k < 8192 ? 4 : 2; this.icap = k; const b = new Uint32Array(k); b.set(this.idx.subarray(0, this.ni)); this.idx = b; }
   }
-  vert(x, y, z, nx, ny, nz, c, u = 0, v = 0){ this.need(1, 0); const i = this.count++, k = i * 3, p = this.p, n = this.n, q = this.c; p[k] = x; p[k + 1] = y; p[k + 2] = z; n[k] = nx; n[k + 1] = ny; n[k + 2] = nz; q[k] = c.r; q[k + 1] = c.g; q[k + 2] = c.b; this.uv[i * 2] = u; this.uv[i * 2 + 1] = v; return i; }
+  vert(x, y, z, nx, ny, nz, c, u = 0, v = 0){ this.need(1, 0); const i = this.count++, k = i * 3, q = i * 4, p = this.p, n = this.n, C = this.c; p[k] = x; p[k + 1] = y; p[k + 2] = z; n[q] = nx * 127; n[q + 1] = ny * 127; n[q + 2] = nz * 127; C[q] = c.r * 255 + .5; C[q + 1] = c.g * 255 + .5; C[q + 2] = c.b * 255 + .5; C[q + 3] = 255; this.uv[i * 2] = u; this.uv[i * 2 + 1] = v; return i; }
   tri(a, b, c){ this.need(0, 3); const I = this.idx; I[this.ni++] = a; I[this.ni++] = b; I[this.ni++] = c; }
   add(geo, matrix, color, bone = 0, uvScale = null){
-    const A = geo.attributes, P = A.position.array, N = A.normal.array, U = A.uv ? A.uv.array : null, cnt = A.position.count, J = geo.index ? geo.index.array : null, ni = J ? J.length : cnt; this.need(cnt, ni);
-    const e = matrix.elements, m = _gbN.getNormalMatrix(matrix).elements, c = color instanceof THREE.Color ? color : hexCol(color), r = c.r, q = c.g, b = c.b, base = this.count, p = this.p, n = this.n, cc = this.c, uv = this.uv, su = uvScale ? uvScale[0] : 1, sv = uvScale ? uvScale[1] : 1;
-    const e0 = e[0], e1 = e[1], e2 = e[2], e4 = e[4], e5 = e[5], e6 = e[6], e8 = e[8], e9 = e[9], ea = e[10], ec = e[12], ed = e[13], ee = e[14], m0 = m[0], m1 = m[1], m2 = m[2], m3 = m[3], m4 = m[4], m5 = m[5], m6 = m[6], m7 = m[7], m8 = m[8];
-    for (let i = 0, k = 0, o = base * 3; i < cnt; i++, k += 3, o += 3){
-      const x = P[k], y = P[k + 1], z = P[k + 2], nx = N[k], ny = N[k + 1], nz = N[k + 2]; p[o] = e0 * x + e4 * y + e8 * z + ec; p[o + 1] = e1 * x + e5 * y + e9 * z + ed; p[o + 2] = e2 * x + e6 * y + ea * z + ee;
-      const a = m0 * nx + m3 * ny + m6 * nz, d = m1 * nx + m4 * ny + m7 * nz, f = m2 * nx + m5 * ny + m8 * nz, l = 1 / (Math.sqrt(a * a + d * d + f * f) || 1); n[o] = a * l; n[o + 1] = d * l; n[o + 2] = f * l; cc[o] = r; cc[o + 1] = q; cc[o + 2] = b;
+    if (this.geo) this.wake(); const e = matrix.elements, c = color instanceof THREE.Color ? color : hexCol(color), n = geo.attributes.position.count; let o = this.qk++ * 18, q = this.qm; if (!q){ q = this.qm = new Float32Array(72); this.qg = []; } if (o + 18 > q.length){ q = new Float32Array(q.length * 2); q.set(this.qm); this.qm = q; }
+    q[o] = e[0]; q[o + 1] = e[1]; q[o + 2] = e[2]; q[o + 3] = e[4]; q[o + 4] = e[5]; q[o + 5] = e[6]; q[o + 6] = e[8]; q[o + 7] = e[9]; q[o + 8] = e[10]; q[o + 9] = e[12]; q[o + 10] = e[13]; q[o + 11] = e[14]; q[o + 12] = c.r; q[o + 13] = c.g; q[o + 14] = c.b; q[o + 15] = bone; q[o + 16] = uvScale ? uvScale[0] : 1; q[o + 17] = uvScale ? uvScale[1] : 1;
+    if (c.r > 1.001 || c.g > 1.001 || c.b > 1.001) this.hot = true; this.qg.push(geo); this.qn += n; this.qi += geo.index ? geo.index.count : n; return this;
+  }
+  // 다른 통에 적힌 재료 하나를 그대로 옮겨 적는다
+  take(b, k){ const o = this.qk++ * 18; let q = this.qm; if (!q){ q = this.qm = new Float32Array(72); this.qg = []; } if (o + 18 > q.length){ q = new Float32Array(q.length * 2); q.set(this.qm); this.qm = q; } q.set(b.qm.subarray(k * 18, k * 18 + 18), o); const g = b.qg[k], n = g.attributes.position.count; this.qg.push(g); this.qn += n; this.qi += g.index ? g.index.count : n; }
+  // 적어 둔 것을 진짜 배열로
+  fill(){
+    const dn = this.count, di = this.ni, n = dn + this.qn, ni = di + this.qi, P = new Float32Array(n * 3), N = new Int8Array(n * 4), C = new Uint8Array(n * 4), F = this.hot ? new Float32Array(n * 4).fill(1) : null, V = new Float32Array(n * 2), I = n > 65535 ? new Uint32Array(ni) : new Uint16Array(ni), S = this.skinned ? new Uint8Array(n * 4) : null; GB_STAT.made++; GB_STAT.verts += n;
+    if (dn){ P.set(this.p.subarray(0, dn * 3)); N.set(this.n.subarray(0, dn * 4)); C.set(this.c.subarray(0, dn * 4)); V.set(this.uv.subarray(0, dn * 2)); I.set(this.idx.subarray(0, di)); if (F) for (let i = 0; i < dn; i++) for (let j = 0; j < 3; j++) F[i * 4 + j] = C[i * 4 + j] / 255; }
+    const q = this.qm; let at = dn, io = di;
+    for (let k = 0, o = 0; k < this.qk; k++, o += 18){
+      const A = this.qg[k].attributes, G = A.position.array, H = A.normal.array, hs = A.normal.itemSize, U = A.uv ? A.uv.array : null, J = this.qg[k].index ? this.qg[k].index.array : null, cnt = A.position.count;
+      const a = q[o], b = q[o + 1], c = q[o + 2], d = q[o + 3], e = q[o + 4], f = q[o + 5], g = q[o + 6], h = q[o + 7], l = q[o + 8], tx = q[o + 9], ty = q[o + 10], tz = q[o + 11];
+      // 방향은 여인수 행렬로 돌린다 (찌그러뜨린 모양도 바르게)
+      const m0 = e * l - h * f, m1 = h * c - b * l, m2 = b * f - e * c, m3 = g * f - d * l, m4 = a * l - g * c, m5 = d * c - a * f, m6 = d * h - g * e, m7 = g * b - a * h, m8 = a * e - d * b, sg = a * m0 + d * m1 + g * m2 < 0 ? -127 : 127;
+      const cr = Math.min(1, q[o + 12]) * 255 + .5 | 0, cg = Math.min(1, q[o + 13]) * 255 + .5 | 0, cb = Math.min(1, q[o + 14]) * 255 + .5 | 0;
+      for (let i = 0, j = 0, y = 0, w = at * 3, v = at * 4; i < cnt; i++, j += 3, y += hs, w += 3, v += 4){
+        const X = G[j], Y = G[j + 1], Z = G[j + 2], nx = H[y], ny = H[y + 1], nz = H[y + 2]; P[w] = a * X + d * Y + g * Z + tx; P[w + 1] = b * X + e * Y + h * Z + ty; P[w + 2] = c * X + f * Y + l * Z + tz;
+        const x0 = m0 * nx + m1 * ny + m2 * nz, y0 = m3 * nx + m4 * ny + m5 * nz, z0 = m6 * nx + m7 * ny + m8 * nz, s = sg / (Math.sqrt(x0 * x0 + y0 * y0 + z0 * z0) || 1); N[v] = x0 * s; N[v + 1] = y0 * s; N[v + 2] = z0 * s; C[v] = cr; C[v + 1] = cg; C[v + 2] = cb; C[v + 3] = 255;
+      }
+      const K = A.color; if (K && !F) for (let i = 0, v = at * 4; i < cnt; i++, v += 4){ C[v] = Math.min(255, K.getX(i) * cr + .5); C[v + 1] = Math.min(255, K.getY(i) * cg + .5); C[v + 2] = Math.min(255, K.getZ(i) * cb + .5); }
+      if (F) for (let i = 0, w = at * 4; i < cnt; i++, w += 4){ F[w] = q[o + 12]; F[w + 1] = q[o + 13]; F[w + 2] = q[o + 14]; }
+      if (U){ const su = q[o + 16], sv = q[o + 17]; for (let i = 0, w = at * 2; i < cnt * 2; i += 2, w += 2){ V[w] = U[i] * su; V[w + 1] = U[i + 1] * sv; } }
+      if (S) for (let i = 0; i < cnt; i++) S[(at + i) * 4] = q[o + 15];
+      const ic = J ? J.length : cnt; for (let i = 0; i < ic; i++) I[io + i] = at + (J ? J[i] : i); at += cnt; io += ic;
     }
-    if (U) for (let i = 0, o = base * 2; i < cnt * 2; i += 2, o += 2){ uv[o] = U[i] * su; uv[o + 1] = U[i + 1] * sv; }
-    if (this.si) this.si.fill(bone, base, base + cnt);
-    const I = this.idx; for (let i = 0, o = this.ni; i < ni; i++, o++) I[o] = base + (J ? J[i] : i);
-    this.count += cnt; this.ni += ni; return this;
+    const R = { position: new THREE.BufferAttribute(P, 3), normal: new THREE.BufferAttribute(N, 4, true), color: F ? new THREE.BufferAttribute(F, 4) : new THREE.BufferAttribute(C, 4, true), uv: new THREE.BufferAttribute(V, 2) };
+    if (S){ const w = new Uint8Array(n * 4); for (let i = 0; i < n * 4; i += 4) w[i] = 255; R.skinIndex = new THREE.BufferAttribute(S, 4); R.skinWeight = new THREE.BufferAttribute(w, 4, true); }
+    return [R, new THREE.BufferAttribute(I, 1)];
+  }
+  // 배열을 만들지 않고 구하는 넉넉한 둘레
+  sphere(){
+    let x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9; const p = this.p, q = this.qm;
+    for (let j = 0; j < this.count * 3; j += 3){ const x = p[j], y = p[j + 1], z = p[j + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; }
+    for (let k = 0, o = 0; k < this.qk; k++, o += 18){ const g = this.qg[k]; if (!g.boundingBox) g.computeBoundingBox(); const { min: m, max: M } = g.boundingBox, X = (m.x + M.x) / 2, Y = (m.y + M.y) / 2, Z = (m.z + M.z) / 2, u = (M.x - m.x) / 2, v = (M.y - m.y) / 2, w = (M.z - m.z) / 2;
+      const cx = q[o] * X + q[o + 3] * Y + q[o + 6] * Z + q[o + 9], cy = q[o + 1] * X + q[o + 4] * Y + q[o + 7] * Z + q[o + 10], cz = q[o + 2] * X + q[o + 5] * Y + q[o + 8] * Z + q[o + 11], ex = Math.abs(q[o]) * u + Math.abs(q[o + 3]) * v + Math.abs(q[o + 6]) * w, ey = Math.abs(q[o + 1]) * u + Math.abs(q[o + 4]) * v + Math.abs(q[o + 7]) * w, ez = Math.abs(q[o + 2]) * u + Math.abs(q[o + 5]) * v + Math.abs(q[o + 8]) * w;
+      if (cx - ex < x0) x0 = cx - ex; if (cx + ex > x1) x1 = cx + ex; if (cy - ey < y0) y0 = cy - ey; if (cy + ey > y1) y1 = cy + ey; if (cz - ez < z0) z0 = cz - ez; if (cz + ez > z1) z1 = cz + ez; }
+    return x1 < x0 ? new THREE.Sphere(new THREE.Vector3(), 0) : new THREE.Sphere(new THREE.Vector3((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), Math.hypot(x1 - x0, y1 - y0, z1 - z0) / 2);
   }
   build(){
-    const g = new THREE.BufferGeometry(), k = this.count;
-    g.setAttribute('position', new THREE.BufferAttribute(this.p.slice(0, k * 3), 3));
-    g.setAttribute('normal', new THREE.BufferAttribute(this.n.slice(0, k * 3), 3));
-    g.setAttribute('color', new THREE.BufferAttribute(this.c.slice(0, k * 3), 3));
-    g.setAttribute('uv', new THREE.BufferAttribute(this.uv.slice(0, k * 2), 2));
-    if (this.skinned){
-      const si = new Uint16Array(k * 4), sw = new Float32Array(k * 4); for (let i = 0; i < k; i++){ si[i * 4] = this.si[i]; sw[i * 4] = 1; }
-      g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
-    }
-    g.setIndex(new THREE.BufferAttribute(k > 65535 ? this.idx.slice(0, this.ni) : new Uint16Array(this.idx.subarray(0, this.ni)), 1));
-    g.computeBoundingSphere(); return g;
+    if (this.geo) return this.geo.clone();
+    const g = new THREE.BufferGeometry(), set = (k, v) => Object.defineProperty(g, k, { configurable: true, enumerable: true, writable: true, value: v }), make = () => { const [A, I] = this.fill(); set('attributes', A); set('index', I); this.p = this.n = this.c = this.uv = this.idx = this.qg = this.qm = null; };
+    g.boundingSphere = this.sphere(); if (this.p && this.cap > this.count * 1.1 + 64){ const s = { cap: this.cap, icap: this.icap, p: this.p, n: this.n, c: this.c, uv: this.uv, idx: this.idx }, k = this.count; this.p = s.p.slice(0, k * 3); this.n = s.n.slice(0, k * 4); this.c = s.c.slice(0, k * 4); this.uv = s.uv.slice(0, k * 2); this.idx = s.idx.slice(0, this.ni); this.cap = k; this.icap = this.ni; if (!started && s.cap >= 4096 && GB_POOL.length < 6) GB_POOL.push(s); }
+    Object.defineProperty(g, 'attributes', { configurable: true, enumerable: true, get(){ make(); return g.attributes; }, set: v => set('attributes', v) }); Object.defineProperty(g, 'index', { configurable: true, enumerable: true, get(){ make(); return g.index; }, set: v => set('index', v) });
+    this.geo = g; g._gb = this; return g;
   }
+  // 한 번 지은 통에 더 더하는 드문 경우: 지금까지의 모양을 하나의 재료로 삼는다
+  wake(){ const g = this.geo; this.geo = null; g.attributes; Object.assign(this, { count: 0, ni: 0, cap: 0, icap: 0, qk: 0, qn: 0, qi: 0, p: null, qm: null, qg: null }); this.add(g, new THREE.Matrix4(), 0xffffff); }
+}
+// 더하면서 점을 직접 고치는 나무용 통. 소수로 바로 적는다
+class GeoRaw {
+  constructor(){ this.count = 0; this.p = []; this.n = []; this.c = []; this.uv = []; this.idx = []; }
+  add(geo, m, c){ const A = geo.attributes, b = this.count, nm = new THREE.Matrix3().getNormalMatrix(m), v = new THREE.Vector3(); for (let i = 0; i < A.position.count; i++){ v.fromBufferAttribute(A.position, i).applyMatrix4(m); this.p.push(v.x, v.y, v.z); v.fromBufferAttribute(A.normal, i).applyMatrix3(nm).normalize(); this.n.push(v.x, v.y, v.z); this.c.push(c.r, c.g, c.b); this.uv.push(A.uv ? A.uv.getX(i) : 0, A.uv ? A.uv.getY(i) : 0); } if (geo.index) for (let i = 0; i < geo.index.count; i++) this.idx.push(b + geo.index.getX(i)); else for (let i = 0; i < A.position.count; i++) this.idx.push(b + i); this.count += A.position.count; return this; }
+  build(){ const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2)); g.setIndex(this.idx); g.computeBoundingSphere(); return g; }
 }
 const M4 = (x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) =>
   new THREE.Matrix4().compose(V3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), V3(sx, sy, sz));

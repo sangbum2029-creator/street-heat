@@ -147,7 +147,7 @@ function randomRoadSpot(minD, maxD, px, pz, curb){
   const g = gridAt(px, pz, Math.min(maxD, 160));
   if (!g || (rand() < .35 && hwNearest(px, pz).d < maxD)){
     for (let k = 0; k < 30; k++){ const i = 3 + Math.floor(rand() * (HW.n - 6)), p = HW.pts[i], dd = Math.hypot(p.x - px, p.z - pz); if (dd < minD || dd > maxD) continue;
-      const s = rand() < .5 ? 1 : -1, q = hwLane(i, s, curb ? 11 : (rand() < .65 ? 6 : 2.3)); if (cars.some(c => d2(c.x, c.z, q.x, q.z) < 120)) continue;
+      const s = rand() < .5 ? 1 : -1, q = hwLane(i, s, curb ? 11 : (rand() < .65 ? 6 : 2.3)); if (cars.some(c => d2(c.x, c.z, q.x, q.z) < 120) || (curb && surfY(q.x, q.z) < -.4)) continue;
       return { x: q.x, z: q.z, yaw: q.yaw, hw: { s, i }, ni: 0, nj: 0, d: 0, g: null }; }
     if (!g) return null;
   }
@@ -155,7 +155,7 @@ function randomRoadSpot(minD, maxD, px, pz, curb){
   for (let k = 0; k < 40; k++){
     const i = clamp(ci + Math.floor(RR(-rr, rr + 1)), 0, n), j = clamp(cj + Math.floor(RR(-rr, rr + 1)), 0, n), d = Math.floor(rand() * 4), [dx, dz] = DIRS[d];
     if (i + dx < 0 || i + dx > n || j + dz < 0 || j + dz > n) continue;
-    const t = RR(.22, .78), [rx, rz] = rightOf(d), off = curb ? HR - 1.5 : LANE;
+    const t = RR(.22, .78), [rx, rz] = rightOf(d, g), off = curb ? HR - 1.5 : LANE;
     const x = g.RX[i] + dx * CELL * t + rx * off, z = g.RZ[j] + dz * CELL * t + rz * off, dd = Math.hypot(x - px, z - pz);
     if (dd < minD || dd > maxD) continue;
     if (cars.some(c => d2(c.x, c.z, x, z) < 100)) continue;
@@ -242,18 +242,18 @@ function updateSpawner(dt){
     if ((h.dead && (h.deadT > 35 || dd > 80)) || (!h.dead && dd > (h.hostile ? 190 : 135))) removeHuman(h); }
   let civ = 0, cop = 0, copH = 0; const gangN = {};
   for (const h of humans){ if (h.dead) continue; if (h.kind === 'civ') civ++; if (h.kind === 'cop'){ cop++; if (h.hostile) copH++; } if (h.kind === 'gang' && h.homeKey) gangN[h.homeKey] = (gangN[h.homeKey] || 0) + 1; }
-  if (civ < (LOW ? 13 : 22) * PED_K()) for (let k = 0; k < 2; k++){ const pt = sidewalkPoint(40, 100, px, pz); if (pt){ const h = spawnHuman('civ', pt.x, pt.z, { route: false }); h.route = { b: pt.b, c: pt.c, pb: null, pc: -1 }; } }
+  if (civ < (LOW ? 15 : 34) * PED_K()) for (let k = 0; k < 2; k++){ const pt = sidewalkPoint(34, 90, px, pz); if (pt){ const h = spawnHuman('civ', pt.x, pt.z, { route: false }); h.route = { b: pt.b, c: pt.c, pb: null, pc: -1 }; } }
   for (const key of GANG){ const b = blocks.find(q => q.bi + ',' + q.bj === key), cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2, dd = Math.hypot(cx - px, cz - pz);
     if (dd < 150 && (gangN[key] || 0) < 3){ const side = Math.floor(rand() * 4), t = RR(.2, .8);
       const x = side < 2 ? lerp(b.x0 + 2, b.x1 - 2, t) : side === 2 ? b.x0 + 2 : b.x1 - 2, z = side < 2 ? (side ? b.z1 - 2 : b.z0 + 2) : lerp(b.z0 + 2, b.z1 - 2, t);
       if (Math.hypot(x - px, z - pz) > 30){ const g = spawnHuman('gang', x, z); g.homeKey = key; g.home = { x, z }; } } }
-  const footT = [2, 3, 4, 5, 6, 7][W.stars];
+  const footT = [2, 3, 4, 5, 6, 7][W.stars] + (W.stars ? Math.min(LOW ? 1 : 2, heatX()) : 0);
   if (cop < footT){ const pt = sidewalkPoint(W.stars ? 45 : 60, W.stars ? 85 : 120, px, pz); if (pt){ const h = spawnHuman('cop', pt.x, pt.z, { route: false }); h.route = { b: pt.b, c: pt.c, pb: null, pc: -1 }; if (W.stars) setHostile(h); } }
   let traffic = 0, chase = 0, parked = 0;
   for (const c of cars){ if (c.ai && c.ai.mode === 'traffic') traffic++; else if (c.ai && c.ai.mode === 'chase') chase++; else if (!c.driver && !c.dead && Math.hypot(c.x - px, c.z - pz) < 140) parked++; }
-  if (traffic < (LOW ? 9 : 15) * TRAFFIC_K()){ const s = randomRoadSpot(70, 160, px, pz); if (s){ const r = rand(); let type = r < .06 ? 'police' : r < .18 ? 'taxi' : r < .3 ? 'suv' : r < .38 ? 'van' : r < .44 ? 'sports' : r < .5 ? 'pickup' : r < .55 ? 'muscle' : r < .57 ? 'super' : r < .65 ? 'bike' : 'sedan';
+  if (traffic < (LOW ? 11 : 21) * TRAFFIC_K()){ const s = randomRoadSpot(70, 160, px, pz); if (s){ const r = rand(); let type = r < .06 ? 'police' : r < .18 ? 'taxi' : r < .3 ? 'suv' : r < .38 ? 'van' : r < .44 ? 'sports' : r < .5 ? 'pickup' : r < .55 ? 'muscle' : r < .57 ? 'super' : r < .65 ? 'bike' : 'sedan';
     type = upTrafficType(type, s); const c = createCar(type, s.x, s.z, s.yaw, { occupants: type === 'police' ? 2 : 1 }); startAIFromSpot(c, s); c.vF = 8; c.vx = Math.sin(s.yaw) * 8; c.vz = Math.cos(s.yaw) * 8; } }
-  if (parked < 6){ const s = randomRoadSpot(50, 130, px, pz, true); if (s){ const r = rand(); createCar(r < .18 ? 'suv' : r < .28 ? 'sports' : r < .36 ? 'van' : r < .45 ? 'pickup' : r < .53 ? 'muscle' : r < .57 ? 'super' : r < .66 ? 'bike' : 'sedan', s.x, s.z, s.yaw); } }
+  if (parked < 6){ const s = randomRoadSpot(50, 130, px, pz, true); if (s){ const r = rand(); createCar(r < .18 ? 'suv' : r < .28 ? 'sports' : r < .36 ? 'van' : r < .45 ? 'pickup' : r < .53 ? 'muscle' : r < .57 ? 'super' : r < .66 ? 'bike' : cmpRoll(s), s.x, s.z, s.yaw); } }
   const chaseT = [0, 1, 2, 3, 3, 4][W.stars];
   if (chase < chaseT){ const s = randomRoadSpot(80, 140, px, pz); if (s){ const swatN = cars.filter(c => c.type === 'swat' && c.ai).length, sw = W.stars >= 4 && swatN < W.stars - 3;
     const c = createCar(sw ? 'swat' : 'police', s.x, s.z, s.yaw, { occupants: sw ? 4 : 2 }); c.ai = { mode: 'chase', stuck: 0, rev: 0 }; c.siren = true; if (sw) notify('경찰 무전: 특공대 투입'); } }
@@ -274,11 +274,13 @@ function updateCars(dt, t){
     const dd = Math.hypot(c.x - camera.position.x, c.z - camera.position.z);
     c.group.visible = dd < (LOW ? 190 : 250);
     if (c.driver === 'player' || c.remote){ }
-    else if (c.ai && !c.dead){ if (c.ai.mode === 'traffic') trafficAI(c, dt); else chaseAI(c, dt); carHitsHumans(c); }
-    else if (Math.abs(c.vx) + Math.abs(c.vz) > .05 || c.dead){ carPhysics(c, dt, 0, 0, true); carHitsHumans(c); }
-    c.brake.visible = !c.dead && (c.braking || (c.ai && Math.abs(c.vF) < .5));
-    c.drv.visible = !c.dead && dd < 90 && (c.driver === 'player' || !!c.ai || c.occupants > 0);
-    c.head.visible = !c.dead && ENV.nightish > .03 && c.group.visible && dd < 140 && (c.driver === 'player' || !!c.ai || c.remote);
+    else if (c.held){ }
+    else if (c.rope){ ropeStep(c, dt); }
+    else if (c.ai && !c.dead){ if (c.ai.mode === 'traffic') trafficAI(c, dt); else if (c.ai.mode === 'ghost') ghostAI(c, dt); else chaseAI(c, dt); carHitsHumans(c); }
+    else if (Math.abs(c.vx) + Math.abs(c.vz) > .05 || c.dead || c.air){ carPhysics(c, dt, 0, 0, true); carHitsHumans(c); }
+    c.brake.visible = !c.dead && !!(c.braking || (c.ai && Math.abs(c.vF) < .5));
+    c.drv.visible = !c.dead && dd < 90 && (c.driver === 'player' || !!c.ai || c.occupants > 0) && !((c.t.open || c.seated) && (c.driver === 'player' || c.remote)) && !(c.seated && c.driver === 'player');
+    c.head.visible = !c.dead && ENV.nightish > .03 && c.group.visible && dd < 140 && !!(c.driver === 'player' || c.ai || c.remote) && !c.t.boat && !c.wet && !noLamp(c);
     if (c.bars){ const on = c.siren || (c.ai && c.ai.mode === 'chase'); const ph = Math.floor(t * 7) % 2; c.bars[0].material = on && ph ? BAR_R : BAR_OFF; c.bars[1].material = on && !ph ? BAR_B : BAR_OFF; }
     if (!c.dead){
       const hpR = c.hp / c.maxHp;
@@ -289,8 +291,8 @@ function updateCars(dt, t){
   }
   // 차끼리 충돌
   for (let i = 0; i < cars.length; i++){ const a = cars[i];
-    for (let j = i + 1; j < cars.length; j++){ const b = cars[j]; if (Math.abs(a.x - b.x) > 7 || Math.abs(a.z - b.z) > 7 || (a.remote && b.remote) || Math.abs(a.y - b.y) > 2.5) continue;
-      const wa = a.remote ? 0 : b.remote ? 2 : 1, wb = b.remote ? 0 : a.remote ? 2 : 1;
+    for (let j = i + 1; j < cars.length; j++){ const b = cars[j]; if (Math.abs(a.x - b.x) > 7 || Math.abs(a.z - b.z) > 7 || (a.remote && b.remote) || Math.abs(a.y - b.y) > 2.5 || a.held || b.held || a.towBy === b || b.towBy === a) continue;
+      const ma = massOf(a), mb = massOf(b), wa = a.remote ? 0 : b.remote ? 2 : 2 * mb / (ma + mb), wb = b.remote ? 0 : a.remote ? 2 : 2 * ma / (ma + mb);   // 무거운 차가 가벼운 차를 민다
       for (const oa of [-.28, .28]) for (const ob of [-.28, .28]){
         const ax = a.x + Math.sin(a.yaw) * a.t.L * oa, az = a.z + Math.cos(a.yaw) * a.t.L * oa, bx = b.x + Math.sin(b.yaw) * b.t.L * ob, bz = b.z + Math.cos(b.yaw) * b.t.L * ob;
         const ra = a.t.W * .58, rb = b.t.W * .58, dx = bx - ax, dz = bz - az, dd = Math.hypot(dx, dz);
@@ -298,8 +300,8 @@ function updateCars(dt, t){
           a.x -= nx * pen * wa; a.z -= nz * pen * wa; b.x += nx * pen * wb; b.z += nz * pen * wb;
           const vrel = (b.vx - a.vx) * nx + (b.vz - a.vz) * nz;
           if (vrel < 0){ const jv = -1.3 * vrel / 2; a.vx -= nx * jv * wa; a.vz -= nz * jv * wa; b.vx += nx * jv * wb; b.vz += nz * jv * wb;
-            if (-vrel > 4){ const dmg = (-vrel - 3) * 3; carDamage(a, dmg, b.driver === 'player' ? 'player' : null); carDamage(b, dmg, a.driver === 'player' ? 'player' : null);
+            if (-vrel > 4){ const dmg = (-vrel - 3) * 3; carDamage(a, dmg * Math.min(1.6, wa), b.driver === 'player' ? 'player' : null); carDamage(b, dmg * Math.min(1.6, wb), a.driver === 'player' ? 'player' : null); carBump(a, b, -vrel);
               if ((a.driver === 'player' || b.driver === 'player')){ sfx('crash', a.x, a.z, clamp(-vrel / 15, .3, 1)); shake = Math.max(shake, clamp(-vrel / 30, .1, .5));
-                const o = a.driver === 'player' ? b : a; if (o.police && o.occupants > 0) addHeat(.8, 1); if (o.ai && o.ai.mode === 'traffic') o.ai.fast = 5; } } }
+                const o = a.driver === 'player' ? b : a; if (o.police && o.occupants > 0) offence(.8, 1, '경찰차를 박다니요.'); if (o.ai && o.ai.mode === 'traffic') o.ai.fast = 5; } } }
           syncCar(a); syncCar(b); } } } }
 }

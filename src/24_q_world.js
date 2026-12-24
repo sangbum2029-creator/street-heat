@@ -50,7 +50,7 @@ function qBlob(g, cx, cy, cz, r, sy, cA, cB, seed, crown, ws = 8, hs = 6){
 function qShadeTrunk(g, base, c0){ for (let k = base; k < g.count; k++){ const y = g.p[k * 3 + 1], sh = .55 + .45 * clamp(y / 3, 0, 1); g.c[k * 3] = c0.r * sh; g.c[k * 3 + 1] = c0.g * sh; g.c[k * 3 + 2] = c0.b * sh; } }
 const QT_LEAF = [col(0x2f6b2c), col(0x6a9a3a)], QT_BARK = col(0x5a3f2a);
 function qTreeGeo(lo){
-  const g = new GeoBuilder(), bark = QT_BARK, [cA, cB] = QT_LEAF, crown = [0, 4.05, 0, 2.1];
+  const g = new GeoRaw(), bark = QT_BARK, [cA, cB] = QT_LEAF, crown = [0, 4.05, 0, 2.1];
   let b = g.count; g.add(cylG(.12, .23, 3.1, lo ? 6 : 8, 1, true), M4(0, 1.55, 0), bark);
   if (!lo) for (const [a, l, t] of [[.4, 1.5, .7], [2.5, 1.3, .8], [4.4, 1.4, .65]]) g.add(cylG(.05, .09, l, 5, 1, true), M4(Math.cos(a) * .45, 2.85 + l * .2, Math.sin(a) * .45, Math.sin(a) * t, 0, -Math.cos(a) * t), bark);
   qShadeTrunk(g, b, bark);
@@ -59,7 +59,7 @@ function qTreeGeo(lo){
   return g.build();
 }
 function qConiferGeo(lo){
-  const g = new GeoBuilder(), bark = col(0x4d3522), cA = col(0x1f4f2b), cB = col(0x3f7a3f), seg = lo ? 8 : 12;
+  const g = new GeoRaw(), bark = col(0x4d3522), cA = col(0x1f4f2b), cB = col(0x3f7a3f), seg = lo ? 8 : 12;
   let b = g.count; g.add(cylG(.1, .19, 2.2, 6, 1, true), M4(0, 1.1, 0), bark); qShadeTrunk(g, b, bark);
   const tiers = lo ? [[2.2, 1.8, 2.6], [3.9, 1.3, 2.2], [5.4, .75, 1.8]] : [[1.75, 1.85, 1.7], [2.75, 1.55, 1.6], [3.7, 1.25, 1.45], [4.6, .95, 1.3], [5.4, .65, 1.1], [6.05, .38, .9]];
   tiers.forEach(([y, r, h], ti) => {
@@ -75,7 +75,7 @@ function qConiferGeo(lo){
   return g.build();
 }
 function qBushGeo(lo){
-  const g = new GeoBuilder(), cA = col(0x2e6a2b), cB = col(0x5f9338), crown = [0, .55, 0, 1];
+  const g = new GeoRaw(), cA = col(0x2e6a2b), cB = col(0x5f9338), crown = [0, .55, 0, 1];
   for (const [x, y, z, r] of (lo ? [[0, .55, 0, .85]] : [[0, .6, 0, .75], [.5, .45, .2, .55], [-.45, .45, -.2, .58]])) qBlob(g, x, y, z, r, .82, cA, cB, x * 5 + z * 3, crown, lo ? 6 : 7, lo ? 4 : 5);
   return g.build();
 }
@@ -84,7 +84,7 @@ const QTREES = [];
 let QTG = null, QTM = null;
 function qPlant(ch, list, kind, f){
   if (!list.length) return;
-  if (!QTG){ QTG = [[qTreeGeo(false), qTreeGeo(true)], [qConiferGeo(false), qConiferGeo(true)], [qBushGeo(false), qBushGeo(true)]]; QTM = qTreeMat(); }
+  if (!QTG){ QTG = [[qTreeGeo(false), qTreeGeo(true)], [qConiferGeo(false), qConiferGeo(true)], [qBushGeo(false), qBushGeo(true)]]; QTM = nearHole(qTreeMat()); }
   const T = 160, tiles = new Map();
   for (const it of list){ const k = Math.floor(it[0] / T) + ',' + Math.floor(it[1] / T); let a = tiles.get(k); if (!a){ a = []; tiles.set(k, a); } a.push(it); }
   for (const arr of tiles.values()){

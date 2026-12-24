@@ -1,4 +1,5 @@
 // =================== 업그레이드: 날씨·계절·랜드마크·풍경 ===================
+const LH_R = 270;   // 등대 불빛이 닿는 거리
 const UPW = { kind: 'clear', snow: 0, snowing: false, fog: 0, fogging: false, storm: false, spin: [], blinkers: null, blinkPos: [], boats: [], gulls: null, plane: null, planeT: 20, region: '', regionT: 0, cows: null, cowData: [], star: null, starT: 8, snowMats: null, fountain: null, xmas: [] };
 const UPMAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8 }), C_WATER = col(0xcfeeff);
 const NIGHT_MATS = [];   // 밤에 밝아지는 재질 [재질, 최대 밝기]
@@ -13,8 +14,8 @@ function buildSnow(){
     vertexShader: `uniform float uT, uI, uS; uniform vec3 uC; attribute float seed; varying float vA;
       void main(){ vec3 p = position; p.y = mod(p.y - uT * (1.1 + seed * .9), 30.0); p.x += sin(uT * .7 + seed * 40.) * 1.3; p.z += cos(uT * .6 + seed * 30.) * 1.3;
         p.x = mod(p.x - uC.x + 40., 80.) - 40. + uC.x; p.z = mod(p.z - uC.z + 40., 80.) - 40. + uC.z; p.y += uC.y - 9.;
-        vec4 mv = modelViewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * mv; gl_PointSize = uS * (.6 + seed * .7) / -mv.z; vA = step(seed, uI); }`,
-    fragmentShader: `varying float vA; void main(){ vec2 d = gl_PointCoord - .5; float r = dot(d, d); if (r > .25 || vA < .5) discard; gl_FragColor = vec4(1., 1., 1., (1. - r * 4.) * .9); }` });
+        vec4 mv = modelViewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * mv; float z = max(-mv.z, .1); gl_PointSize = min(uS * (.6 + seed * .7) / z, uS * .15); vA = step(seed, uI) * smoothstep(.8, 3., z); }`,
+    fragmentShader: `varying float vA; void main(){ vec2 d = gl_PointCoord - .5; float r = dot(d, d); if (r > .25 || vA < .02) discard; gl_FragColor = vec4(1., 1., 1., (1. - r * 4.) * .9 * vA); }` });
   snowMesh = new THREE.Points(g, m); snowMesh.frustumCulled = false; snowMesh.visible = false; scene.add(snowMesh);
 }
 function setWeather(k, announce){
@@ -27,7 +28,7 @@ function weatherName(){ return UPW.snow > .4 && UPW.snowing ? '눈' : UPW.storm 
 function collectSnowMats(){
   const asph = [], grass = [], walk = [];
   scene.traverse(o => { if (!o.isMesh || !o.material || !o.material.map) return; const m = o.material, im = m.map.image;
-    if (m.map === TEX.grass || (CITY.mainland && m === CITY.mainland.material)) grass.push(m); else if (m.map === TEX.walk) walk.push(m);
+    if (m.map === TEX.grass || (CITY.mainland && m === CITY.mainland.material)) grass.push(m); else if (m.map === TEX.walk || m.userData.walk) walk.push(m);
     else if (o === CITY.ground || o.userData.asphalt) asph.push(m); });
   UPW.snowMats = { asph: [...new Set(asph)], grass: [...new Set(grass)], walk: [...new Set(walk)] };
 }
@@ -35,7 +36,7 @@ function applySnowLook(s){
   if (!UPW.snowMats) return; const light = .25 + .75 * (ENV.day + ENV.dusk * .6), wet = clamp(ENV.rain * 1.3, 0, 1) * (1 - s);
   for (const m of UPW.snowMats.asph){ m.color.setScalar((1 + s * 1.7) * (1 - wet * .3)); m.roughness = lerp(.95, .22, wet); m.envMapIntensity = .72 + wet * 1.0; }
   for (const m of UPW.snowMats.walk){ m.roughness = lerp(.9, .45, wet); }
-  for (const m of [...UPW.snowMats.grass, ...UPW.snowMats.walk]){ m.color.setScalar(1 + s * .35); if (!m.emissive) continue; m.emissive.setScalar(s * .5 * light); }
+  for (const m of [...UPW.snowMats.grass, ...UPW.snowMats.walk]){ m.color.setScalar(1 + s * .35); if (!m.emissive) continue; m.emissive.setScalar(s * .74 * light); }
 }
 // ---------- 장식·랜드마크 공용 ----------
 function addGeo(g, mat = UPMAT, shadow = true){ const m = new THREE.Mesh(g.build(), mat); m.castShadow = shadow; m.receiveShadow = true; scene.add(m); return m; }
@@ -58,9 +59,9 @@ function snowman(g, x, z, r = 0){
 // ---------- 랜드마크 만들기 ----------
 function buildLandmarks(){
   // 크리스마스 트리 (하버시티 중앙공원 · 노스밸리 광장) + 눈사람
-  xmasTree(-40, -40, 1.25); xmasTree(GB.RX[6] + 40, GB.RZ[5] + 40, 1.1);
+  const wn = scene.children.length, wb = XB.length; xmasTree(-40, -40, 1.25); xmasTree(GB.RX[6] + 40, GB.RZ[5] + 40, 1.1);
   const sg = new GeoBuilder(); for (const [x, z] of [[-55, -28], [-26, -56], [40, -28], [28, 52], [-48, 40], [GB.RX[6] + 28, GB.RZ[5] + 28], [GB.RX[5] + 60, GB.RZ[6] + 30], [GB.RX[6] + 55, GB.RZ[6] + 55]]){ snowman(sg, x, z, rand() * 6); XB.push({ x0: x - .7, x1: x + .7, z0: z - .7, z1: z + .7, h: 3 }); }
-  addGeo(sg); UPW.snowmen = true;
+  addGeo(sg); UPW.snowmen = true; UPW.wint = { m: scene.children.slice(wn), b: XB.slice(wb), on: true };
   // 해변 관람차
   { const cx = -420, cz = EDGE + 22, cy = 24, R = 19, wheel = new THREE.Group(), g = new GeoBuilder(), fr = col(0xf2f2f2);
     for (const sz of [-1.6, 1.6]){ g.add(new THREE.TorusGeometry(R, .32, 6, 48), M4(0, 0, sz), fr); for (let k = 0; k < 16; k++){ const a = k / 16 * Math.PI * 2; g.add(boxG(.18, R, .18), M4(Math.cos(a) * R / 2, Math.sin(a) * R / 2, sz, 0, 0, a - Math.PI / 2), fr); } }
@@ -77,9 +78,10 @@ function buildLandmarks(){
     for (let k = 0; k < 6; k++) g.add(cylG(2.6 - k * .14, 2.75 - k * .14, 4, 14), M4(x, 1 + k * 4 + 2, z), col(k % 2 ? 0xc0262a : 0xf4f4f0));
     g.add(cylG(2.2, 2.2, .4, 14), M4(x, 25.2, z), col(0x2b2b2f)); g.add(coneG(2.1, 2, 14), M4(x, 28.6, z), col(0xc0262a));
     addGeo(g); const lamp = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 2.2, 12), nightMat(0xfff2b0, 1.8)); lamp.position.set(x, 26.5, z); scene.add(lamp);
-    const beamG = new THREE.ConeGeometry(5, 110, 16, 1, true); beamG.translate(0, -55, 0); beamG.rotateZ(Math.PI / 2);
-    const bm = new THREE.MeshBasicMaterial({ color: 0xfff2c0, transparent: true, opacity: .16, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
-    const beam = new THREE.Group(); beam.add(new THREE.Mesh(beamG, bm)); const b2 = new THREE.Mesh(beamG, bm); b2.rotation.y = Math.PI; beam.add(b2); beam.position.set(x, 26.5, z); scene.add(beam); UPW.beam = beam;
+    // 멀어질수록 옅어지는 빛줄기와, 바다 위를 쓸고 지나가는 빛 자국
+    const beamG = new THREE.ConeGeometry(11, LH_R, 20, 8, true); beamG.translate(0, -LH_R / 2, 0); { const p = beamG.attributes.position, c = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) c.fill(Math.pow(Math.max(0, 1 + p.getY(i) / LH_R), 1.5), i * 3, i * 3 + 3); beamG.setAttribute('color', new THREE.BufferAttribute(c, 3)); } beamG.rotateZ(Math.PI / 2);
+    const bm = new THREE.MeshBasicMaterial({ color: 0xfff2c0, vertexColors: true, transparent: true, opacity: .24, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+    const beam = new THREE.Group(), poolG = new THREE.PlaneGeometry(LH_R * .86, 34).rotateX(-Math.PI / 2), pm = new THREE.MeshBasicMaterial({ map: radialTex('rgba(255,240,190,.62)', 'rgba(255,240,190,0)'), transparent: true, opacity: .55, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }); for (const s of [-1, 1]){ const m = new THREE.Mesh(poolG, pm); m.position.set(s * LH_R * .53, SEA_Y - 26.5 + .7, 0); m.renderOrder = 3; beam.add(m); } beam.add(new THREE.Mesh(beamG, bm)); const b2 = new THREE.Mesh(beamG, bm); b2.rotation.y = Math.PI; beam.add(b2); beam.position.set(x, 26.5, z); scene.add(beam); UPW.beam = beam;
   }
   // 바다 위 배
   const boatGeo = (big) => { const g = new GeoBuilder(); if (big){ g.add(boxG(9, 2.2, 30), M4(0, 0, 0), col(0xf2f2f2)); g.add(boxG(9.05, .5, 30.05), M4(0, -.6, 0), col(0x1f4e9a)); g.add(boxG(7, 3, 12), M4(0, 2.6, -2), col(0xffffff)); g.add(boxG(7.05, .9, 12.05), M4(0, 3.1, -2), col(0x24303d)); g.add(cylG(.8, .8, 3, 10), M4(0, 5, -5), col(0xc0262a)); }
@@ -162,7 +164,7 @@ function updateUpWorld(dt){
   // 관람차
   if (UPW.ferris){ const F = UPW.ferris, a0 = t * .06; F.wheel.rotation.z = a0; for (let k = 0; k < 16; k++){ const a = a0 + k / 16 * Math.PI * 2; _uv.set(F.cx + Math.cos(a) * F.R, F.cy + Math.sin(a) * F.R - 1.6, F.cz); _um.makeTranslation(_uv.x, _uv.y, _uv.z); F.cab.setMatrixAt(k, _um); } F.cab.instanceMatrix.needsUpdate = true; }
   // 등대 빛
-  if (UPW.beam){ UPW.beam.rotation.y = t * .7; UPW.beam.visible = night > .25; }
+  if (UPW.beam){ UPW.beam.rotation.y = t * .36; UPW.beam.visible = night > .25; }
   // 배
   for (const b of UPW.boats){ b.a += b.sp * dt; const x = b.cx + Math.cos(b.a) * b.rx, z = b.cz + Math.sin(b.a) * b.rz, dx = -Math.sin(b.a) * b.rx * Math.sign(b.sp), dz = Math.cos(b.a) * b.rz * Math.sign(b.sp);
     b.m.position.set(x, -.6 + Math.sin(t * 1.3 + b.a * 9) * .15, z); b.m.rotation.set(Math.sin(t * .9 + b.a) * .02, Math.atan2(dx, dz), Math.sin(t * 1.1 + b.a * 3) * .03); }

@@ -5,7 +5,7 @@ tuneType('super', { vmax: 1.06 }); tuneType('sports', { acc: 1.08 }); tuneType('
 tuneType('pickup', { hp: 1.15 }); tuneType('limo', { hp: 1.25 }); tuneType('taxi', { acc: 1.06 }); tuneType('police', { vmax: 1.05 }); tuneType('bus', { hp: 1.3 });
 tuneType('truck', { hp: 1.3 }); tuneType('heli', { vmax: 1.08 }); tuneType('heli', { hp: 1.15 }); tuneType('boat', { vmax: 1.06 }); tuneType('boat', { acc: 1.1 });
 // [16~20] 미나 배달 차 5종 더
-CARS_MINA.push(['van', '밴', 350], ['bus', '버스', 1500], ['truck', '트럭', 1200], ['swat', '특공 장갑차', 4000], ['sedan', '세단', 200]);
+CARS_MINA.push(['van', '밴', 350], ['bus', '버스', 1500], ['truck', '트럭', 1200], ['swat', '특공 장갑차', 4000], ['sedan', '세단', 200], ['compact', '경차', 120]);
 // [21~28] 색: 헬기 3, 보트 3, 개 2
 HELI_PAINT.push('#1b2a4a', '#8fd14f', '#f28dbb'); BOAT_PAINT.push('#2b8a9e', '#b5651d', '#5a5a5a'); DOG_C.push(new THREE.Color(0xd8c49a), new THREE.Color(0x4a3426));
 // [29~36] 휴대폰: 정비소 찾기, 병원 찾기, 대기 시간 단축 3종, 홈에 수배·오늘 수입, 택시로 정비소 이동, 스토리 목표 표시
@@ -47,7 +47,7 @@ const heliStepM0 = heliStep;
 heliStep = function(c, dt, thr, st, lift, driven){ if (driven){ lift *= lift > 0 ? 1.15 : 1; st *= 1.1; if (thr < 0) thr *= 1.2; } return heliStepM0(c, dt, thr, st, lift, driven); };
 // [73~74] 은행: 금고 30초로 단축, 보상 +10%
 const startHeistM0 = startHeist;
-startHeist = function(bank){ startHeistM0(bank); if (HEIST.on && HEIST.bank === bank){ HEIST.need = 30; HEIST.cash = Math.round(HEIST.cash * 1.1); } };
+startHeist = function(bank){ const was = HEIST.on; startHeistM0(bank); if (!was && HEIST.on && HEIST.bank === bank){ HEIST.need = 30; HEIST.cash = Math.round(HEIST.cash * 1.1); } };
 // [75~78] 길거리 사건: 더 자주, 소매치기 +$100, 강도 제압 +$150, 현금 수송차 조금 약하게
 const evRewardM0 = evReward;
 evReward = function(cash, msg){ if (msg.includes('소매치기')) cash += 100; else if (msg.includes('시민을 구')) cash += 150; evRewardM0(cash, msg); EV.nextT = Math.min(EV.nextT, RR(60, 110)); };
@@ -124,4 +124,4 @@ const extrasInitM0 = extrasInit;
 extrasInit = function(d){ extrasInitM0(d); MORE.heists = stats.heists || 0; MORE.milestone = Math.floor((player ? player.money : 0) / 50000); MORE.tuneSum = TUNE.eng + TUNE.hand + TUNE.body + TUNE.nitro; MORE.roofs = 0; };
 // [100] 시작할 때 새 기능 안내
 const startGameM0 = startGame;
-startGame = function(){ startGameM0(); MORE.lastMoney = player.money; setTimeout(() => notify(`${IS_TOUCH ? '위쪽 휴대폰 버튼으로' : 'B키로'} 휴대폰을 열면 추천 거리, 지도, 갈 곳이 다 있어요`, 5), 9000); };
+startGame = function(){ startGameM0(); MORE.lastMoney = player.money; setTimeout(() => notify(`${IS_TOUCH ? '위쪽 휴대폰 버튼으로' : 'B키로'} 휴대폰을 열면 ${ED === 'game' ? '한탕, 지도, 갈 곳' : '추천 거리, 지도, 갈 곳'}이 다 있어요`, 5), 9000); };

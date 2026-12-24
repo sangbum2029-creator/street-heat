@@ -18,7 +18,8 @@ const PAL = {
 };
 const HOUSE_NAME = { gable: '목조 주택', adobe: '알록달록 흙벽 집', stone: '돌담 초가집', colorbox: '알록달록 언덕 집', terrace: '벽돌 연립주택', mansard: '검은 지붕 집', villa: '주황 기와 집', izba: '통나무집',
   court: '사합원 마당 집', machiya: '목조 전통 가옥', haveli: '색칠한 저택', cube: '흙벽돌 네모 집', hut: '둥근 초가집', queens: '기둥 위 목조 집', fale: '열린 초가 오두막' };
-const gRoof = (g, x, yb, z, W, Hh, L, c, alongX) => { const sz = Hh / 1.5; g.add(cylG(1, 1, 1, 3), M4(x, yb + .5 * sz, z, -Math.PI / 2, 0, alongX ? Math.PI / 2 : 0, W / 1.732, L, sz), col(c)); };
+let _gableG = null; const gableG = () => { if (!_gableG){ _gableG = new THREE.CylinderGeometry(1, 1, 1, 3).toNonIndexed(); _gableG.computeVertexNormals(); } return _gableG; };   // 면마다 따로 빛나는 세모기둥
+const gRoof = (g, x, yb, z, W, Hh, L, c, alongX) => { const sz = Hh / 1.5; g.add(gableG(), M4(x, yb + .5 * sz, z, -Math.PI / 2, 0, alongX ? Math.PI / 2 : 0, W / 1.732, L, sz), col(c)); };
 const gHip = (g, x, yb, z, s, h, c) => gCone(g, s * .75, h, x, yb + h / 2, z, c, 4, Math.PI / 4);
 const gDoor = (g, x, z, c = 0x4a3020) => gBox(g, 1.2, 2.2, .12, x, 1.1, z, c);
 const gWin = (g, x, y, z, w = 1.3) => gBox(g, w, 1.1, .12, x, y, z, 0x9ec8e8);
@@ -222,7 +223,7 @@ function buildCountryMore(A, ap){
   // 기관 4곳 (도시 가까이)
   if (P && c0){ for (const [kind, nm] of [['museum', `${A.name} 국립 박물관`], ['station', `${c0.name} 중앙역`], ['univ', `${A.name} 국립 대학교`], ['hall', `${c0.name} 시청`], ['library', `${A.name} 국립 도서관`], ['school', `${c0.name} 학교`], ['bank', `${A.name} 중앙은행`]]){
     const p = freeIn(A, 44, rng, { x: c0.cx, z: c0.cz, r: c0.n * 40 + 420 }) || freeIn(A, 44, rng, null); if (!p) continue; const rad = inst(g, kind, p.x, p.z, P);
-    xbox(p.x - rad * .8, p.x + rad * .8, p.z - rad * .55, p.z + rad * .45, 14); absign(p.x + 6, p.z + rad * .6 + 4, nm, '#1a2a4a', '#ffffff', 0, g); site(nm, p.x, p.z, rad + 6, 'inst', kind); } }
+    if (kind !== 'bank') xbox(p.x - rad * .8, p.x + rad * .8, p.z - rad * .55, p.z + rad * .45, 14); absign(p.x + (kind === 'bank' ? 15.6 : kind === 'museum' ? 17 : 6), p.z + rad * .6 + 4, nm, '#1a2a4a', '#ffffff', 0, g); site(nm, p.x, p.z, rad + 6, 'inst', kind); } }
   // 전통 집 마을 2곳
   if (P) for (let v = 0; v < 3; v++){ const cols = P.house === 'terrace' ? 2 : 4, rows = 4, sp = P.house === 'terrace' ? 34 : 26, rr = Math.max(cols, rows) * sp * .62 + 12;
     const p = freeIn(A, rr, rng, c0 ? { x: c0.cx, z: c0.cz, r: 1800 } : null) || freeIn(A, rr, rng, null); if (!p) continue;

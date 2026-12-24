@@ -204,8 +204,8 @@ function updateHuman(h, dt, i){
   if (h.dead){
     h.deadT += dt;
     if (h.fly){ h.fly.y -= 18 * dt; p.x += h.fly.x * dt; p.y += h.fly.y * dt; p.z += h.fly.z * dt; collideCircle(p, .3);
-      const gy = groundY(p.x, p.z); if (p.y <= gy && h.fly.y < 0){ p.y = gy; h.fly = null; } }
-    else p.y = damp(p.y, groundY(p.x, p.z) + .1 * clamp(h.anim.deadT / .5, 0, 1), 10, dt);
+      const gy = footY(p.x, p.z, p.y); if (p.y <= gy && h.fly.y < 0){ p.y = gy; h.fly = null; } }
+    else p.y = damp(p.y, footY(p.x, p.z, p.y) + .1 * clamp(h.anim.deadT / .5, 0, 1), 10, dt);
     if (h.anim.deadT < 1) animHuman(h, dt);
     return;
   }
@@ -216,7 +216,7 @@ function updateHuman(h, dt, i){
     const r = h.route, [cx, cz] = corner(r.b, r.c), dx = cx - p.x, dz = cz - p.z, dd = Math.hypot(dx, dz);
     if (dd < .8){ const [nb, nc] = nextCorner(r.b, r.c, r.pb, r.pc); r.pb = r.b; r.pc = r.c; r.b = nb; r.c = nc; }
     else { const sp = h.jog ? 3.4 : h.kind === 'cop' ? 1.35 : 1.25 + (h.seed % 1) * .3; tvx = dx / dd * sp; tvz = dz / dd * sp; }
-    if (h.kind === 'cop' && W.stars > 0 && dPl < 70) setHostile(h);
+    if (h.kind === 'cop' && W.stars > 0 && dPl < 70 && (!HID.k || HID.seen)) setHostile(h);
     else if (h.kind === 'cop' && (h.scanT = (h.scanT || 0) - dt) < 0){ h.scanT = 1; if (nearestFoe(h, 40)) setHostile(h); }
   } else if (h.state === 'loiter'){
     h.idleT -= dt;
@@ -293,8 +293,8 @@ function carHitsHumans(c){
         c.vx *= .9; c.vz *= .9; carDamage(c, 3, null); }
       else { pushOutOfCar(p, c, .3); if (h.state === 'walk' && c.driver === 'player'){ h.state = 'flee'; h.fleeT = 5; h.threat = { x: c.x, z: c.z }; } }
     } }
-  if (!player.inCar && !player.dead && c.driver !== 'player'){
+  if (!player.inCar && !player.dead && !HID.k && c.driver !== 'player'){
     const dx = player.pos.x - c.x, dz = player.pos.z - c.z, lx = dx * -fz + dz * fx, lz = dx * fx + dz * fz;
-    if (Math.abs(lx) < hw && Math.abs(lz) < hl){ if (sp > 5 && player.hitT <= 0){ damagePlayer(sp * 3.2, { x: c.x, z: c.z }); player.vx += c.vx * .6; player.vz += c.vz * .6; player.vy = 3; player.onGround = false; player.hitT = .8; } pushOutOfCar(player.pos, c, .32); }
+    if (Math.abs(lx) < hw && Math.abs(lz) < hl && player.pos.y < c.y + c.t.h1 - .35){ if (sp > 5 && player.hitT <= 0){ damagePlayer(sp * 3.2, { x: c.x, z: c.z }); player.vx += c.vx * .6; player.vz += c.vz * .6; player.vy = 3; player.onGround = false; player.hitT = .8; } pushOutOfCar(player.pos, c, .32); }
   }
 }

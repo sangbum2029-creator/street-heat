@@ -1,0 +1,30 @@
+// 상점 API 시험: 연습 결제, 중복, 환불, 옮기기, 조작
+const B = process.env.B || 'http://127.0.0.1:8787', J = async (p, b, m = 'POST') => { const r = await fetch(B + p, b === undefined ? {} : { method: m, headers: { 'content-type': 'application/json', 'cf-connecting-ip': '9.9.9.' + (Math.random() * 250 | 0) }, body: JSON.stringify(b) }); const t = await r.text(); try { return { s: r.status, ...JSON.parse(t) }; } catch (e){ return { s: r.status, t: t.slice(0, 200) }; } };
+let bad = 0; const ok = (n, c, x) => { if (!c) bad++; console.log(c ? 'ok  ' : 'FAIL', n, c ? '' : JSON.stringify(x)); };
+const rnd = () => 'w_' + [...crypto.getRandomValues(new Uint8Array(24))].map(v => v.toString(16).padStart(2, '0')).join(''), w = rnd(), w2 = rnd(), w3 = rnd();
+let r = await J('/api/pay/config'); ok('설정: 키가 없으면 연습 판매', r.mode === 'demo' && r.on === false, r);
+r = await J('/api/pay/mine', { wallet: w }); ok('빈 지갑', r.ok && !r.items.length && r.code === '', r);
+r = await J('/api/pay/mine', { wallet: 'x' }); ok('이상한 지갑은 거절', !r.ok && r.why === 'wallet', r);
+r = await J('/api/pay/order', { wallet: w, sku: 'fit:nope' }); ok('없는 상품', r.why === 'sku', r);
+const o = await J('/api/pay/order', { wallet: w, sku: 'fit:gold' }); ok('주문 만들기', o.ok && o.amount === 3900 && o.mode === 'demo', o);
+r = await J('/api/pay/demo', { wallet: w, orderId: o.orderId, amount: 100 }); ok('금액을 바꾸면 거절', r.why === 'amount', r);
+r = await J('/api/pay/demo', { wallet: w2, orderId: o.orderId, amount: 3900 }); ok('남의 주문은 거절', r.why === 'order', r);
+r = await J('/api/pay/demo', { wallet: w, orderId: o.orderId, amount: 3900 }); ok('연습 결제', r.ok && r.sku === 'fit:gold', r);
+r = await J('/api/pay/confirm', { wallet: w, orderId: o.orderId, amount: 3900, paymentKey: 'abc' }); ok('연습 판매에서는 승인 주소가 닫힘', r.why === 'off', r);
+r = await J('/api/pay/mine', { wallet: w }); ok('산 물건이 보임', r.items.join() === 'fit:gold' && r.orders.length === 1 && /^SH[0-9A-Z]{12}$/.test(r.code) && r.pass, r); const code = r.code;
+r = await J('/api/pay/order', { wallet: w, sku: 'fit:gold' }); ok('이미 가진 물건은 못 삼', r.why === 'own', r);
+const p = await J('/api/pay/order', { wallet: w, sku: 'pack:first' }); ok('묶음 주문', p.ok && p.amount === 4900 && p.dup === 0, p); await J('/api/pay/demo', { wallet: w, orderId: p.orderId, amount: 4900 });
+r = await J('/api/pay/mine', { wallet: w }); ok('묶음 안의 물건이 모두 열림', ['fit:neon', 'paint:lime', 'tracer:bolt', 'emote:groove'].every(k => r.items.includes(k)), r.items);
+r = await J('/api/pay/order', { wallet: w, sku: 'fit:neon' }); ok('묶음에 든 물건도 다시 못 삼', r.why === 'own', r);
+r = await J('/api/pay/move', { wallet: w2, code: 'SHAAAAAAAAAAAA' }); ok('틀린 옮기기 번호', r.why === 'code', r);
+const q3 = await J('/api/pay/order', { wallet: w3, sku: 'tag:gold' }); await J('/api/pay/demo', { wallet: w3, orderId: q3.orderId, amount: 1500 });
+r = await J('/api/pay/move', { wallet: w3, code: code.slice(0, 6) + '-' + code.slice(6) }); ok('다른 기기로 옮기면 두 기기 물건이 합쳐짐', r.ok && r.items.includes('fit:gold') && r.items.includes('tag:gold'), r);
+r = await J('/api/pay/mine', { wallet: w }); ok('원래 기기에도 합쳐져 보임', r.items.includes('tag:gold') && r.orders.length === 3, r);
+r = await J('/api/pay/refund', { wallet: w2, orderId: o.orderId }); ok('남의 주문은 환불 못 함', r.why === 'order', r);
+r = await J('/api/pay/refund', { wallet: w3, orderId: o.orderId }); ok('환불하면 물건이 닫힘', r.ok && !r.items.includes('fit:gold') && r.orders.find(x => x.id === o.orderId).st === 'refunded', r);
+r = await J('/api/pay/refund', { wallet: w, orderId: o.orderId }); ok('두 번 환불은 안 됨', r.why === 'done', r);
+r = await J('/api/pay/order', { wallet: w, sku: 'fit:gold' }); ok('환불한 뒤 다시 살 수 있음', r.ok, r);
+const two = await J('/api/pay/order', { wallet: w2, sku: 'fit:chef' }), both = await Promise.all([1, 2, 3].map(() => J('/api/pay/demo', { wallet: w2, orderId: two.orderId, amount: 2900 }))); ok('동시에 눌러도 한 번만', both.filter(x => x.ok).length >= 1 && both.every(x => x.ok || x.why === 'busy'), both); r = await J('/api/pay/mine', { wallet: w2 }); ok('주문도 하나', r.orders.length === 1, r);
+for (const u of ['/pay?sku=fit:gold', '/pay?sku=pack:all&lang=en', '/pay?sku=zzz', '/pay/ok?demo=1', '/pay/fail?code=X&message=%3Cscript%3E', '/terms', '/terms?lang=en', '/stats']){ const x = await fetch(B + u), t = await x.text(); ok(u, x.status === 200 && t.includes('<h1>') && !t.includes('undefined'), t.slice(0, 200)); }
+r = await J('/api/online'); ok('접속자 수', r.city.length === 9 && r.arena.length === 9, r); r = await J('/api/quick?m=arena'); ok('바로 시작', r.ch === 1, r);
+console.log(bad ? bad + ' failed' : 'all ok'); process.exit(bad ? 1 : 0);

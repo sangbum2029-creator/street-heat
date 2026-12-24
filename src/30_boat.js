@@ -70,9 +70,9 @@ function boatStep(c, dt, thr, st, hb, boost){
   c.roll = damp(c.roll, clamp(c.steer * plane * .17, -.2, .2) + Math.sin(tt * 1.4 + c.z * .1) * .03, 4, dt);
   c.pvF = vF; c.vF = vF; c.slope = 0; c.braking = false; c.spin = 0;
   if (Math.abs(vF) > 3 && c.group.visible){
-    const bx = c.x - nfx * t.L * .5, bz = c.z - nfz * t.L * .5, k = Math.min(3, Math.abs(vF) / 8);
-    for (let i = 0; i < k; i++) FXN.emit(bx + RR(-.5, .5), SEA_Y + .3, bz + RR(-.5, .5), -nfx * 2 + RR(-1, 1), RR(.5, 1.6), -nfz * 2 + RR(-1, 1), RR(.5, 1), .5, 1.8, C_WSMOKE, .5, 3, .6);
-    if (Math.abs(vF) > 14 && rand() < .5) for (const s of [-1, 1]){ const sx = c.x + nfx * 1.5 - nfz * s * 1.3, sz = c.z + nfz * 1.5 + nfx * s * 1.3; FXN.emit(sx, SEA_Y + .4, sz, -nfz * s * 3, RR(1, 2.5), nfx * s * 3, .45, .35, 1.1, C_WSMOKE, .55, 7, .4); }
+    const bx = c.x - nfx * t.L * .5, bz = c.z - nfz * t.L * .5, k = Math.min(3, Math.abs(vF) / 8), q = clamp(t.W / 2.3, .42, 1), sw = Math.min(1.3, t.W * .58);
+    for (let i = 0; i < k; i++) FXN.emit(bx + RR(-.5, .5) * q, SEA_Y + .3, bz + RR(-.5, .5) * q, -nfx * 2 + RR(-1, 1) * q, RR(.5, 1.6) * q, -nfz * 2 + RR(-1, 1) * q, RR(.5, 1), .5 * q, 1.8 * q, C_WSMOKE, .5, 3, .6);
+    if (Math.abs(vF) > 14 && rand() < .5) for (const s of [-1, 1]){ const sx = c.x + nfx * 1.5 * q - nfz * s * sw, sz = c.z + nfz * 1.5 * q + nfx * s * sw; FXN.emit(sx, SEA_Y + .3, sz, -nfz * s * 3, RR(1, 2.5) * q, nfx * s * 3, .45, .35 * q, 1.1 * q, C_WSMOKE, .55, 7, .4); }
   }
   syncCar(c);
 }
@@ -80,7 +80,7 @@ function boatStep(c, dt, thr, st, hb, boost){
 // ---------- 공중 (스턴트 점프) ----------
 const RAMPS = [];
 function rampAt(x, z){
-  for (const R of RAMPS){ const dx = x - R.x, dz = z - R.z; if (dx * dx + dz * dz > 120) continue;
+  for (const R of RAMPS){ const dx = x - R.x, dz = z - R.z; if (dx * dx + dz * dz > 300) continue;
     const u = dx * R.dx + dz * R.dz, v = -dx * R.dz + dz * R.dx; if (u >= 0 && u <= R.L && Math.abs(v) <= R.W / 2) return { R, h: R.H * u / R.L, u }; }
   return null;
 }
@@ -100,19 +100,22 @@ carPhysics = function(c, dt, thr, st, hb, boost){
   const px = c.x, pz = c.z;
   carPhysicsB0(c, dt, thr, st, hb, boost);
   if (!RAMPS.length) return;
-  const rr = rampAt(c.x, c.z);
-  if (rr){
-    if (!c.onRamp && rr.h > .45){ c.x = px; c.z = pz; c.vx *= -.3; c.vz *= -.3; syncCar(c); return; }   // 옆이나 뒤에서는 벽
-    const along = c.vx * rr.R.dx + c.vz * rr.R.dz;
-    c.y = groundY(c.x, c.z) + rr.h; c.slope = 0; c.pitch = -Math.atan2(rr.R.H, rr.R.L) * Math.sign(along || 1); c.onRamp = rr; syncCar(c);
-  } else if (c.onRamp){
-    const R = c.onRamp.R, along = c.vx * R.dx + c.vz * R.dz;
-    if (c.onRamp.u > R.L * .8 && along > 7){
-      const y0 = groundY(c.x, c.z) + R.H;
-      c.air = { y: y0, vy: along * Math.sin(Math.atan2(R.H, R.L)) * 1.1 + 1, t: 0, x0: c.x, z0: c.z, R, player: c.driver === 'player' }; c.y = y0; syncCar(c);
-      if (c.air.player) stuntStart(c, R, along);
+  const rr = rampAt(c.x, c.z), on = c.onRamp, go = on ? c.vx * on.R.dx + c.vz * on.R.dz : 0;
+  // 끝을 지났으면 날아오른다. 마주 보는 판(도개교)이 바로 앞에 있어도 빠르면 그 위로 넘어간다
+  if (on && (!rr || rr.R !== on.R)){
+    const past = (c.x - on.R.x) * on.R.dx + (c.z - on.R.z) * on.R.dz > on.R.L * .9; c.onRamp = null;
+    if (past && go > (rr ? 12 : 7)){
+      const R = on.R, y0 = on.base + R.H, vy = go * Math.sin(Math.atan2(R.H, R.L)) * 1.1 + 1;
+      c.air = { y: y0, vy: R.cap ? Math.min(R.cap, vy) : vy, t: 0, x0: c.x, z0: c.z, R, player: c.driver === 'player' }; c.y = y0; syncCar(c);
+      if (c.air.player) stuntStart(c, R, go);
+      return;
     }
-    c.onRamp = null;
+  }
+  if (rr){
+    const along = c.vx * rr.R.dx + c.vz * rr.R.dz;
+    // 옆이나 뒤에서는 벽. 앞으로 들어왔으면 한 번에 많이 나아가도 그대로 올라간다
+    if (!on && rr.h > .45 && !(along > 0 && rr.u < Math.hypot(c.x - px, c.z - pz) + .7)){ c.x = px; c.z = pz; c.vx *= -.3; c.vz *= -.3; syncCar(c); return; }
+    rr.base = groundY(c.x, c.z); c.y = rr.base + rr.h; c.slope = 0; c.pitch = -Math.atan2(rr.R.H, rr.R.L) * Math.sign(along || 1); c.onRamp = rr; syncCar(c);
   }
 };
 

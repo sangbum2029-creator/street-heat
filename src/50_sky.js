@@ -35,6 +35,6 @@ updateEnv = function(dt, force){
   scene.fog.near *= SKY.fog; scene.fog.far *= SKY.fog; if (SUN.y > -.03) sun.color.multiply(SKY.sun);
   const S = UPW.sand || 0; if (S > .01){ scene.fog.color.lerp(_fogG.setRGB(.78, .55, .3), S * .85 * (.35 + ENV.day * .65)); scene.fog.near *= 1 - S * .8; scene.fog.far *= 1 - S * .72; sun.intensity *= 1 - S * .6; }
 };
-// 비행기로 도착하면 그 나라에서 가장 보기 좋은 시각이 된다
+// 비행기로 도착하면 날아간 시간만큼 지나 그 나라의 현지 시각이 된다
 const flyToSK = flyTo;
-flyTo = function(A, cn, price){ const C = ABROAD.find(q => q.apObj === A), T = SKY_OF[C ? C.key : 'home']; flyToSK(A, cn, price); setTimeout(() => { ENV.tod = T[7]; SKY.first = true; setWeather('clear'); updateEnv(0, true); }, 2150); };
+flyTo = function(A, cn, price){ if (performance.now() < FLY.until) return; const C = ABROAD.find(q => q.apObj === A); flyToSK(A, cn, price); setTimeout(() => flyClock(C ? C.key : 'home'), 2150); };

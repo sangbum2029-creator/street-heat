@@ -28,11 +28,15 @@ const GA = { id: 0, name: '하버시티', N, RX: RC, RZ: RC, cx: 0, cz: 0, x0: R
 const GRIDS = [GA];
 function gridAt(x, z, m = 0){ for (const g of GRIDS) if (x > g.x0 - m && x < g.x1 + m && z > g.z0 - m && z < g.z1 + m) return g; return null; }
 let chunkT = 0, chunkHot = 0;
+// 곧 보일 구역의 모양은 한 프레임에 하나씩 미리 만들어, 새 동네에 들어설 때 끊기지 않게 한다
+const AHEAD = [], gbLazy = g => { const d = Object.getOwnPropertyDescriptor(g, 'attributes'); return !!(d && d.get); };
+function aheadPush(grp){ if (grp.userData.made) return; grp.userData.made = true; grp.traverse(o => { if (o.geometry && gbLazy(o.geometry)) AHEAD.push(o.geometry); }); }
 // 순간 이동한 뒤에는 카메라가 따라올 때까지 몇 프레임 동안 매번 다시 본다
 function updateChunks(force){
+  if (AHEAD.length) AHEAD.pop().attributes;
   if (force) chunkHot = 4; chunkT -= 1; if (chunkT > 0 && !force) return; chunkT = chunkHot-- > 0 ? 1 : 12;
   const cx = camera.position.x, cz = camera.position.z, far = (scene.fog ? scene.fog.far : 450) + 10;
-  for (const c of chunks){ const dx = Math.max(c.x0 - cx, 0, cx - c.x1), dz = Math.max(c.z0 - cz, 0, cz - c.z1); c.group.visible = Math.hypot(dx, dz) < far; }
+  for (const c of chunks){ const dx = Math.max(c.x0 - cx, 0, cx - c.x1), dz = Math.max(c.z0 - cz, 0, cz - c.z1); const d = Math.hypot(dx, dz); c.group.visible = d < far; if (d < far + 150) aheadPush(c.group); }
 }
 
 // ---------- 텍스처 ----------
@@ -42,27 +46,9 @@ function canvasTex(w, h, draw, repeat = true, srgb = true){
 }
 function noiseFill(g, w, h, base, n, a){ g.fillStyle = base; g.fillRect(0, 0, w, h); for (let i = 0; i < n; i++){ const v = Math.random(); g.fillStyle = `rgba(${v < .5 ? '0,0,0' : '255,255,255'},${Math.random() * a})`; g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 3, 1 + Math.random() * 3); } }
 const TEX = {};
-// 상가 1층 텍스처: 가게 8곳이 한 장. 가게 이름은 그 나라 말로 적는다
-const SHOP_NAMES = { /*ko<*/ko: ['세탁소', '김밥', '안경', '꽃집', '문구점', '미용실', '빵집', '철물점'],/*>ko*/ ja: ['食堂', '花屋', '本屋', '床屋', '喫茶店', 'パン', '文具', '薬局'], en: ['BAKERY', 'BOOKS', 'OPTICS', 'FLOWERS', 'BARBER', 'DELI', 'HARDWARE', 'CAFE'] };
-// 밤에는 간판과 진열창만 은은하게 빛난다
-function shopGlow(t){ return canvasTex(1024, 128, g => { g.fillStyle = '#000'; g.fillRect(0, 0, 1024, 128); for (let k = 0; k < 8; k++) for (const [a, y, w, h] of [[10, 8, 236, 56], [16, 96, 148, 136], [180, 96, 56, 136]]) g.drawImage(t.image, k * 256 + a, y, w, h, k * 128 + a / 2, y / 2, w / 2, h / 2); }); }
-function shopTex(names){
-  return canvasTex(2048, 256, (g, w, h) => { const r = mulberry32(names[0].charCodeAt(0));
-    names.forEach((n, k) => { const x = k * 256, C = [['#b8301a', '#fff8ea'], ['#f5eedd', '#1c1a17'], ['#1e6b57', '#fff8ea'], ['#e2b64a', '#1c1a17'], ['#2d4a6b', '#fff8ea'], ['#f5eedd', '#b8301a'], ['#6b3f28', '#ffe9c0'], ['#3a4440', '#fff8ea']][k];
-      g.fillStyle = ['#8d8270', '#6f6a60', '#7f6a52', '#5f665f'][k % 4]; g.fillRect(x, 0, 256, h); g.fillStyle = C[0]; g.fillRect(x + 10, 8, 236, 56); g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(x + 10, 64, 236, 5);
-      g.fillStyle = C[1]; g.textAlign = 'center'; g.textBaseline = 'middle'; let px = 44; g.font = `400 ${px}px "Black Han Sans","Noto Sans KR","Noto Sans JP",sans-serif`; const tw = g.measureText(n).width; if (tw > 214) g.font = `400 ${px * 214 / tw}px "Black Han Sans","Noto Sans KR",sans-serif`; g.fillText(n, x + 128, 38);
-      if (k % 2){ for (let i = 0; i < 12; i++){ g.fillStyle = i % 2 ? '#f5eedd' : C[0] === '#f5eedd' ? '#b8301a' : C[0]; g.fillRect(x + 8 + i * 20, 70, 20, 22); } g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(x + 8, 92, 240, 4); }
-      const win = (a, b, inner) => { g.fillStyle = '#26282a'; g.fillRect(x + a - 5, 91, b + 10, 146); const q = g.createLinearGradient(0, 96, 0, 232); q.addColorStop(0, inner[0]); q.addColorStop(1, inner[1]); g.fillStyle = q; g.fillRect(x + a, 96, b, 136); };
-      const I = [['#c9b48a', '#6b5638'], ['#d8c59a', '#7a5f3e'], ['#bcc7c4', '#5a6664'], ['#c8b79a', '#5f4f3c']][k % 4]; win(16, 148, I); win(180, 56, I);
-      for (let s = 0; s < 3; s++){ g.fillStyle = 'rgba(40,28,18,.55)'; g.fillRect(x + 16, 134 + s * 32, 148, 4); for (let i = 0; i < 9; i++){ const bh = 10 + r() * 14; g.fillStyle = ['#b8301a', '#e2b64a', '#1e6b57', '#f0e4c8', '#2d4a6b', '#a9794e'][Math.floor(r() * 6)]; g.globalAlpha = .85; g.fillRect(x + 20 + i * 16, 134 + s * 32 - bh, 11, bh); g.globalAlpha = 1; } }
-      g.fillStyle = '#1f2122'; g.fillRect(x + 88, 96, 4, 136); g.fillRect(x + 180, 158, 56, 4); g.fillStyle = '#d8b04a'; g.fillRect(x + 186, 170, 5, 30); if (k % 3 === 0){ g.fillStyle = '#f5eedd'; g.fillRect(x + 108, 178, 40, 46); g.fillStyle = '#b8301a'; g.fillRect(x + 114, 186, 28, 6); g.fillStyle = '#645c4e'; for (let i = 0; i < 3; i++) g.fillRect(x + 114, 198 + i * 8, 28, 3); }
-      g.fillStyle = 'rgba(255,255,255,.13)'; g.beginPath(); g.moveTo(x + 16, 232); g.lineTo(x + 70, 96); g.lineTo(x + 100, 96); g.lineTo(x + 46, 232); g.fill(); g.beginPath(); g.moveTo(x + 180, 190); g.lineTo(x + 216, 96); g.lineTo(x + 232, 96); g.lineTo(x + 196, 190); g.fill(); g.fillStyle = '#4a463e'; g.fillRect(x, 238, 256, 18); });
-  });
-}
 function makeGroundTextures(){
   TEX.walk = canvasTex(128, 128, (g, w, h) => { noiseFill(g, w, h, '#b3ada4', 900, .06); g.strokeStyle = 'rgba(70,64,58,.35)'; g.lineWidth = 2; for (let i = 0; i <= 4; i++){ g.beginPath(); g.moveTo(i * 32, 0); g.lineTo(i * 32, h); g.stroke(); g.beginPath(); g.moveTo(0, i * 32); g.lineTo(w, i * 32); g.stroke(); } });
   TEX.grass = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#5f9443'; g.fillRect(0, 0, w, h); for (let i = 0; i < 2600; i++){ const v = Math.random(); g.fillStyle = v < .4 ? 'rgba(40,80,30,.35)' : v < .8 ? 'rgba(120,170,70,.3)' : 'rgba(170,160,90,.25)'; g.fillRect(Math.random() * w, Math.random() * h, 1, 2 + Math.random() * 3); } });
-  for (const k in SHOP_NAMES) TEX['shop_' + k] = shopTex(SHOP_NAMES[k]);
   TEX.house = canvasTex(512, 256, (g, w, h) => {
     g.fillStyle = '#f2efe8'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(0,0,0,.07)'; for (let y = 0; y < h; y += 8) g.fillRect(0, y, w, 2);
     for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++){ const x = c * 128 + 40, y = r * 128 + 34;
@@ -76,8 +62,8 @@ function makeGroundTextures(){
 
 // ---------- 지오메트리 도우미 ----------
 function pushQuad(b, p0, p1, p2, p3, n, u0, v0, u1, v1, c){
-  b.need(4, 6); const a = b.count, P = b.p, N = b.n, C = b.c, U = b.uv, I = b.idx, x = n[0], y = n[1], z = n[2], r = c.r, g = c.g, l = c.b; let k = a * 3, t = a * 2, o = b.ni;
-  for (let i = 0; i < 4; i++, k += 3){ const q = i === 0 ? p0 : i === 1 ? p1 : i === 2 ? p2 : p3; P[k] = q[0]; P[k + 1] = q[1]; P[k + 2] = q[2]; N[k] = x; N[k + 1] = y; N[k + 2] = z; C[k] = r; C[k + 1] = g; C[k + 2] = l; }
+  b.need(4, 6); const a = b.count, P = b.p, N = b.n, C = b.c, U = b.uv, I = b.idx, x = n[0] * 127, y = n[1] * 127, z = n[2] * 127, r = c.r * 255 + .5, g = c.g * 255 + .5, l = c.b * 255 + .5; let k = a * 3, w = a * 4, t = a * 2, o = b.ni;
+  for (let i = 0; i < 4; i++, k += 3, w += 4){ const q = i === 0 ? p0 : i === 1 ? p1 : i === 2 ? p2 : p3; P[k] = q[0]; P[k + 1] = q[1]; P[k + 2] = q[2]; N[w] = x; N[w + 1] = y; N[w + 2] = z; C[w] = r; C[w + 1] = g; C[w + 2] = l; C[w + 3] = 255; }
   U[t] = u0; U[t + 1] = v0; U[t + 2] = u1; U[t + 3] = v0; U[t + 4] = u1; U[t + 5] = v1; U[t + 6] = u0; U[t + 7] = v1;
   I[o] = a; I[o + 1] = a + 1; I[o + 2] = a + 2; I[o + 3] = a; I[o + 4] = a + 2; I[o + 5] = a + 3; b.count += 4; b.ni += 6;
 }
@@ -85,9 +71,9 @@ function pushTri(b, p0, p1, p2, n, c){ const a = b.vert(p0[0], p0[1], p0[2], n[0
 const TEXW = 32, TEXH = 28, WHITE = col(0xffffff);
 // 상가 벽: 벽 길이에 맞춰 가게 수를 정해 간판이 잘리지 않게 한다 (가게 하나가 4m쯤)
 function shopWalls(b, x0, x1, z0, z1, h, k){
-  const W = x1 - x0, D = z1 - z0, n = L => Math.max(1, Math.round(L / 4)) / 8, u = i => ((k + i * 3) % 8) / 8, c = WHITE;
-  pushQuad(b, [x0, 0, z1], [x1, 0, z1], [x1, h, z1], [x0, h, z1], [0, 0, 1], u(0), 0, u(0) + n(W), 1, c); pushQuad(b, [x1, 0, z0], [x0, 0, z0], [x0, h, z0], [x1, h, z0], [0, 0, -1], u(1), 0, u(1) + n(W), 1, c);
-  pushQuad(b, [x1, 0, z1], [x1, 0, z0], [x1, h, z0], [x1, h, z1], [1, 0, 0], u(2), 0, u(2) + n(D), 1, c); pushQuad(b, [x0, 0, z0], [x0, 0, z1], [x0, h, z1], [x0, h, z0], [-1, 0, 0], u(3), 0, u(3) + n(D), 1, c);
+  const W = x1 - x0, D = z1 - z0, n = L => Math.max(1, Math.round(L / 4)) / 8, u = i => ((k + i * 3) % 8) / 8, v = i => (k * 5 + i) & 1 ? .5015 : .0015, t = i => v(i) + .497, c = WHITE;
+  pushQuad(b, [x0, 0, z1], [x1, 0, z1], [x1, h, z1], [x0, h, z1], [0, 0, 1], u(0), v(0), u(0) + n(W), t(0), c); pushQuad(b, [x1, 0, z0], [x0, 0, z0], [x0, h, z0], [x1, h, z0], [0, 0, -1], u(1), v(1), u(1) + n(W), t(1), c);
+  pushQuad(b, [x1, 0, z1], [x1, 0, z0], [x1, h, z0], [x1, h, z1], [1, 0, 0], u(2), v(2), u(2) + n(D), t(2), c); pushQuad(b, [x0, 0, z0], [x0, 0, z1], [x0, h, z1], [x0, h, z0], [-1, 0, 0], u(3), v(3), u(3) + n(D), t(3), c);
 }
 function boxWalls(b, x0, x1, z0, z1, y0, h, c, uo = 0, tw = TEXW, th = TEXH){
   const W = x1 - x0, D = z1 - z0, v0 = y0 / th, v1 = (y0 + h) / th, y1 = y0 + h;
@@ -162,9 +148,9 @@ function buildBlockGeo(blk, ch, dc, Cc, awn){
   if (type === 'park'){ boxTop(ch.walk, x0, x1, z0, z0 + SWK, .15, WHITE, 2); boxTop(ch.walk, x0, x1, z1 - SWK, z1, .15, WHITE, 2); boxTop(ch.walk, x0, x0 + SWK, z0 + SWK, z1 - SWK, .15, WHITE, 2); boxTop(ch.walk, x1 - SWK, x1, z0 + SWK, z1 - SWK, .15, WHITE, 2);
     boxTop(ch.grass, x0 + SWK, x1 - SWK, z0 + SWK, z1 - SWK, .17, WHITE, 4);
     boxTop(ch.walk, cx - 1.5, cx + 1.5, z0 + SWK, z1 - SWK, .18, WHITE, 2); boxTop(ch.walk, x0 + SWK, x1 - SWK, cz - 1.5, cz + 1.5, .181, WHITE, 2);
-    for (let k = 0; k < 16; k++){ const tx = SR(x0 + 7, x1 - 7), tz = SR(z0 + 7, z1 - 7); if (Math.abs(tx - cx) < 3 || Math.abs(tz - cz) < 3) return; (srnd() < .35 ? ch.conifers : ch.trees).push([tx, tz, SR(.85, 1.35)]); }
+    for (let k = 0; k < 16; k++){ const tx = SR(x0 + 7, x1 - 7), tz = SR(z0 + 7, z1 - 7); if (Math.abs(tx - cx) < 3 || Math.abs(tz - cz) < 3){ parkMore(blk, ch); return; } (srnd() < .35 ? ch.conifers : ch.trees).push([tx, tz, SR(.85, 1.35)]); }
     for (let k = 0; k < 10; k++) ch.bushes.push([SR(x0 + 6, x1 - 6), SR(z0 + 6, z1 - 6), SR(.6, 1.1)]);
-    return; }
+    parkMore(blk, ch); return; }
   if (type === 'sub'){ boxTop(ch.walk, x0, x1, z0, z0 + SWK, .15, WHITE, 2); boxTop(ch.walk, x0, x1, z1 - SWK, z1, .15, WHITE, 2); boxTop(ch.walk, x0, x0 + SWK, z0 + SWK, z1 - SWK, .15, WHITE, 2); boxTop(ch.walk, x1 - SWK, x1, z0 + SWK, z1 - SWK, .15, WHITE, 2);
     buildSuburbBlock(blk, ch, x0 + SWK, x1 - SWK, z0 + SWK, z1 - SWK); return; }
   boxTop(ch.walk, x0, x1, z0, z1, .15, WHITE, 2);
@@ -185,9 +171,10 @@ function buildBlockGeo(blk, ch, dc, Cc, awn){
     h = Math.max(7, Math.round(h / 3.5) * 3.5);
     const ins = SR(0, 1.5), bx0 = ax0 + ins, bx1 = ax1 - ins, bz0 = az0 + ins, bz1 = az1 - ins;
     const shopFloor = type === 'city' && h < 90 && srnd() < .8;
-    const tint = qTint(style, bx0, bz0);
-    if (shopFloor){ shopWalls(ch.shop, bx0, bx1, bz0, bz1, 4.2, Math.floor(srnd() * 8)); boxWalls(ch.fac[style], bx0, bx1, bz0, bz1, 4.2, h - 4.2, tint, srnd()); }
-    else boxWalls(ch.fac[style], bx0, bx1, bz0, bz1, 0, h, tint, srnd());
+    const kk = blk.g.abroad || 'home', tint = facTint(kk, style, bx0, bz0);
+    if (shopFloor){ shopWalls(ch.shop, bx0, bx1, bz0, bz1, 4.2, Math.floor(srnd() * 8)); facWalls(ch.fac[style], bx0, bx1, bz0, bz1, 4.2, h - 4.2, tint, srnd(), 1); }
+    else facWalls(ch.fac[style], bx0, bx1, bz0, bz1, 0, h, tint, srnd());
+    facDress(ch, blk, kk, style, bx0, bx1, bz0, bz1, h, shopFloor, tint);
     aoRing(ch.ao, bx0, bx1, bz0, bz1, .165);
     boxTop(ch.det, bx0, bx1, bz0, bz1, h, srnd() < .5 ? Cc.roof : Cc.roof2);
     const pp = .6;
@@ -196,15 +183,16 @@ function buildBlockGeo(blk, ch, dc, Cc, awn){
     { const old = style === 1 || style === 2, cc = style === 2 ? (Cc.stone || Cc.wall) : style === 1 ? (Cc.stone2 || Cc.wall) : (Cc.metal || Cc.roof2), e = old ? .32 : .14; solidBox(ch.det, bx0 - e, bx1 + e, bz0 - e, bz1 + e, h - (old ? .75 : .32), h + (old ? -.2 : .04), cc);
       if (old && h > 14) solidBox(ch.det, bx0 - .12, bx1 + .12, bz0 - .12, bz1 + .12, (shopFloor ? 4.2 : 3.5) - .25, shopFloor ? 4.2 : 3.5, cc);
       if (!shopFloor) solidBox(ch.det, bx0 - .1, bx1 + .1, bz0 - .1, bz1 + .1, .15, .85, Cc.curb); }
-    for (let k = 0, n = 1 + Math.floor(srnd() * 3); k < n; k++){ const qx = SR(bx0 + 3, bx1 - 3), qz = SR(bz0 + 3, bz1 - 3), s = SR(1.2, 2.6); solidBox(ch.det, qx - s, qx + s, qz - s * .7, qz + s * .7, h, h + SR(1, 2.2), Cc.wall); }
-    if (srnd() < .45 && bx1 - bx0 > 10){ const tx = SR(bx0 + 3, bx1 - 3), tz = SR(bz0 + 3, bz1 - 3); ch.det.add(cylG(1.4, 1.4, 2.6, 10), M4(tx, h + 3.4, tz), col(0x7a5a3a));
+    const sub = [];   // 옥상 위에 놓인 것 (올라가면 부딪히고, 뒤에 숨을 수 있다)
+    for (let k = 0, n = 1 + Math.floor(srnd() * 3); k < n; k++){ const qx = SR(bx0 + 3, bx1 - 3), qz = SR(bz0 + 3, bz1 - 3), s = SR(1.2, 2.6), qh = h + SR(1, 2.2); solidBox(ch.det, qx - s, qx + s, qz - s * .7, qz + s * .7, h, qh, Cc.wall); sub.push({ x0: qx - s, x1: qx + s, z0: qz - s * .7, z1: qz + s * .7, h: qh, flat: true }); }
+    if (srnd() < .45 && bx1 - bx0 > 10){ const tx = SR(bx0 + 3, bx1 - 3), tz = SR(bz0 + 3, bz1 - 3); ch.det.add(cylG(1.4, 1.4, 2.6, 10), M4(tx, h + 3.4, tz), col(0x7a5a3a)); sub.push({ x0: tx - 1.2, x1: tx + 1.2, z0: tz - 1.2, z1: tz + 1.2, h: h + 4.7, flat: true });
       ch.det.add(coneG(1.5, .7, 10), M4(tx, h + 5.05, tz), col(0x5a4030)); for (const [lx, lz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) ch.det.add(boxG(.15, 2.1, .15), M4(tx + lx, h + 1.05, tz + lz), col(0x333333)); }
-    if (h > 45 && (type === 'tower' || srnd() < .7)){ const sx = (bx1 - bx0) * SR(.18, .3), sz = (bz1 - bz0) * SR(.18, .3), h2 = type === 'tower' ? 16 : SR(6, 14); boxWalls(ch.fac[style], bx0 + sx, bx1 - sx, bz0 + sz, bz1 - sz, h, h2, tint, srnd()); boxTop(ch.det, bx0 + sx, bx1 - sx, bz0 + sz, bz1 - sz, h + h2, Cc.roof2);
+    if (h > 45 && (type === 'tower' || srnd() < .7)){ const sx = (bx1 - bx0) * SR(.18, .3), sz = (bz1 - bz0) * SR(.18, .3), h2 = type === 'tower' ? 16 : SR(6, 14); facWalls(ch.fac[style], bx0 + sx, bx1 - sx, bz0 + sz, bz1 - sz, h, h2, tint, srnd()); boxTop(ch.det, bx0 + sx, bx1 - sx, bz0 + sz, bz1 - sz, h + h2, Cc.roof2); sub.push({ x0: bx0 + sx, x1: bx1 - sx, z0: bz0 + sz, z1: bz1 - sz, h: h + h2, flat: true });
       if (type === 'tower') ch.det.add(cylG(.25, 1.1, 42, 8), M4((bx0 + bx1) / 2, h + h2 + 21, (bz0 + bz1) / 2), col(0xd5dade)); else if (srnd() < .5) ch.det.add(cylG(.12, .2, 12, 6), M4((bx0 + bx1) / 2, h + h2 + 6, (bz0 + bz1) / 2), col(0xbfc4c8)); }
     if (shopFloor){ const c = spick(awn), side = Math.floor(srnd() * 4), y = 4.0;
       if (side === 0) solidBox(ch.det, bx0 + 2, bx1 - 2, bz1, bz1 + 1.3, y, y + .2, c); else if (side === 1) solidBox(ch.det, bx0 + 2, bx1 - 2, bz0 - 1.3, bz0, y, y + .2, c);
       else if (side === 2) solidBox(ch.det, bx1, bx1 + 1.3, bz0 + 2, bz1 - 2, y, y + .2, c); else solidBox(ch.det, bx0 - 1.3, bx0, bz0 + 2, bz1 - 2, y, y + .2, c); }
-    const B = { x0: bx0, x1: bx1, z0: bz0, z1: bz1, h }; BLD.push(B); blk.bld.push(B);
+    const B = { x0: bx0, x1: bx1, z0: bz0, z1: bz1, h, sub }; BLD.push(B); blk.bld.push(B);
   }
   
 }
@@ -229,30 +217,27 @@ function buildCity(){
   solidBox(det, -E2, -E2 + .25, -E2, E, .15, 1.1, Cc.curb); solidBox(det, E2 - .25, E2, -E2, E2, .15, 1.1, Cc.curb);
   buildBeach(det, E);
   buildWorld(det, Cc);
+  for (const ch of chunks) for (const k of ['trees', 'conifers', 'bushes']) ch[k] = ch[k].filter(q => !nearRail(q[0], q[1], 8) && !(q[0] > 266 && q[0] < 394 && q[1] > -1220 && q[1] < -1148));   // 철길과 면허 시험장에는 나무를 심지 않는다
+  streetDress();
   // 재질과 청크별 메시
   const fm = [{ roughness: .22, metalness: .55, envMapIntensity: 1.1 }, { roughness: .9 }, { roughness: .9 }, { roughness: .6, metalness: .1 }, { roughness: .55, metalness: .45 }];
-  const facMats = fm.map((o, s) => { const t = facadeTex(s); return qFacadePBR(new THREE.MeshStandardMaterial({ map: t.map, emissiveMap: t.emi, emissive: 0xffffff, emissiveIntensity: .55, vertexColors: true, ...o }), s); });
-  facMats.push(new THREE.MeshStandardMaterial({ map: TEX.house, emissiveMap: TEX.houseE, emissive: 0xffffff, emissiveIntensity: .4, vertexColors: true, roughness: .85 }));
-  const shopMats = {}; for (const k in SHOP_NAMES) shopMats[k] = new THREE.MeshStandardMaterial({ map: TEX['shop_' + k], emissiveMap: shopGlow(TEX['shop_' + k]), emissive: 0xfff0d8, emissiveIntensity: .4, roughness: .6, metalness: .05 });
-  for (const k in shopMats) shopMats[k].userData.em = .46;
-  const shopMatAt = c => { const p = c.shop.p, A = p.length ? abroadAt(p[0], p[2]) : null; return shopMats[!A ? 'ko' : A.key === 'jp' ? 'ja' : 'en']; };
+  facSkip(); const port = (() => { const t = facadeTex(4); return qFacadePBR(new THREE.MeshStandardMaterial({ map: t.map, emissiveMap: t.emi, emissive: 0xffffff, emissiveIntensity: .55, vertexColors: true, ...fm[4] }), 4); })();
   const detMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .92 });
   const walkMat = new THREE.MeshStandardMaterial({ map: TEX.walk, roughness: .9 }), grassMat = new THREE.MeshStandardMaterial({ map: TEX.grass, roughness: 1 });
   const aoMat = new THREE.MeshBasicMaterial({ map: TEX.ao, color: 0x000000, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
   const marksMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8, polygonOffset: true, polygonOffsetFactor: -2 });
-  CITY.walkMat = walkMat; CITY.marksMat = marksMat;
+  CITY.walkMat = walkMat; CITY.marksMat = marksMat; CITY.detMat = detMat;
   for (const c of chunks){
-    const add = (b, mat, cast, recv, emiss) => { if (!b.count) return; const m = new THREE.Mesh(b.build(), mat); m.castShadow = cast; m.receiveShadow = recv; c.group.add(m); if (emiss) cityMeshes.push(m); };
-    c.fac.forEach((b, s) => add(b, facMats[s], true, true, true)); add(c.shop, shopMatAt(c), true, true, true);
-    add(c.det, detMat, true, true); add(c.walk, walkMat, false, true); add(c.grass, grassMat, false, true); add(c.marks, marksMat, false, true);
-    if (c.ao.count){ const m = new THREE.Mesh(c.ao.build(), aoMat); m.renderOrder = 1; c.group.add(m); }
+    const add = (b, mat, cast, recv, emiss) => { if (!b.size) return; const m = new THREE.Mesh(b.build(), mat); m.castShadow = cast; m.receiveShadow = recv; c.group.add(m); if (emiss) cityMeshes.push(m); };
+    const ck = c.k = (abroadAt((c.x0 + c.x1) / 2, (c.z0 + c.z1) / 2) || { key: 'home' }).key;
+    c.fac.forEach((b, s) => { if (!b.size) return; add(b, s === 4 ? port : facMat(ck, s), true, true, true); if (s !== 4) c.group.children[c.group.children.length - 1].onBeforeRender = () => facSee(ck + s); }); if (c.shop.size){ const p = c.shop.p, l = shopLangAt(p[0], p[2]), n = c.group.children.length; add(c.shop, shopMat(l), true, true, true); c.group.children[n].onBeforeRender = () => shopSee(l); }
+    add(c.det, detMat, true, true); add(c.walk, walkMatK(ck), false, true); add(c.grass, grassMat, false, true); add(c.marks, marksMat, false, true);
+    if (c.ao.size){ const m = new THREE.Mesh(c.ao.build(), aoMat); m.renderOrder = 1; c.group.add(m); }
     scene.add(c.group);
   }
   const dm = new THREE.Mesh(det.build(), detMat); dm.castShadow = dm.receiveShadow = true; scene.add(dm);
   // 아스팔트·바다·먼 산
-  const at = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#545458'; g.fillRect(0, 0, w, h); for (let i = 0; i < 4000; i++){ const v = 60 + Math.random() * 48 | 0; g.fillStyle = `rgba(${v},${v},${v + 3},.5)`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
-    g.strokeStyle = 'rgba(20,20,22,.35)'; g.lineWidth = 1; for (let i = 0; i < 6; i++){ g.beginPath(); let x = Math.random() * w, y = Math.random() * h; g.moveTo(x, y); for (let k = 0; k < 6; k++){ x += (Math.random() - .5) * 30; y += (Math.random() - .5) * 30; g.lineTo(x, y); } g.stroke(); } });
-  at.repeat.set(EDGE / 5, EDGE / 5);
+  const at = asphaltTex([EDGE / 5, EDGE / 5]);
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(E * 2, E * 2), new THREE.MeshStandardMaterial({ map: at, roughness: .95 }));
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground); CITY.ground = ground;
   const water = new THREE.Mesh(new THREE.PlaneGeometry(24000, 24000), new THREE.MeshStandardMaterial({ color: 0x1e5a74, roughness: .08, metalness: .2, envMapIntensity: 1.3 }));
@@ -277,6 +262,7 @@ function buildRoadMarks(g = GA){
 }
 // ---------- 교외 주택가 블록 ----------
 function buildSuburbBlock(blk, ch, ix0, ix1, iz0, iz1){
+  const kk = blk.g.abroad || 'home', RFC = ROOF_K[kk], flat = FLAT_K.has(kk);
   boxTop(ch.grass, ix0, ix1, iz0, iz1, .17, WHITE, 4);
   const zm = (iz0 + iz1) / 2, fenceC = srnd() < .5 ? col(0xf2f0ea) : col(0x8a6a4a);
   for (const row of [0, 1]){
@@ -286,15 +272,15 @@ function buildSuburbBlock(blk, ch, ix0, ix1, iz0, iz1){
       const hw = Math.min(w - 6, SR(9, 13)), hd = SR(8, 10.5), floors = srnd() < .45 ? 2 : 1, wallH = floors * 3.2 + .3;
       const hx0 = (px0 + px1) / 2 - hw / 2 + SR(-1, 1), hx1 = hx0 + hw, set = SR(5.5, 8);
       const hz0 = row ? pz1 - set - hd : pz0 + set, hz1 = hz0 + hd, y0 = .17, y = y0 + wallH, zc = (hz0 + hz1) / 2, rh = hd * .36, o = .45;
-      boxWalls(ch.fac[5], hx0, hx1, hz0, hz1, y0, wallH, spick(HOUSE_C), srnd(), 16, 6.4);
-      const rc = spick(ROOF_C), A = rh + .15, Bz = hz1 + o - zc, nl = Math.hypot(A, Bz);
+      const hc = houTint(kk, hx0, hz0, spick(HOUSE_C)); facWalls(ch.fac[5], hx0, hx1, hz0, hz1, y0, wallH, hc, srnd(), 0, 4, 2, 3.2);
+      let rc = spick(ROOF_C); const A = rh + .15, Bz = hz1 + o - zc, nl = Math.hypot(A, Bz); if (RFC) rc = hexCol(RFC[Math.floor(Math.abs(hx0 * 3.7 + hz0 * 1.3)) % RFC.length]);
+      if (flat) houseFlat(ch, hx0, hx1, hz0, hz1, y, hc, kk); else {
       pushQuad(ch.det, [hx0 - o, y - .15, hz1 + o], [hx1 + o, y - .15, hz1 + o], [hx1 + o, y + rh, zc], [hx0 - o, y + rh, zc], [0, Bz / nl, A / nl], 0, 0, 1, 1, rc);
       pushQuad(ch.det, [hx1 + o, y - .15, hz0 - o], [hx0 - o, y - .15, hz0 - o], [hx0 - o, y + rh, zc], [hx1 + o, y + rh, zc], [0, Bz / nl, -A / nl], 0, 0, 1, 1, rc);
-      const gc = col(0xe9e2d4); pushTri(ch.det, [hx1, y, hz1], [hx1, y, hz0], [hx1, y + rh, zc], [1, 0, 0], gc); pushTri(ch.det, [hx0, y, hz0], [hx0, y, hz1], [hx0, y + rh, zc], [-1, 0, 0], gc);
-      if (srnd() < .4) solidBox(ch.det, hx1 - 2.2, hx1 - 1.4, zc - .4, zc + .4, y + rh * .3, y + rh + .9, col(0x8a4a3a));
+      const gc = hc; pushTri(ch.det, [hx1, y, hz1], [hx1, y, hz0], [hx1, y + rh, zc], [1, 0, 0], gc); pushTri(ch.det, [hx0, y, hz0], [hx0, y, hz1], [hx0, y + rh, zc], [-1, 0, 0], gc); houseTrim(ch, hx0, hx1, hz0, hz1, y, rh, o, kk, rc); }
+      if (srnd() < .4 && !flat) solidBox(ch.det, hx1 - 2.2, hx1 - 1.4, zc - .4, zc + .4, y + rh * .3, y + rh + .9, col(0x8a4a3a));
       const fz = row ? hz1 : hz0, dx = (hx0 + hx1) / 2 + SR(-2, 2), sgn = row ? 1 : -1;
-      solidBox(ch.det, dx - .55, dx + .55, fz - (row ? 0 : .08), fz + (row ? .08 : 0), y0, y0 + 2.2, col(0x5a3a26));
-      solidBox(ch.det, dx - .9, dx + .9, row ? fz : fz - .9, row ? fz + .9 : fz, y0, y0 + .2, col(0xb5ab9c));
+      houseDoor(ch, dx, fz, sgn, y0, kk, hx0, hx1);
       const dwx0 = hx1 + .6 < px1 - 4 ? hx1 + .6 : hx0 - 3.6, ez = row ? pz1 : pz0;
       boxTop(ch.walk, dwx0, dwx0 + 3, Math.min(fz, ez), Math.max(fz, ez), .18, WHITE, 2);
       aoRing(ch.ao, hx0, hx1, hz0, hz1, .182, 1.2);
@@ -303,7 +289,7 @@ function buildSuburbBlock(blk, ch, ix0, ix1, iz0, iz1){
       for (const fx of [px0 + .3, px1 - .3]) solidBox(ch.det, fx - .04, fx + .04, Math.min(bz, fz), Math.max(bz, fz), .17, 1.0, fenceC);
       for (let t = px0 + 1.5; t < px1 - 1.5; t += 1.6) if (t < dwx0 - .6 || t > dwx0 + 3.6) ch.bushes.push([t, (row ? pz1 : pz0) - sgn * .9, SR(.5, .7)]);
       (srnd() < .5 ? ch.trees : ch.conifers).push([(px0 + px1) / 2 + SR(-3, 3), (row ? pz0 : pz1) + sgn * SR(2.5, 4), SR(.9, 1.3)]);
-      const B = { x0: hx0, x1: hx1, z0: hz0, z1: hz1, h: wallH + rh * .7 }; BLD.push(B); blk.bld.push(B);
+      const B = { x0: hx0, x1: hx1, z0: hz0, z1: hz1, h: flat ? wallH + .3 : wallH + rh * .7 }; if (!flat) B.gab = { cx: (hx0 + hx1) / 2, cz: (hz0 + hz1) / 2, w: (hz1 - hz0) / 2 + .5, y: wallH - .15, H: rh + .15, ax: true }; BLD.push(B); blk.bld.push(B);
     }
   }
 }
@@ -355,14 +341,15 @@ function buildProps(){
       arr.push([x, b.z0 + 1.6, SR(.85, 1.2)], [x, b.z1 - 1.6, SR(.85, 1.2)], [b.x0 + 1.6, z, SR(.85, 1.2)], [b.x1 - 1.6, z, SR(.85, 1.2)]); }
   }
   CITY.lamps = lampsAll;
-  const lg = new GeoBuilder(); lg.add(cylG(.09, .13, 7, 6), M4(0, 3.5, 0), col(0x3c3f44)); lg.add(boxG(.12, .12, 2.2), M4(0, 6.9, 1.0), col(0x3c3f44));
-  const lampGeo = lg.build(), lampMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6, metalness: .4 }), headGeo = new THREE.BoxGeometry(.5, .16, .9), headMat = new THREE.MeshBasicMaterial({ color: 0xfff0c8 });
+  const lampMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6, metalness: .4 }), headMat = new THREE.MeshBasicMaterial({ color: 0xfff0c8 });
   CITY.lampHeads = { material: headMat };
   const m = new THREE.Matrix4(), up = V3(0, 1, 0);
   const inst = (ch, geo, mat, list, f, cast = true) => { if (!list.length) return null; const im = new THREE.InstancedMesh(geo, mat, list.length); list.forEach((it, i) => im.setMatrixAt(i, f(it))); im.computeBoundingSphere(); im.castShadow = cast; im.receiveShadow = true; ch.group.add(im); return im; };
   for (const ch of chunks){
-    inst(ch, lampGeo, lampMat, ch.lamps, ([x, z, r]) => m.compose(V3(x, .15, z), _q1.setFromAxisAngle(up, r), V3(1, 1, 1)));
-    inst(ch, headGeo, headMat, ch.lamps, ([x, z, r]) => m.compose(V3(x + Math.sin(r) * 2, 6.82, z + Math.cos(r) * 2), _q1.setFromAxisAngle(up, r), V3(1, 1, 1)), false);
+    const LK = lampGeoK(ch.k || 'home'); dressAdd(ch, ch.k || 'home', null, CITY.detMat);
+    ch.lamps.forEach((l, i) => { l.ch = ch; l.i = i; }); ch.lampIm = [];
+    ch.lampIm[0] = inst(ch, LK[0], lampMat, ch.lamps, ([x, z, r]) => m.compose(V3(x, .15, z), _q1.setFromAxisAngle(up, r), V3(1, 1, 1)), false);
+    ch.lampIm[1] = inst(ch, LK[1], headMat, ch.lamps, ([x, z, r]) => m.compose(V3(x + Math.sin(r) * 2, 6.82, z + Math.cos(r) * 2), _q1.setFromAxisAngle(up, r), V3(1, 1, 1)), false);
     qPlant(ch, ch.trees, 0, ([x, z, s]) => m.compose(V3(x, groundY(x, z), z), _q1.setFromAxisAngle(up, (x * 7 + z * 3) % 6.28), V3(s, s * (.9 + (x * 13 % 1) * .25), s)));
     qPlant(ch, ch.conifers, 1, ([x, z, s]) => m.compose(V3(x, groundY(x, z), z), _q1.setFromAxisAngle(up, (x * 5) % 6.28), V3(s, s * 1.1, s)));
     qPlant(ch, ch.bushes, 2, ([x, z, s]) => m.compose(V3(x, .17, z), _q1.setFromAxisAngle(up, (z * 7) % 6.28), V3(s, s, s)));

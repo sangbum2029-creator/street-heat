@@ -1,9 +1,9 @@
 // =================== 밤과 날씨의 규칙, 엄폐물, 안전지대, 탈것 복구 ===================
-const SEE = { k: 1, noHeli: false, lit: false, t: 0, txt: '' }, SAFE = [], SZ = { in: null, t: 0, tell: 0 }, COVERS = [], FIX = { t: 0, on: false, last: null };
+const SEE = { k: 1, noHeli: false, lit: false, t: 0, txt: '' }, SEE_MUL = [], SAFE = [], SZ = { in: null, t: 0, tell: 0 }, COVERS = [], FIX = { t: 0, on: false, last: null };
 // ---------- 시야: 밤에는 가로등 아래만 위험하고, 비와 안개와 모래바람이 가려 준다 ----------
 function seeFrame(dt){
-  SEE.t -= dt; if (SEE.t > 0) return; SEE.t = .4; const p = nowPos(), n = ENV.nightish; let lit = false; if (n > .3) for (const [x, z] of CITY.lamps) if (Math.abs(x - p.x) < 9 && Math.abs(z - p.z) < 9){ lit = true; break; } if (player.inCar && Math.abs(player.car.vF) > 2) lit = lit || n > .3;
-  const sand = UPW.sand || 0, foul = Math.max(ENV.rain * .3, UPW.fog * .42, sand * .5); SEE.lit = lit; SEE.k = clamp((1 - n * (lit ? 0 : .5)) * (1 - foul) * (player.cover ? .8 : 1), .28, 1); SEE.noHeli = ENV.rain > .55 || UPW.fog > .55 || sand > .4;
+  SEE.t -= dt; if (SEE.t > 0) return; SEE.t = .4; const p = nowPos(), n = ENV.nightish; let lit = false; if (n > .3) for (const L of CITY.lamps) if (!L.off && Math.abs(L[0] - p.x) < 9 && Math.abs(L[1] - p.z) < 9){ lit = true; break; } if (player.inCar && Math.abs(player.car.vF) > 2) lit = lit || n > .3;
+  const sand = UPW.sand || 0, foul = Math.max(ENV.rain * .3, UPW.fog * .42, sand * .5); SEE.lit = lit; SEE.k = clamp((1 - n * (lit ? 0 : .5)) * (1 - foul) * (player.cover ? .8 : 1), .28, 1); for (const f of SEE_MUL) SEE.k *= f(); SEE.noHeli = ENV.rain > .55 || UPW.fog > .55 || sand > .4;
   SEE.txt = !W.stars ? '' : sand > .4 ? '모래바람이 가려 줘요' : UPW.fog > .5 ? '안개가 가려 줘요' : n > .4 ? (lit ? '불빛 아래라 잘 보여요' : '어두워서 잘 안 보여요') : ENV.rain > .5 ? '비 때문에 덜 보여요' : '';
 }
 const updateHUDRU = updateHUD;
@@ -34,7 +34,7 @@ function coverFrame(dt){
 // ---------- 안전지대: 공항, 병원, 식당, 심사대 앞 ----------
 function buildSafe(){ for (const a of AIRPORTS) SAFE.push({ x: a.tx - 4, z: a.tz, r: 17, n: a.name }); for (const b of BORDERS) for (const s of [-1, 1]) SAFE.push({ x: b.rot ? b.x + s * 7 : b.x + 3, z: b.rot ? b.z + 3 : b.z + s * 7, r: 5, n: '입국 심사대' }); for (const h of [POI.hosp, POI.hosp2, ...(POI.hospX || [])]) if (h) SAFE.push({ x: h.x, z: h.z, r: 9, n: '병원 앞' }); }
 function safeFrame(dt){
-  SZ.t -= dt; SZ.tell -= dt; if (SZ.t > 0) return; SZ.t = .3; const p = player.inCar ? player.car : player.pos, was = SZ.in; SZ.in = W.stars > 0 || JAIL.on ? null : ROOM.cur ? { n: ROOM.label, room: true } : SAFE.find(s => Math.hypot(s.x - p.x, s.z - p.z) < s.r) || null;
+  SZ.t -= dt; SZ.tell -= dt; if (SZ.t > 0) return; SZ.t = .3; const p = player.inCar ? player.car : player.pos, was = SZ.in; SZ.in = W.stars > 0 || JAIL.on || CAB.on ? null : ROOM.cur ? { n: ROOM.label, room: true } : SAFE.find(s => Math.hypot(s.x - p.x, s.z - p.z) < s.r) || null;
   if (SZ.in && !was && !SZ.in.room) hintOnce('safe', '안전지대예요. 여기서는 총을 쏠 수도, 맞을 수도 없어요');
 }
 const weaponTickRU = weaponTick, damagePlayerRU = damagePlayer;
@@ -50,7 +50,7 @@ function callRide(){
   const P = player; if (P.inCar || P.dead || ROOM.cur) return; if (!FIX.last) return notify('아직 타 본 차가 없어요', 2.5); const cd = phoneCD('ride', 25); if (cd) return notify(`${cd}초 뒤에 다시 부를 수 있어요`, 2); const s = randomRoadSpot(6, 60, P.pos.x, P.pos.z, true) || { x: P.pos.x + 4, z: P.pos.z + 4, yaw: P.yaw }; const c = createCar(FIX.last.t, s.x, s.z, s.yaw, { paint: FIX.last.p }); c.everPlayer = true; notify(`${J(c.t.name, '을')} ${Math.round(Math.hypot(s.x - P.pos.x, s.z - P.pos.z))}m 앞에 세워 뒀어요`, 3); sfx('horn', s.x, s.z);
 }
 function fixFrame(dt){
-  const P = player, c = P.inCar ? P.car : null; if (c && !c.t.fly && !c.t.boat && !c.special) FIX.last = { t: c.type, p: c.paint }; let bad = false; if (c && !c.dead && !c.t.fly){ const mv = moveInput(), wet = !c.t.boat && !onLand(c.x, c.z, -2); bad = wet || (Math.abs(mv.y) > .3 && Math.abs(c.vF) < 1.2 && Math.hypot(c.vx, c.vz) < 1.6); if (wet) FIX.t += dt * 2; }
+  const P = player, c = P.inCar ? P.car : null; if (c && !c.t.fly && !c.t.boat && !c.special) FIX.last = { t: c.type, p: c.paint }; let bad = false; if (c && !c.dead && !c.t.fly){ const mv = moveInput(), wet = !c.t.boat && !c.t.amph && !onLand(c.x, c.z, -2); bad = wet || (Math.abs(mv.y) > .3 && Math.abs(c.vF) < 1.2 && Math.hypot(c.vx, c.vz) < 1.6); if (wet) FIX.t += dt * 2; }
   FIX.t = bad ? FIX.t + dt : Math.max(0, FIX.t - dt * 1.5); const on = FIX.t > 1.8; if (on !== FIX.on){ FIX.on = on; fixEl.classList.toggle('hidden', !on); if (on && !IS_TOUCH) notify('U키를 누르면 차를 길 위로 옮겨요', 3); }
 }
 addEventListener('keydown', e => { if (e.code === 'KeyU' && !e.repeat && started && !paused && !NET.typing && !uiOpen) fixRide(); });

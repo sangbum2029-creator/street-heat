@@ -7,7 +7,7 @@ function makePlayer(x, z){
     weapons: { fists: { clip: 0, ammo: 0 }, pistol: { clip: 12, ammo: 60 } }, cur: 'pistol', grenades: 2, nitro: 1, inCar: false, car: null, dead: false, deadT: 0, yaw: 0, fireT: 0, reloadT: 0, hitT: 0,
     lastDmg: -99, aimHold: 0, scale: 1, seed: 1, hidden: false });
   m.group.position.set(x, groundY(x, z), z); scene.add(m.group);
-  m.gun.geometry = GUN_GEO.pistol;
+  m.gun.geometry = GUN_GEO.pistol; p.pos.rf = true;   // 지붕 위를 걸을 수 있다
   return p;
 }
 function moveInput(){
@@ -19,6 +19,9 @@ function moveInput(){
   return { x, y, m: Math.min(m, 1) };
 }
 const isAiming = () => inp.aim || inp.aimToggle;
+let ricochet = () => {};   // 쇠나 벽에 맞은 총알이 튕기는 일 (73_combat.js)
+let carStep = () => false;   // 차 지붕에 올라선 상태인지 (72_roof.js)
+let footing = function(P){ const gy = groundY(P.pos.x, P.pos.z); if (P.pos.y <= gy){ P.pos.y = gy; P.vy = 0; P.onGround = true; } return gy; };
 function updatePlayer(dt){
   const P = player;
   if (performance.now() < FLY.until) inp.carPress = inp.jump = inp.fire = false;
@@ -37,16 +40,15 @@ function updatePlayer(dt){
   let speed = aiming ? 2.4 : (inp.sprint || keys.ShiftLeft || keys.ShiftRight) ? 7 : 4.4;
   if (IS_TOUCH && !aiming && mv.m < .55) speed = 1.9;
   if (IS_TOUCH && !aiming && mv.m > .95) speed = 5.6;
-  const tvx = wx * speed, tvz = wz * speed, k = P.onGround ? 12 : 2;
+  const tvx = wx * speed, tvz = wz * speed, k = P.onGround ? 12 : P.padT > 0 ? .3 : 2;
   P.vx = damp(P.vx, tvx, k, dt); P.vz = damp(P.vz, tvz, k, dt);
   if (inp.jump && P.onGround){ P.vy = 5.4; P.onGround = false; }
   inp.jump = false;
   P.vy -= 17 * dt;
   P.pos.x += P.vx * dt; P.pos.z += P.vz * dt; P.pos.y += P.vy * dt;
-  const gy = groundY(P.pos.x, P.pos.z);
-  if (P.pos.y <= gy){ P.pos.y = gy; P.vy = 0; P.onGround = true; }
+  const gy = footing(P, dt);
   collideCircle(P.pos, .32);
-  for (const c of cars){ if (Math.abs(c.x - P.pos.x) < 4 && Math.abs(c.z - P.pos.z) < 4){
+  for (const c of cars){ const rr = Math.max(4, c.t.L / 2 + 1); if (Math.abs(c.x - P.pos.x) < rr && Math.abs(c.z - P.pos.z) < rr){ if (carStep(P, c, dt)) continue;
     if (pushOutOfCar(P.pos, c, .32) && P.pos.y < c.y + c.t.h1 - .2 && P.vy < 0 && P.pos.y > c.y + .5){ P.pos.y = c.y + c.t.h1; P.vy = 0; P.onGround = true; } } }
   const firing = P.aimHold > 0;
   if (aiming || firing) P.yaw += angDiff(P.yaw, cam.yaw) * (1 - Math.exp(-22 * dt));
@@ -74,13 +76,18 @@ function updatePlayerCar(dt){
   const tq = touchDrive(mv); carPhysics(c, dt, tq.y, tq.x, hb, boost);
   carHitsHumans(c);
   P.pos.set(c.x, c.y + .5, c.z);
-  if (c.t.bike){ P.group.visible = true; P.group.position.set(c.x - Math.sin(c.yaw) * .18, c.y - .04, c.z - Math.cos(c.yaw) * .18); P.group.rotation.set(c.pitch, c.yaw, c.roll); P.yaw = c.yaw; P.anim.ride = true; P.anim.twist = 0; animHuman(P, dt); return; }
-  if ((keys.KeyH || inp.horn) && c.honkT <= 0){ inp.horn = false; if (c.police){ c.siren = !c.siren; notify(c.siren ? '사이렌 켬' : '사이렌 끔', 1.2); c.honkT = .5; } else { sfx('horn'); c.honkT = .35; netSend({ t: 'horn' }); } scareAround(c.x, c.z, 14); } c.honkT -= dt;
+  hornTick(c, dt);
+  if (c.t.bike || c.t.open){ P.group.visible = true; P.group.position.set(c.x - Math.sin(c.yaw) * (c.t.rz ?? .18), c.y - .04 + (c.t.ry || 0) + (c.hop || 0), c.z - Math.cos(c.yaw) * (c.t.rz ?? .18)); P.group.rotation.set(c.pitch, c.yaw, c.roll); P.yaw = c.yaw; P.anim.ride = true; P.anim.twist = 0; animHuman(P, dt); return; }
   P.group.visible = false;
+}
+// 경적: 동물에게는 없다
+function hornTick(c, dt){
+  if (c.t.animal) inp.horn = false;
+  if ((keys.KeyH || inp.horn) && !(c.honkT > 0) && !c.t.animal){ inp.horn = false; if (c.police || c.type === 'ambul'){ c.siren = !c.siren; notify(c.siren ? '사이렌 켬' : '사이렌 끔', 1.2); c.honkT = .5; } else { sfx('horn'); c.honkT = .35; netSend({ t: 'horn' }); honked(c); } scareAround(c.x, c.z, 14); } c.honkT = (c.honkT || 0) - dt;
 }
 function tryEnterCar(){
   const P = player; let best = null, bd = 1e9;
-  for (const c of cars){ if (c.dead || c.remote) continue;
+  for (const c of cars){ if (c.dead || c.remote || Math.abs(c.y - P.pos.y) > c.t.h2 + 1) continue;
     const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), dx = P.pos.x - c.x, dz = P.pos.z - c.z, lx = dx * -fz + dz * fx, lz = dx * fx + dz * fz;
     if (Math.abs(lx) < c.t.W / 2 + 1.6 && Math.abs(lz) < c.t.L / 2 + .9){ const dd = dx * dx + dz * dz; if (dd < bd){ bd = dd; best = c; } } }
   if (!best) return;
@@ -181,9 +188,9 @@ function playerShoot(w){
     if (i < 3) fxTracer(muzzle, r.point);
     if (i === 0) netShot(muzzle, r.point, P.cur, r.type === 'bld' ? 'bld' : '');
     if (r.type === 'human'){ const h = r.obj, was = h.dead; damageHuman(h, w.dmg * (r.head ? 2.6 : 1), 'player', _sd, r.head); fxImpact(r.point.x, r.point.y, r.point.z, 'flesh'); hitAny = true; if (!was && h.dead){ killed = true; if (r.head){ onEvent('head'); SLOW.t = Math.max(SLOW.t, .5); popText(r.point.x, r.point.y + .4, r.point.z, '헤드샷!', '#ffb347'); } } }
-    else if (r.type === 'car'){ carDamage(r.obj, w.dmg * .45, 'player'); fxImpact(r.point.x, r.point.y, r.point.z, 'metal'); if (r.obj.ai && r.obj.ai.mode === 'traffic') r.obj.ai.fast = 6; if (r.obj.police && r.obj.occupants) addHeat(.6, 1); }
+    else if (r.type === 'car'){ carDamage(r.obj, w.dmg * .45, 'player'); fxImpact(r.point.x, r.point.y, r.point.z, 'metal'); ricochet(r.point, _sd, w, r.obj); if (r.obj.ai && r.obj.ai.mode === 'traffic') r.obj.ai.fast = 6; if (r.obj.police && r.obj.occupants) addHeat(.6, 1); }
     else if (r.type === 'heli'){ heliDamage(r.obj, w.dmg, 'player'); fxImpact(r.point.x, r.point.y, r.point.z, 'metal'); hitAny = true; }
-    else if (r.type === 'bld') fxImpact(r.point.x, r.point.y, r.point.z, 'bld');
+    else if (r.type === 'bld'){ fxImpact(r.point.x, r.point.y, r.point.z, 'bld'); ricochet(r.point, _sd, w, null); }
   }
   if (hitAny) sfx(killed ? 'kill' : 'hit');
   fxMuzzle(muzzle, w.pellets || P.cur === 'rifle'); sfx(w.snd, P.pos.x, P.pos.z);
@@ -192,6 +199,7 @@ function playerShoot(w){
 }
 let lastShotHeat = 0;
 function gunshotHeard(x, z, quiet){
+  if (!quiet) player.bangT = gameT;
   scareAround(x, z, quiet ? 8 : 38);
   for (const h of humans){ if (h.dead) continue; const p = h.group.position, dd = d2(p.x, p.z, x, z);
     if ((h.kind === 'gang' || h.kind === 'boss') && dd < 30 * 30 && !h.hostile) setHostile(h); }
@@ -240,11 +248,11 @@ function updateWanted(dt){
   if (W.stars === 0){ W.blink = false; return; }
   W.seenT -= dt;
   if (W.seenT <= 0){
-    W.seenT = .4; let seen = false;
+    W.seenT = .4; let seen = false; const ey = (player.inCar ? player.car.y : player.pos.y) + 1.4;
     const px = player.inCar ? player.car.x : player.pos.x, pz = player.inCar ? player.car.z : player.pos.z;
-    for (const h of humans){ if (h.kind !== 'cop' || h.dead) continue; const p = h.group.position; if (d2(p.x, p.z, px, pz) < 4900 * SEE.k * SEE.k && (h.los || hasLOS(p.x, 1.6, p.z, px, 1.4, pz))){ seen = true; break; } }
-    if (!seen) for (const c of cars){ if (!c.police || c.dead || !c.ai) continue; if (d2(c.x, c.z, px, pz) < 3600 * SEE.k * SEE.k && hasLOS(c.x, 1.5, c.z, px, 1.4, pz)){ seen = true; break; } }
-    if (!seen) for (const hc of helis) if (!hc.dead && hc.pos.distanceTo(_v1.set(px, 0, pz)) < 90){ seen = true; break; }
+    for (const h of humans){ if (h.kind !== 'cop' || h.dead) continue; const p = h.group.position; if (d2(p.x, p.z, px, pz) < 4900 * SEE.k * SEE.k && (h.los || hasLOS(p.x, p.y + 1.6, p.z, px, ey, pz))){ seen = true; break; } }
+    if (!seen) for (const c of cars){ if (!c.police || c.dead || !c.ai) continue; if (d2(c.x, c.z, px, pz) < 3600 * SEE.k * SEE.k && hasLOS(c.x, 1.5, c.z, px, ey, pz)){ seen = true; break; } }
+    if (!seen) for (const hc of helis) if (!hc.dead && hc.pos.distanceTo(_v1.set(px, 0, pz)) < 90 * Math.min(1, SEE.k * 1.7) * (hc.blind ? .35 : 1)){ seen = true; break; }
     W.seen = seen;
   }
   const px2 = player.inCar ? player.car.x : player.pos.x, pz2 = player.inCar ? player.car.z : player.pos.z;

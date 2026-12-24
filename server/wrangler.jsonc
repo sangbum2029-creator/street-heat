@@ -4,10 +4,10 @@
   "name": "street-heat",
   "main": "src/worker.js",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "../site", "binding": "ASSETS", "run_worker_first": ["/api/*", "/ws", "/terms", "/stats"] },
+  "assets": { "directory": "../site", "binding": "ASSETS", "run_worker_first": ["/api/*", "/ws", "/pay", "/pay/*", "/terms", "/stats"] },
   "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }, { "name": "LEDGER", "class_name": "Ledger" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }, { "tag": "v2", "new_sqlite_classes": ["Ledger"] }],
-  // 유료 묶음에 쓰는 값(PAY_ON, POLAR_ORG 등)은 여기 적지 않고 Cloudflare 화면의 변수로 넣어요. 순서는 docs/PAYMENTS.md에 있어요.
-  // 값이 없으면 판매는 꺼져 있고, 다시 올려도 화면에서 넣은 값은 그대로 남아요.
+  // 유료 상점에 쓰는 값(TOSS_CLIENT_KEY, TOSS_SECRET_KEY 등)은 여기 적지 않고 Cloudflare 화면의 변수로 넣어요. 순서는 docs/PAYMENTS.md에 있어요.
+  // 값이 없으면 돈이 나가지 않는 연습 결제로만 열리고, 다시 올려도 화면에서 넣은 값은 그대로 남아요.
   "keep_vars": true
 }

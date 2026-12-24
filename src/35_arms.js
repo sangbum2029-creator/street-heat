@@ -52,7 +52,7 @@ function vehWeapons(dt, c){
   const sw = inp.horn || (keys.KeyX && !V.kx); V.kx = !!keys.KeyX;
   if (sw){ inp.horn = false; V.i = (V.i + 1) % arms.length; sfx('reload'); notify(`무기: ${VWD[arms[V.i]].n}`, 1.2); }
   const w = VWD[arms[V.i]];
-  const s = `${w.n} · ${IS_TOUCH ? '무기 버튼' : 'X'}로 바꾸기`; if (vweapEl.textContent !== s) vweapEl.textContent = s;
+  const s = `${w.n} · ${IS_TOUCH ? '무기 버튼으로' : 'X로'} 바꾸기`; if (vweapEl.textContent !== s) vweapEl.textContent = s;
   if (inp.fire && V.t <= 0 && !paused){ V.t = w.rate; vehShoot(c, w); }
 }
 function aimTurret(c, dt){

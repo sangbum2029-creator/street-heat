@@ -33,7 +33,7 @@ function radioTick(){
   const on = started && !paused && player && player.inCar && RADIO.st > 0;
   RADIO.gain.gain.setTargetAtTime(on ? .3 : 0, ctx.currentTime, .15);
   if (!on) return;
-  const sp = 60 / [0, 84, 112, 94][RADIO.st] / 4;
+  const sp = 60 / ([0, 84, 112, 94][RADIO.st] || 90) / 4;
   if (RADIO.nextT < ctx.currentTime - .3) RADIO.nextT = ctx.currentTime + .05;
   while (RADIO.nextT < ctx.currentTime + .18){ radioStep(RADIO.step, RADIO.nextT, RADIO.st); RADIO.nextT += sp; RADIO.step++; }
 }
@@ -96,7 +96,7 @@ function applySettings(save){
   FOV_BASE = [58, 66, 76][SET.fov]; SENS = [.6, 1, 1.5][SET.sens];
   if (AU.out) AU.out.gain.value = AU.muted ? 0 : [0, .35, .7, 1][SET.vol];
   setOpt('bQual', '그래픽: ' + (SET.q ? '높음' : '낮음')); setOpt('bFov', '시야각: ' + ['좁게', '보통', '넓게'][SET.fov]);
-  setOpt('bInv', '마우스 Y 반전: ' + (SET.inv ? '켬' : '끔')); setOpt('bVol', '음량: ' + ['꺼짐', '작게', '보통', '크게'][SET.vol]);
+  setOpt('bInv', (IS_TOUCH ? '위아래 시점 반전: ' : '마우스 Y 반전: ') + (SET.inv ? '켬' : '끔')); setOpt('bVol', '음량: ' + ['꺼짐', '작게', '보통', '크게'][SET.vol]);
   setOpt('bSens', '시점 감도: ' + ['낮음', '보통', '높음'][SET.sens]);
   setParticleScale();
   if (save) try { localStorage.setItem('streetheat.set', JSON.stringify(SET)); } catch (e){}

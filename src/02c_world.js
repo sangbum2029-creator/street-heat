@@ -1,4 +1,5 @@
 // =================== 넓은 세계: 해안대교 · 고속도로 · 시골 · 노스밸리 ===================
+const DB = { z0: -873, z1: -903, a: 0, tip0: -888, tip1: -888 };   // 도개교: 열리는 상판 두 장의 양쪽 끝과 지금 각도
 const BR_HW = 10, BR_Z0 = -EDGE, BR_Z1 = -1130, BR_H = 13, BR_RAMP = 100;   // 다리 반폭·시작·끝·최고 높이·경사 길이
 function sstep(t){ t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }
 function bridgeY(z){ const t = BR_Z0 - z, L = BR_Z0 - BR_Z1; return BR_H * sstep(Math.min(t, L - t) / BR_RAMP); }
@@ -79,9 +80,11 @@ function pushHighway(c, s, from){
 }
 function startHighwayAI(c, s, i){ c.ai = { mode: 'traffic', wps: [], ni: 0, nj: 0, dir: 0, g: GA, stuck: 0, rev: 0, fast: 0, hw: true }; pushHighway(c, s, i + s * 2); }
 function startAIFromSpot(c, s){ if (s.hw) startHighwayAI(c, s.hw.s, s.hw.i); else startTrafficAI(c, s.ni, s.nj, s.d, s.g); }
+let _asph = null;
 function asphaltTex(rep){
-  const at = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#58585c'; g.fillRect(0, 0, w, h); for (let i = 0; i < 4000; i++){ const v = 64 + Math.random() * 50 | 0; g.fillStyle = `rgba(${v},${v},${v + 2},.5)`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); } });
-  if (rep) at.repeat.set(rep[0], rep[1]); return at;
+  if (_asph){ const t = _asph.clone(); t.repeat.set(rep ? rep[0] : 1, rep ? rep[1] : 1); t.needsUpdate = true; return t; }
+  const at = _asph = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#58585c'; g.fillRect(0, 0, w, h); for (let i = 0; i < 4000; i++){ const v = 64 + Math.random() * 50 | 0; g.fillStyle = `rgba(${v},${v},${v + 2},.5)`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); } });
+  return asphaltTex(rep);
 }
 // 먼 산 (본토 서·동·북쪽 + 바다 건너 섬)
 function addMountains(hb){
@@ -106,13 +109,13 @@ function stripQuad(b, a, q, o1, o2, ya, yb, c, u = 0){   // 고속도로 a→q �
   pushQuad(b, [a.x + ra[0] * o1, ya, a.z + ra[1] * o1], [a.x + ra[0] * o2, ya, a.z + ra[1] * o2], [q.x + rq[0] * o2, yb, q.z + rq[1] * o2], [q.x + rq[0] * o1, yb, q.z + rq[1] * o1], [0, 1, 0], 0, a.cum / 8, (o2 - o1) / 8, q.cum / 8, c);
 }
 function gableHouse(ch, x0, x1, z0, z1, wallH, wallC, roofC, mat){
-  boxWalls(mat || ch.fac[5], x0, x1, z0, z1, -.1, wallH + .1, wallC, srnd(), 16, 6.4);
+  const u = srnd(); if (mat) boxWalls(mat, x0, x1, z0, z1, -.1, wallH + .1, wallC, u, 16, 6.4); else facWalls(ch.fac[5], x0, x1, z0, z1, -.1, wallH + .1, wallC, u, 0, 4, 2, 3.2);
   const y = wallH, zc = (z0 + z1) / 2, rh = (z1 - z0) * .38, o = .5, A = rh + .15, Bz = z1 + o - zc, nl = Math.hypot(A, Bz);
   pushQuad(ch.det, [x0 - o, y - .15, z1 + o], [x1 + o, y - .15, z1 + o], [x1 + o, y + rh, zc], [x0 - o, y + rh, zc], [0, Bz / nl, A / nl], 0, 0, 1, 1, roofC);
   pushQuad(ch.det, [x1 + o, y - .15, z0 - o], [x0 - o, y - .15, z0 - o], [x0 - o, y + rh, zc], [x1 + o, y + rh, zc], [0, Bz / nl, -A / nl], 0, 0, 1, 1, roofC);
-  const gc = wallC; pushTri(ch.det, [x1, y, z1], [x1, y, z0], [x1, y + rh, zc], [1, 0, 0], gc); pushTri(ch.det, [x0, y, z0], [x0, y, z1], [x0, y + rh, zc], [-1, 0, 0], gc);
+  houseTrim(ch, x0, x1, z0, z1, y, rh, o, 'home', roofC); const gc = wallC; pushTri(ch.det, [x1, y, z1], [x1, y, z0], [x1, y + rh, zc], [1, 0, 0], gc); pushTri(ch.det, [x0, y, z0], [x0, y, z1], [x0, y + rh, zc], [-1, 0, 0], gc);
   aoRing(ch.ao, x0, x1, z0, z1, -.05, 1.3);
-  XB.push({ x0, x1, z0, z1, h: wallH + rh * .7 });
+  XB.push({ x0, x1, z0, z1, h: wallH + rh * .7, gab: { cx: (x0 + x1) / 2, cz: zc, w: (z1 - z0) / 2 + o, y: y - .15, H: rh + .15, ax: true } });
 }
 function gantry(z, y, front, back){
   const pc = col(0x6f747a), ch = anyChunk(0, z);
@@ -146,7 +149,8 @@ function buildWorld(det, Cc){
   // 3) 고속도로 노면 + 차선
   const HB = new GeoBuilder(), Y = col(0xe8b923), Wt = col(0xe9e6de);
   for (let i = 0; i < HW.n - 1; i++){
-    const a = HW.pts[i], q = HW.pts[i + 1], ya = groundY(a.x, a.z) + .02, yb = groundY(q.x, q.z) + .02;
+    let a = HW.pts[i], q = HW.pts[i + 1]; const ya = groundY(a.x, a.z) + .02, yb = groundY(q.x, q.z) + .02;
+    if (a.z <= DB.z0 && q.z >= DB.z1) continue; if (a.z > DB.z0 && q.z < DB.z0) q = { ...q, z: DB.z0 }; if (a.z > DB.z1 && q.z < DB.z1) a = { ...a, z: DB.z1 };   // 도개교 자리는 비워 두고 움직이는 상판을 따로 올린다 (74_rides.js)
     stripQuad(HB, a, q, -9.2, 9.2, ya, yb, WHITE);
     const mk = anyChunk(a.x, a.z).marks, my = .018;
     for (const [o1, o2] of [[-.3, -.16], [.16, .3], [-7.85, -7.65], [7.65, 7.85]]) stripQuad(mk, a, q, o1, o2, ya + my, yb + my, o1 < -1 || o1 > 1 ? Wt : Y);
@@ -156,21 +160,22 @@ function buildWorld(det, Cc){
   // 4) 해안대교: 상판·난간·교각·주탑·케이블·가로등
   const conc = col(0x8f8f8a), rail = col(0xbdbdb6), towerC = col(0xdcd8cf), cableC = col(0xe8e8e8), lampHeads = [];
   for (let z = BR_Z0; z > BR_Z1; z -= 5){
-    const zhi = z, zlo = Math.max(BR_Z1, z - 5), yhi = bridgeY(zhi), ylo = bridgeY(zlo), ch = anyChunk(0, (zhi + zlo) / 2);
+    const zhi = z, zlo = Math.max(BR_Z1, z - 5), yhi = bridgeY(zhi), ylo = bridgeY(zlo), ch = anyChunk(0, (zhi + zlo) / 2); if (zhi <= DB.z0 && zlo >= DB.z1) continue;
     sBox(ch.det, -BR_HW, BR_HW, zlo, zhi, ylo - 1.6, yhi - 1.6, 1.54, conc);
     sBox(ch.det, -BR_HW, -BR_HW + .5, zlo, zhi, ylo, yhi, 1.05, rail); sBox(ch.det, BR_HW - .5, BR_HW, zlo, zhi, ylo, yhi, 1.05, rail);
   }
-  for (let z = BR_Z0 - 40; z > BR_Z1 + 20; z -= 40){ const y = bridgeY(z); if (y > 2.5) solidBox(anyChunk(0, z).det, -7, 7, z - 1.4, z + 1.4, -3, y - 1.6, conc); }
+  for (let z = BR_Z0 - 40; z > BR_Z1 + 20; z -= 40){ const y = bridgeY(z); if (y > 2.5 && !(z < DB.z0 + 2 && z > DB.z1 - 2)) solidBox(anyChunk(0, z).det, -7, 7, z - 1.4, z + 1.4, -3, y - 1.6, conc); }
+  for (const z of [DB.z0 + 2.4, DB.z1 - 2.4]) solidBox(anyChunk(0, z).det, -9, 9, z - 2, z + 2, -3, BR_H - 1.6, conc);
   const up = V3(0, 1, 0), cyl = new THREE.CylinderGeometry(.09, .09, 1, 4);
   for (const zt of [-800, -978]){
     const ch = anyChunk(0, zt);
     for (const sx of [-1, 1]){ solidBox(ch.det, sx * 11.6 - 1.3, sx * 11.6 + 1.3, zt - 1.7, zt + 1.7, -3, 74, towerC);
-      for (const dz of [-1, 1]) for (let k = 1; k <= 7; k++){
+      for (const dz of [-1, 1]) for (let k = 1; k <= 7; k++){ const zb = zt + dz * k * 13; if (zb < DB.z0 && zb > DB.z1) continue;
         const top = V3(sx * 11.6, 72 - k * 1.6, zt), bot = V3(sx * 9.8, BR_H + 1, zt + dz * k * 13), dir = bot.clone().sub(top), len = dir.length();
         ch.det.add(cyl, new THREE.Matrix4().compose(top.clone().add(bot).multiplyScalar(.5), new THREE.Quaternion().setFromUnitVectors(up, dir.normalize()), V3(1, len, 1)), cableC); } }
     solidBox(ch.det, -12.9, 12.9, zt - 1.3, zt + 1.3, 68, 71.5, towerC); solidBox(ch.det, -12.9, 12.9, zt - 1.1, zt + 1.1, 31, 33.5, towerC);
   }
-  for (let z = BR_Z0 - 15; z > BR_Z1 + 5; z -= 32){ const y = bridgeY(z), ch = anyChunk(0, z);
+  for (let z = BR_Z0 - 15; z > BR_Z1 + 5; z -= 32){ const y = bridgeY(z), ch = anyChunk(0, z); if (z < DB.z0 && z > DB.z1) continue;
     for (const sx of [-1, 1]){ solidBox(ch.det, sx * 9.75 - .1, sx * 9.75 + .1, z - .1, z + .1, y + 1, y + 8.2, col(0x55595e)); solidBox(ch.det, sx * 9.75 - sx * 1.6 - .06, sx * 9.75 + .06, z - .06, z + .06, y + 8.1, y + 8.25, col(0x55595e)); lampHeads.push([sx * 8.2, y + 8.05, z]); } }
   const lh = new THREE.InstancedMesh(new THREE.BoxGeometry(.7, .14, .4), new THREE.MeshBasicMaterial({ color: 0xffe9b8 }), lampHeads.length);
   lampHeads.forEach(([x, y, z], k) => lh.setMatrixAt(k, new THREE.Matrix4().makeTranslation(x, y, z))); scene.add(lh);
@@ -199,7 +204,7 @@ function buildCountryside(){
     XB.push({ x0: cx + 8, x1: cx + 27, z0: cz - 11, z1: cz + 6, h: 4.6 });
     const sx = cx - rx * 24 + vx * 18, sz = cz - rz * 24 + vz * 18; solidBox(ch.det, sx - .3, sx + .3, sz - .3, sz + .3, 0, 9.1, col(0x55595e)); XB.push({ x0: sx - .3, x1: sx + .3, z0: sz - .3, z1: sz + .3, h: 11 });
     for (const [rot, off] of [[Math.atan2(-rx, -rz), -.08], [Math.atan2(rx, rz), .08]]){ const m = new THREE.Mesh(new THREE.PlaneGeometry(8, 2.6), new THREE.MeshBasicMaterial({ map: signTex('휴게소 · 주유소', '#d23a2a', '#ffffff') })); m.position.set(sx - rx * off, 10.4, sz - rz * off); m.rotation.y = rot; scene.add(m); }
-    OCC.push({ x: cx, z: cz, r: 48 }); POI.rest = { x: cx, z: cz };
+    OCC.push({ x: cx, z: cz, r: 48 }); POI.rest = { x: cx, z: cz }; setTimeout(() => FDX.push({ x0: cx - 32, x1: cx + 32, z0: cz - 24, z1: cz + 24 }), 0);
   }
   // 농장
   for (let f = 0, tries = 0; f < 6 && tries < 500; tries++){

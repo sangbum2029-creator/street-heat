@@ -1,7 +1,11 @@
 // =================== 온라인 멀티플레이 ===================
-const NET = { peace: false, protT: 0, rtt: 0, pingT: 0, pings: [], ws: null, on: false, want: false, id: null, ch: 1, name: '', outfit: 0, k: 0, peers: new Map(), sendT: 0, retryT: 0, tries: 0, lastBy: null, lastBoom: null, wasDead: false, typing: false, status: '' };
+const NET = { md: 'city', code: '', host: '', off: 0, tm: 0, full: 0, peace: false, protT: 0, rtt: 0, pingT: 0, pings: [], ws: null, on: false, want: false, id: null, ch: 1, name: '', outfit: 0, k: 0, peers: new Map(), sendT: 0, retryT: 0, tries: 0, lastBy: null, lastBoom: null, wasDead: false, typing: false, status: '' };
 const NET_DMG = .55, NET_DELAY = .12, CAR_KEYS = Object.keys(CAR_T);
-const netAvail = () => /^https?:$/.test(location.protocol) && !window.claude && location.hostname !== 'game.local' && !location.hostname.endsWith('github.io');
+// 온라인이 되는 곳: 웹사이트에서는 게임 서버로 잇고, Claude 안에서는 이 게임을 함께 열어 둔 사람끼리 잇는다 (63_online.js)
+const LINK = { room: null, solo: false, alone: false, shift: 0 };   // solo: 서버에 닿지 않아서 잠깐 봇과 혼자 하는 중, alone: 봇과 연습하는 중, shift: 연습하는 판의 시계 (87_vote.js)
+const PAGE_SOLO = !!document.querySelector('meta[name="game:offline"]');
+const netWeb = () => !PAGE_SOLO && /^https?:$/.test(location.protocol) && !window.claude && location.hostname !== 'game.local' && !location.hostname.endsWith('github.io');
+const netAvail = () => !(LINK.alone && NET.md === 'arena') && ((netWeb() && !(NET.md === 'arena' && LINK.solo)) || !!LINK.room), netNow = () => Date.now() + NET.off, locNow = () => Date.now() + LINK.shift + (TEST ? window.__shift | 0 : 0), isBot = id => /^b\d$/.test(id);
 const nclean = (s, n) => String(s || '').replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, n);
 const r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000;
 const BADW = ['씨발', '시발', 'ㅅㅂ', 'ㅆㅂ', '병신', 'ㅂㅅ', '존나', 'ㅈㄴ', '좆', '개새', '새끼', '지랄', '미친놈', '닥쳐', 'fuck', 'shit', 'bitch', 'asshole'];
@@ -12,10 +16,10 @@ if (!NET.name) NET.name = '플레이어' + Math.floor(100 + Math.random() * 900)
 
 function netSend(m){ if (NET.ws && NET.ws.readyState === 1) try { NET.ws.send(JSON.stringify(m)); } catch (e){} }
 function netConnect(){
-  if (!netAvail()){ notify('온라인은 웹사이트 주소로 열었을 때만 할 수 있어요', 4); NET.want = false; return; }
+  if (!netAvail() && NET.md !== 'arena'){ notify('온라인은 웹사이트 주소로 열었을 때만 할 수 있어요', 4); NET.want = false; return; }
   netClose(); NET.want = true; NET.status = '접속 중…'; updateNetUI();
-  const url = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws?ch=' + NET.ch + '&name=' + encodeURIComponent(NET.name) + '&o=' + (NET.outfit | 0);
-  let ws; try { ws = new WebSocket(url); } catch (e){ netRetry(); return; }
+  const url = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws?m=' + NET.md + (NET.code ? '&r=' + NET.code : '&ch=' + NET.ch) + '&name=' + encodeURIComponent(NET.name) + '&o=' + (NET.outfit | 0);
+  let ws; try { ws = netWeb() && netAvail() ? new WebSocket(url) : new RoomSock(NET.md + '-' + (NET.code ? 'r-' + NET.code.toLowerCase() : NET.ch), NET.name, NET.outfit | 0); } catch (e){ netRetry(); return; }
   NET.ws = ws;
   ws.onopen = () => { NET.tries = 0; };
   ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (er){ return; } if (NET.ws === ws) netMsg(m); };
@@ -27,8 +31,9 @@ function netLeave(){ NET.want = false; netClose(); NET.status = ''; updateNetUI(
 function netMsg(m){
   const P = NET.peers;
   switch (m.t){
-    case 'welcome': NET.on = true; NET.id = m.id; NET.status = ''; NET.k = 0; for (const p of m.players || []) addPeer(p); notify(`온라인 채널 ${NET.ch}에 들어왔어요 · ${(m.players || []).length + 1}명`, 3.5); updateNetUI(); break;
-    case 'full': NET.ch = NET.ch % 5 + 1; notify(`채널이 꽉 차서 채널 ${NET.ch}로 옮길게요`, 3); setTimeout(netConnect, 300); break;
+    case 'welcome': NET.on = true; NET.id = m.id; NET.status = ''; NET.k = NET.full = 0; if (m.now) NET.off = m.now - Date.now(); NET.host = m.host || NET.host; NET.tm = m.tm | 0; for (const p of m.players || []) addPeer(p); if (netAvail()) notify(`${netRoom()}에 들어왔어요 · ${(m.players || []).length + 1}명`, 3.5); updateNetUI(); break;
+    case 'full': if (NET.code || ++NET.full > 9){ NET.want = false; netClose(); NET.status = ''; notify(NET.code ? '친구 방이 꽉 찼어요. 자리가 나면 다시 들어와 주세요' : '지금은 모든 채널이 꽉 찼어요. 잠시 뒤에 다시 와 주세요', 5); updateNetUI(); break; } NET.ch = NET.ch % 9 + 1; notify(`채널이 꽉 차서 채널 ${NET.ch}로 옮길게요`, 3); setTimeout(netConnect, 300); break;
+    case 'host': NET.host = m.id; break;
     case 'join': addPeer(m); notify(`${nfilter(m.name)}님이 들어왔어요`, 2.5); tone(660, 880, .12, .05, 'sine'); tone(880, 1100, .12, .04, 'sine', .12); updateNetUI(); break;
     case 'leave': { const p = P.get(m.id); if (p){ notify(`${p.name}님이 나갔어요`, 2.5); tone(660, 440, .14, .04, 'sine'); removePeer(p); } updateNetUI(); break; }
     case 's': { const p = P.get(m.id); if (p) pushState(p, m); break; }
@@ -36,24 +41,25 @@ function netMsg(m){
     case 'hit': if (m.to === NET.id && !player.dead && !NET.peace && !SZ.in && gameT >= NET.protT){ const p = P.get(m.id); NET.lastBy = { id: m.id, t: gameT }; damagePlayer(clamp(+m.dmg || 0, 0, 160), p ? { x: p.x, z: p.z } : null); } break;
     case 'rocket': if (Array.isArray(m.f) && Array.isArray(m.d)){ NET.lastBoom = { id: m.id, t: gameT }; fireRocket(V3(+m.f[0], +m.f[1], +m.f[2]), V3(+m.d[0], +m.d[1], +m.d[2]).normalize(), 'net'); } break;
     case 'gren': if (Array.isArray(m.p) && Array.isArray(m.v)){ NET.lastBoom = { id: m.id, t: gameT }; const mesh = new THREE.Mesh(GREN_GEO, GREN_MAT); mesh.castShadow = true; scene.add(mesh); projs.push({ type: 'gren', mesh, pos: V3(+m.p[0], +m.p[1], +m.p[2]), vel: V3(+m.v[0], +m.v[1], +m.v[2]), t: 0, fuse: 2.3, src: 'net' }); } break;
-    case 'dead': { const byMe = m.by && m.by === NET.id, me = m.id === NET.id, kp = P.get(m.by); if (kp && m.k) kp.k = m.k; if (byMe){ NET.k = m.k; if (!me){ stats.pvp++; achieve('pvp1'); } }
+    case 'dead': { if (isBot(m.id) || NET.md === 'arena') break; const byMe = m.by && m.by === NET.id, me = m.id === NET.id, kp = P.get(m.by); if (kp && m.k) kp.k = m.k; if (byMe){ NET.k = m.k; if (!me){ stats.pvp++; achieve('pvp1'); } }
       addFeed(m.byName ? `${m.byName} ▸ ${m.name}` : `${m.name}님이 쓰러졌어요`, byMe || me); if (byMe && !me){ notify(`${m.name}님을 쓰러뜨렸어요!`, 2.5); sfx('kill'); } updateNetUI(); break; }
     case 'chat': addFeed(null, nfilter(m.m), m.id === NET.id, nfilter(m.name)); break;
-    case 'po': NET.rtt = Math.round(performance.now() - (+m.c || 0)); updateNetUI(); break;
-    case 'ping': { const p = P.get(m.id); if (!p || !isFinite(m.x) || !isFinite(m.z)) break; addPing(+m.x, +m.z, p.name); break; }
+    case 'po': NET.rtt = m.loc ? 0 : Math.round(performance.now() - (+m.c || 0)); if (m.now) NET.off += (m.now + NET.rtt / 2 - Date.now() - NET.off) * .5; updateNetUI(); break;
+    case 'ping': { const p = P.get(m.id); if (!p || !isFinite(m.x) || !isFinite(m.z)) break; addPing(+m.x, +m.z, p.name, !!m.q); break; }
     case 'horn': { const p = P.get(m.id); if (p) sfx('horn', p.x, p.z, .8); break; }
     case 'outfit': { const p = P.get(m.id); if (p) setPeerOutfit(p, m.o | 0); break; }
   }
 }
 // ---------- 다른 플레이어 ----------
 function peerOutfit(o){ const full = { skin: '#d9a066', top: '#5b3a22', sleeve: 'long', pants: '#2f4a6d', shoes: '#f2f2f2', hair: '#1b1410', hairStyle: 'short', ...(OUTFITS[o] || OUTFITS[0]) }; delete full.n; full.key = 'player:' + JSON.stringify(full); return full; }
+const netRoom = () => !netAvail() ? '혼자 하는 대전' : NET.code ? `친구 방 ${NET.code}` : NET.md === 'arena' ? `대전방 ${NET.ch}` : `온라인 채널 ${NET.ch}`;
 function addPeer(d){
   if (!d || !d.id || d.id === NET.id || NET.peers.has(d.id)) return;
   const m = createHumanModel(peerOutfit(d.o | 0)), h = Object.assign(m, { kind: 'peer', anim: newAnim(), yaw: 0, vx: 0, vz: 0, scale: 1, seed: 1, hidden: false, dead: false });
   scene.add(m.group); m.group.visible = false;
   const tag = document.createElement('div'); tag.className = 'ntag'; tag.innerHTML = '<b></b><i><s></s></i>'; tag.querySelector('b').textContent = nfilter(d.name); tag.querySelector('b').style.color = nameColor(d.id); $('tags').appendChild(tag);
-  const p = { nameEl: tag.querySelector('b'), ws: 0, id: d.id, name: nfilter(nclean(d.name, 12)), o: d.o | 0, k: d.k | 0, h, tag, hpEl: tag.querySelector('s'), buf: [], x: 0, y: 0, z: 0, yaw: 0, hp: 100, car: null, w: 2, flags: 0 };
-  NET.peers.set(d.id, p); if (d.s) pushState(p, d.s);
+  const p = { nameEl: tag.querySelector('b'), ws: 0, id: d.id, name: nfilter(nclean(d.name, 12)), o: d.o | 0, k: d.k | 0, h, tag, hpEl: tag.querySelector('s'), buf: [], x: 0, y: 0, z: 0, yaw: 0, hp: 100, car: null, w: 2, flags: 0, tm: d.tm | 0, rk: d.rk | 0, rd: d.rd | 0, tg: '', bot: !!d.bot };
+  NET.peers.set(d.id, p); if (d.s) pushState(p, d.s); return p;
 }
 function removePeer(p){ scene.remove(p.h.group); p.tag.remove(); if (p.car) removeCar(p.car); NET.peers.delete(p.id); }
 function clearPeers(){ for (const p of [...NET.peers.values()]) removePeer(p); }
@@ -94,6 +100,7 @@ function updatePeers(dt){
 }
 const _tv = V3();
 function updateTags(){
+  if (!NET.peers.size) return;
   const W2 = innerWidth / 2, H2 = innerHeight / 2;
   for (const p of NET.peers.values()){
     const t = p.tag; if (!p.buf.length){ t.style.display = 'none'; continue; }
@@ -101,14 +108,16 @@ function updateTags(){
     if (_tv.z > 1 || d > 170 || Math.abs(_tv.x) > 1.1 || Math.abs(_tv.y) > 1.1){ t.style.display = 'none'; continue; }
     t.style.display = ''; t.style.transform = `translate(${(_tv.x * W2 + W2).toFixed(1)}px,${(-_tv.y * H2 + H2).toFixed(1)}px) translate(-50%,-100%) scale(${clamp(1.25 - d / 160, .62, 1.1).toFixed(2)})`;
     p.hpEl.style.width = clamp(p.hp, 0, 100) + '%';
-    const lbl = (p.crown ? '1등 ' : '') + (p.flags & 8 ? '평화 ' : '') + p.name + (p.ws ? ' ' + '★'.repeat(p.ws) : '') + (d > 60 ? ` · ${Math.round(d)}m` : '');
+    const lbl = (p.crown ? '1등 ' : '') + (p.flags & 8 ? NET.md === 'arena' ? '보호 ' : '평화 ' : '') + p.name + (p.ws ? ' ' + '★'.repeat(p.ws) : '') + (d > 60 ? ` · ${Math.round(d)}m` : '');
     if (p.nameEl.textContent !== lbl) p.nameEl.textContent = lbl;
   }
 }
+let netFlags = () => 0;   // 슬라이딩, 숨기, 활공 (72_roof.js)
+let peerMate = () => false;   // 같은 편인지 (64_arena.js가 정한다)
 function rayPeers(o, d, maxT){
   let best = null;
   for (const p of NET.peers.values()){
-    if (!p.buf.length || (p.flags & 1) || (p.flags & 8)) continue;
+    if (peerMate(p) || !p.buf.length || (p.flags & 1) || (p.flags & 8)) continue;
     if (p.car){ const t = rayCar(o, d, p.car); if (t > 0 && t < maxT && (!best || t < best.t)) best = { t, p, head: false, car: true }; continue; }
     const r = rayHuman(o, d, p.h); if (r.t > 0 && r.t < maxT && (!best || r.t < best.t)) best = { t: r.t, p, head: r.head };
   }
@@ -120,13 +129,13 @@ function netTryHit(o, d, r, w, wname, muzzle, first){
   if (!NET.on || !NET.peers.size || NET.peace) return false;
   const pr = rayPeers(o, d, r && r.point ? o.distanceTo(r.point) : w.range); if (!pr) return false;
   const dmg = Math.round(w.dmg * (pr.head ? 2.6 : 1) * NET_DMG * (pr.car ? .35 : 1));
-  netSend({ t: 'hit', to: pr.p.id, dmg, head: pr.head ? 1 : 0, w: wname }); fxImpact(pr.x, pr.y, pr.z, pr.car ? 'metal' : 'flesh');
+  if (isBot(pr.p.id) && NET.host === NET.id) botHurt(pr.p.id, dmg, NET.id); else netSend({ t: 'hit', to: pr.p.id, dmg, head: pr.head ? 1 : 0, w: wname }); fxImpact(pr.x, pr.y, pr.z, pr.car ? 'metal' : 'flesh');
   const pt = V3(pr.x, pr.y, pr.z); fxTracer(muzzle, pt); if (first) netShot(muzzle, pt, wname, pr.car ? 'metal' : 'flesh');
   hitMarker(false); popText(pr.x + .3, pr.y + .6, pr.z, String(dmg), '#ffe08a');
   if (pr.head && !pr.car) popText(pr.x, pr.y + .4, pr.z, '헤드샷!', '#ff5a3c');
   return true;
 }
-function netShot(muzzle, pt, wname, kind){ if (NET.on) netSend({ t: 'shot', f: [r2(muzzle.x), r2(muzzle.y), r2(muzzle.z)], to: [r2(pt.x), r2(pt.y), r2(pt.z)], w: wname, k: kind }); }
+function netShot(muzzle, pt, wname, kind){ if (NET.on) netSend({ t: 'shot', f: [r2(muzzle.x), r2(muzzle.y), r2(muzzle.z)], to: [r2(pt.x), r2(pt.y), r2(pt.z)], w: wname, k: kind, tc: COS.tracer || undefined }); }
 function netOutfit(o){ const i = OUTFITS.indexOf(o); if (i < 0) return; NET.outfit = i; try { localStorage.setItem('streetheat.outfit', i); } catch (e){} netSend({ t: 'outfit', o: i }); }
 function netTick(dt){
   updatePings(dt);
@@ -141,19 +150,19 @@ function netTick(dt){
   NET.sendT -= dt; if (NET.sendT > 0) return;
   const c = P.inCar ? P.car : null, aim = typeof isAiming === 'function' && isAiming(), moving = c ? Math.abs(c.vF) > .3 : Math.hypot(P.vx, P.vz) > .2;
   NET.sendT = moving || aim ? .1 : .4;
-  const m = { t: 's', p: c ? [r2(c.x), r2(c.y), r2(c.z)] : [r2(P.pos.x), r2(P.pos.y), r2(P.pos.z)], y: r3(c ? c.yaw : P.yaw), w: Math.max(0, WORDER.indexOf(P.cur || 'fists')), f: (dead ? 1 : 0) | (aim ? 2 : 0) | (c ? 4 : 0) | (NET.peace || SZ.in ? 8 : 0), hp: Math.round(P.hp), pi: r3(cam.pitch), ws: W.stars };
+  const m = { t: 's', p: c ? [r2(c.x), r2(c.y), r2(c.z)] : [r2(P.pos.x), r2(P.pos.y), r2(P.pos.z)], y: r3(c ? c.yaw : P.yaw), w: Math.max(0, WORDER.indexOf(P.cur || 'fists')), f: (dead ? 1 : 0) | (aim ? 2 : 0) | (c ? 4 : 0) | (NET.peace || SZ.in || (AR.on && gameT < NET.protT) ? 8 : 0) | netFlags(), hp: Math.round(P.hp), pi: r3(cam.pitch), ws: W.stars };
   if (c) m.c = [CAR_KEYS.indexOf(c.type), c.paint, r2(c.vF), r3(c.steer), r3(c.slope || 0)];
-  netSend(m);
+  NET.ls = m; netSend(m);
 }
 // ---------- 화면: 접속 표시·채팅·처치 알림·접속자 목록 ----------
 function updateNetUI(){
   const pill = $('netpill'), on = NET.on, n = NET.peers.size + 1;
   pill.classList.toggle('hidden', !NET.want && !on);
   let top = NET.k, topP = null; for (const p of NET.peers.values()){ p.crown = false; if (p.k > top){ top = p.k; topP = p; } } if (topP && top > 0) topP.crown = true; NET.crown = !topP && NET.k > 0;
-  pill.textContent = on ? `온라인 · 채널 ${NET.ch} · ${n}명 · 처치 ${NET.k}${NET.crown ? ' (1등)' : ''}${NET.peace ? ' · 평화' : ''}${NET.rtt ? ` · ${NET.rtt}ms` : ''}` : NET.status || '오프라인';
+  const hum = [...NET.peers.values()].filter(p => !p.bot).length + 1; pill.textContent = on ? !netAvail() ? '혼자 하는 대전' : NET.md === 'arena' ? `${netRoom()} · 사람 ${hum}명${NET.rtt ? ` · ${NET.rtt}ms` : ''}` : `${netRoom()} · ${n}명 · 처치 ${NET.k}${NET.crown ? ' (1등)' : ''}${NET.peace ? ' · 평화' : ''}${NET.rtt ? ` · ${NET.rtt}ms` : ''}` : NET.status || '오프라인';
   pill.classList.toggle('off', !on);
   $('bChat').classList.toggle('hidden', !on);
-  const b = $('bNet'); if (b) b.textContent = NET.want ? '온라인 나가기' : '온라인 접속';
+  const b = $('bNet'); if (b) b.textContent = AR.on ? '대전 나가기' : NET.want ? '온라인 나가기' : '온라인 접속';
   const L = $('netlist'); if (L && !L.classList.contains('hidden')) renderNetList();
 }
 function renderNetList(){
@@ -171,22 +180,14 @@ function addFeed(kf, text, me, name){
 function openChat(){ if (!NET.on) return; for (const k in keys) keys[k] = false; inp.fire = inp.aim = false; document.body.classList.add('chatting'); $('chatF').classList.remove('hidden'); const i = $('chatI'); i.value = ''; i.focus(); NET.typing = true; if (document.pointerLockElement) document.exitPointerLock(); }
 function closeChat(){ document.body.classList.remove('chatting'); $('chatF').classList.add('hidden'); NET.typing = false; $('chatI').blur(); if (started && !paused && !IS_TOUCH) tryLock(); }
 function netInit(){
-  const nm = $('mpName'), chs = $('mpCh'); nm.value = NET.name; chs.value = String(clamp(NET.ch, 1, 5));
   try { NET.outfit = clamp(+localStorage.getItem('streetheat.outfit') || 0, 0, OUTFITS.length - 1); } catch (e){}
-  if (!netAvail()) $('bNetOpen').classList.add('hidden'); $('bNetOpen').addEventListener('click', () => { const b = $('mpBox'), on = b.classList.toggle('hidden'); $('bNetOpen').setAttribute('aria-expanded', String(!on)); if (!on) nm.focus(); });
-  $('bOnline').addEventListener('click', () => {
-    NET.name = nclean(nm.value, 12) || NET.name; NET.ch = clamp(+chs.value || 1, 1, 5);
-    try { localStorage.setItem('streetheat.name', NET.name); localStorage.setItem('streetheat.ch', NET.ch); } catch (e){}
-    wearOutfit(OUTFITS[NET.outfit] || OUTFITS[0]); NET.want = true; $('bPlay').click(); netConnect();
-  });
+  lobbyInit();
   for (const b of document.querySelectorAll('#qchat button')) b.addEventListener('click', e => { e.preventDefault(); netSend({ t: 'chat', m: b.textContent }); closeChat(); });
-  const loadCounts = () => { if (started || !netAvail()) return; fetch('/api/count').then(r => r.ok ? r.json() : null).then(a => { if (!Array.isArray(a)) return; [...chs.options].forEach((o, i) => { o.textContent = `채널 ${i + 1} (${a[i] | 0}명)`; }); }).catch(() => {}); };
-  loadCounts(); setInterval(loadCounts, 10000);
   $('chatF').addEventListener('submit', e => { e.preventDefault(); const v = nclean($('chatI').value, 120); if (v) netSend({ t: 'chat', m: v }); closeChat(); });
   $('chatI').addEventListener('keydown', e => { if (e.key === 'Escape'){ e.preventDefault(); closeChat(); } e.stopPropagation(); });
   $('bChat').addEventListener('click', e => { e.stopPropagation(); openChat(); });
   $('netpill').addEventListener('click', e => { e.stopPropagation(); const L = $('netlist'); L.classList.toggle('hidden'); if (!L.classList.contains('hidden')) renderNetList(); });
-  const bn = $('bNet'); if (bn){ if (!netAvail()) bn.classList.add('hidden'); bn.addEventListener('click', () => { if (NET.want) netLeave(); else { wearOutfit(OUTFITS[NET.outfit] || OUTFITS[0]); netConnect(); } }); }
+  $('bNet').addEventListener('click', () => { if (NET.want) netLeave(); else { NET.md = 'city'; NET.code = ''; netConnect(); } });
   addEventListener('keydown', e => {
     if (NET.typing || (e.target && e.target.tagName === 'INPUT')) return;
     if ((e.key === 'Enter' || e.code === 'KeyT') && NET.on && started && !paused){ e.preventDefault(); openChat(); }
@@ -206,5 +207,5 @@ function netTeleport(p){
 }
 function netPing(w){ if (NET.on && w) netSend({ t: 'ping', x: r2(w.x), z: r2(w.z) }); }
 const PING_BEAM = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 70, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0x39d0ff, transparent: true, opacity: .3, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })); PING_BEAM.geometry.translate(0, 35, 0);
-function addPing(x, z, name){ NET.pings = NET.pings.filter(q => { if (q.name === name) scene.remove(q.b); return q.name !== name; }); const b = PING_BEAM.clone(); b.position.set(x, groundY(x, z), z); scene.add(b); NET.pings.push({ x, z, name, t: 20, b }); addFeed(null, '지도에 위치를 표시했어요 ', false, name); tone(990, 1320, .1, .04, 'sine'); }
+function addPing(x, z, name, quiet){ NET.pings = NET.pings.filter(q => { if (q.name === name) scene.remove(q.b); return q.name !== name; }); const b = PING_BEAM.clone(); b.position.set(x, groundY(x, z), z); scene.add(b); NET.pings.push({ x, z, name, t: 20, b }); if (!quiet) addFeed(null, '지도에 위치를 표시했어요 ', false, name); tone(990, 1320, .1, .04, 'sine'); }
 function updatePings(dt){ for (let i = NET.pings.length - 1; i >= 0; i--){ const q = NET.pings[i]; q.t -= dt; if (q.t <= 0){ scene.remove(q.b); NET.pings.splice(i, 1); } } }

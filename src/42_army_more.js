@@ -52,7 +52,7 @@ function formSync(F, dt){ F.t += dt; F.face = damp(F.face, F.tgt, 3, dt); const 
   F.m.instanceMatrix.needsUpdate = true; }
 let formT = 0;
 function formFrame(dt, px, pz){ formT += dt;
-  for (const F of FORMS){ const d = Math.hypot(F.x - px, F.z - pz), vis = d < 800; if (vis !== F.vis){ F.vis = vis; F.m.visible = vis; } if (!vis) continue; const c0 = F.m.count; F.m.count = Math.max(1, Math.round(F.n * armyShare(d))); F.m.castShadow = d < (LOW ? 70 : 200) * LITE.k; if (d > 360 && F.m.count <= c0) continue; if (d > 130 && (frameNo + Math.round(F.x)) % 3){ F.t += dt; continue; }
+  for (const F of FORMS){ const d = Math.hypot(F.x - px, F.z - pz), vis = d < 800 && openAt('parade', F.A.key); if (vis !== F.vis){ F.vis = vis; F.m.visible = vis; } if (!vis) continue; const c0 = F.m.count; F.m.count = Math.max(1, Math.round(F.n * armyShare(d))); F.m.castShadow = d < (LOW ? 70 : 200) * LITE.k; if (d > 360 && F.m.count <= c0) continue; if (d > 130 && (frameNo + Math.round(F.x)) % 3){ F.t += dt; continue; }
     if (Math.floor(formT / 7) % 2 !== Math.floor((formT - dt) / 7) % 2) F.tgt = F.tgt === F.yaw ? F.yaw + Math.PI : F.yaw; formSync(F, dt); } }
 const SALUTE = new Set();
 function salute(F){ showCenter(`${F.A.name} 군 사열`, `병사 ${F.n}명이 경례해요! · ${F.A.name} 전체 병력 ${ARMY_COUNT[F.A.key]}명`, 'win', 3.2); sfx('mission'); if (!SALUTE.has(F.A.key)){ SALUTE.add(F.A.key); player.money += 200; notify('첫 사열 · +$200', 2.4); if (SALUTE.size >= 5) achieve('general'); } }

@@ -11,7 +11,7 @@ const FAC2 = {
   cinema(g, x, z){ gBox(g, 30, 14, 26, x, 7, z, 0x5a2a4a); gBox(g, 22, 3, 2, x, 9, z + 14, 0xf4e8c8); for (let k = 0; k < 11; k++) gSph(g, x - 10 + k * 2, 10.7, z + 15, .25, .25, .25, 0xfff2a0, 6); gBox(g, 6, 4, .3, x, 2, z + 13.05, 0x2a1a2a); xbox(x - 15, x + 15, z - 13, z + 13, 14); return 22; },
   gallery(g, x, z){ gBox(g, 32, 12, 22, x, 6, z, 0xf8f8f6); gBox(g, 14, 12.4, 10, x + 12, 6.2, z - 6, 0xe8e8e6); gBox(g, 8, 4, .3, x - 6, 2, z + 11.05, 0x7fb6d9); for (let k = 0; k < 3; k++) gBox(g, 3, 4, .2, x + 3 + k * 4, 7.5, z + 11.1, [0xe74c3c, 0x2e86de, 0xf1c40f][k]); xbox(x - 16, x + 19, z - 11, z + 11, 12); return 22; },
   dealer(g, x, z){ gBox(g, 40, 9, 24, x, 4.5, z, 0xf4f4f4); gBox(g, 38, 7, .3, x, 4, z + 12.05, 0x8ec6e0); gBox(g, 20, 2, .4, x, 8.2, z + 12.3, 0x1a3a6a); gBox(g, 40, .06, 16, x, .03, z + 22, 0x4a4d52);
-    for (let k = 0; k < 3; k++){ const t = ['sedan', 'suv', 'sports'][k], cg = carGeo(t, ['#c0392b', '#2e86de', '#f1c40f'][k]), m = new THREE.Mesh(cg.body, LM_MAT), gm = new THREE.Mesh(cg.glass, LM_MAT); for (const o of [m, gm]){ o.position.set(x - 12 + k * 12, 0, z + 22); o.rotation.y = .5; scene.add(o); } xbox(x - 14 + k * 12, x - 10 + k * 12, z + 19, z + 25, 1.6); }
+    for (let k = 0; k < 3; k++){ const t = ['sedan', 'suv', 'sports'][k], cg = carGeo(t, ['#c0392b', '#2e86de', '#f1c40f'][k]), m = new THREE.Mesh(cg.body, cg.skin ? CAR_SKIN : LM_MAT), gm = new THREE.Mesh(cg.glass, LM_MAT); for (const o of [m, gm]){ o.position.set(x - 12 + k * 12, 0, z + 22); o.rotation.y = .5; scene.add(o); } xbox(x - 14 + k * 12, x - 10 + k * 12, z + 19, z + 25, 1.6); }
     xbox(x - 20, x + 20, z - 12, z + 12, 9); return 28; },
   arcade(g, x, z){ gBox(g, 22, 8, 16, x, 4, z, 0x1a1a2e); for (let k = 0; k < 6; k++) gBox(g, 22.2, .25, 16.2, x, 1 + k * 1.2, z, [0xff3ea5, 0x2ee6ff, 0xfff23e, 0x7cff3e, 0xff8a3e, 0xb03eff][k]); gBox(g, 8, 4, .3, x, 2, z + 8.05, 0x2ee6ff); xbox(x - 11, x + 11, z - 8, z + 8, 8); return 16; },
 };
@@ -26,7 +26,7 @@ function buildCountryLife2(A, ap, g, rng){
 Object.assign(POP_KINDS, { immig: 3, bank2: 3, restaurant: 4, cafe: 3, market2: 4, gym: 3, cinema: 3, gallery: 2, dealer: 2, arcade: 3 });
 
 // ---------- 문 위치 (건물 가운데 기준) · 실내 종류 · 업무 ----------
-const DOOR_OF = { museum: [0, 16], station: [0, 13.5], univ: [0, 2], hall: [0, 12.5], library: [0, 14.5], school: [0, -1.5], bank: [0, 15],
+const DOOR_OF = { museum: [0, 16], station: [0, 13.5], univ: [0, 2], hall: [0, 12.5], library: [0, 14.5], school: [0, -1.5], bank: [0, 8.9],
   gov: [0, 12], resid: [7, 6.5], courthouse: [0, 14.5], policehq: [0, 11.5], fire: [9, 10], post: [0, 9.5], hospital: [0, 12.5], tv: [0, 11.5], power: [0, 26.5], gas: [0, -7.5], hotel: [0, 21.5], mall: [0, 21], apts: [-24, -5.5], embassy: [0, 10.5],
   immig: [0, 10.5], bank2: [0, 9.5], restaurant: [0, 9.5], cafe: [0, 7.5], market2: [0, 15.5], gym: [0, 11.5], cinema: [0, 16.5], gallery: [-6, 13.5], dealer: [0, 14.5], arcade: [0, 10.5] };
 const ROOM_OF = { museum: ['hall', 'museum'], station: ['office', 'station'], univ: ['hall', 'class'], hall: ['office', 'mayor'], library: ['hall', 'library'], school: ['hall', 'class'], bank: ['bank', 'bank'],
@@ -80,7 +80,7 @@ const ROOM_FURN = {
       gBox(g, .14, .9, 1.1, px + (onLeft ? .08 : -.08), 2.9, pz - .5, C[k]); gBox(g, .14, .8, .8, px + (onLeft ? .08 : -.08), 2.2, pz + .6, C[(k + 3) % 8]); svcPt(R, px + (onLeft ? 1.6 : -1.6), pz, '작품 감상하기', 'art', 0xff7ad9); }
     gBox(g, 1.6, 1.2, 1.6, x, .6, z - 2, 0xf4f4f4); gSph(g, x, 2, z - 2, .6, .9, .6, 0xb8b0a0, 10); for (const s of [-1, 1]) gBox(g, 3, .5, .8, x + s * 4, .25, z + 4, 0x6b4a2a); R.staff = [[10, 8]]; },
   dealer(g, x, z, w, d, R){ const T = [['sedan', '#2e86de'], ['suv', '#27ae60'], ['sports', '#c0392b'], ['pickup', '#f39c12']];
-    for (let k = 0; k < 4; k++){ const px = x - 10 + k * 6.6, pz = z - 4; gCyl(g, 3, 3, .2, px, .1, pz, 0xcfd4da, 20); const cg = carGeo(T[k][0], T[k][1]); for (const geo of [cg.body, cg.glass]){ const m = new THREE.Mesh(geo, LM_MAT); m.position.set(px, .2, pz); m.rotation.y = .6; scene.add(m); } xbox(px - 2.2, px + 2.2, pz - 2.2, pz + 2.2, 1.6); }
+    for (let k = 0; k < 4; k++){ const px = x - 10 + k * 6.6, pz = z - 4; gCyl(g, 3, 3, .2, px, .1, pz, 0xcfd4da, 20); const cg = carGeo(T[k][0], T[k][1]); for (const geo of [cg.body, cg.glass]){ const m = new THREE.Mesh(geo, geo === cg.body && cg.skin ? CAR_SKIN : LM_MAT); m.position.set(px, .2, pz); m.rotation.y = .6; scene.add(m); } xbox(px - 2.2, px + 2.2, pz - 2.2, pz + 2.2, 1.6); }
     gBox(g, 6, 1.1, 1.2, x, .55, z + 5, 0xf4f4f4); R.staff = [[0, 3.8]]; svcPt(R, x, z + 6.4, '차 고르기', 'desk'); },
   arcade(g, x, z, w, d, R){ for (let k = 0; k < 8; k++){ const ax = x - 9 + (k % 4) * 3, az = z - 7 + Math.floor(k / 4) * 8; gBox(g, 1.6, 2.4, 1.2, ax, 1.2, az, 0x22223a); gBox(g, 1.2, .9, .05, ax, 1.8, az + .62, [0xff3ea5, 0x2ee6ff, 0xfff23e, 0x7cff3e][k % 4]); }
     gBox(g, 2.4, 2.6, 2.4, x + 7, 1.3, z - 3, 0xff3ea5); gBox(g, 2.2, 1.4, 2.2, x + 7, 1.9, z - 3, 0xa8e0ff); for (let k = 0; k < 8; k++) gSph(g, x + 6.3 + (k % 3) * .6, 1.4, z - 3.6 + Math.floor(k / 3) * .6, .25, .25, .25, [0xf1c40f, 0x2ecc71, 0xe74c3c][k % 3], 6);
@@ -213,12 +213,12 @@ function borderCheck(b){
     { name: '돌아가기', desc: '차를 타고 시속 90km 넘게 들이받으면 차단기를 뚫을 수 있어요', act: () => notify('국경수비대: 허가 없이는 못 지나가요', 2) }]);
 }
 function borderFrame(px, pz){
-  for (const b of BORDERS){ if (!b.gate) continue; const want = (BORDER_OK.has(b.name) && W.stars === 0) || (b.smash || 0) > gameT;
-    if (want !== b.open){ b.open = want; const i = XB.indexOf(b.gbox); if (want && i >= 0) XB.splice(i, 1); if (!want && i < 0) XB.push(b.gbox); b.gate.rotation.z = want ? 1.35 : 0; }
-    const d = Math.hypot(px - b.x, pz - b.z); if (!b.open && d < 16 && performance.now() - BC.warnT > 5000){ BC.warnT = performance.now(); notify(W.stars > 0 ? '국경수비대: 수배자는 통과할 수 없어요!' : '국경수비대: 멈추세요! 입국 심사를 먼저 받으세요', 2.6); } }
+  for (const b of BORDERS){ if (!b.gate) continue; const want = (BORDER_OK.has(b.name) && W.stars === 0) || (b.smash || 0) > gameT || (b.wave || 0) > gameT;
+    if (want !== b.open){ b.open = want; if (want) xbDrop(b.gbox); else if (!XB.includes(b.gbox)) XB.push(b.gbox); b.gate.rotation.z = want ? 1.35 : 0; }
+    const d = Math.hypot(px - b.x, pz - b.z); if (!b.open && d < 16 && !HID.k && performance.now() - BC.warnT > 5000){ BC.warnT = performance.now(); notify(W.stars > 0 ? '국경수비대: 수배자는 통과할 수 없어요!' : '국경수비대: 멈추세요! 입국 심사를 먼저 받으세요', 2.6); } }
   if (ROOM.cur) return; const A = abroadAt(px, pz); if (!A) return;
   if (BC.last && BC.last !== A.key && Math.hypot(px - BC.lx, pz - BC.lz) < 2500){ const b = BORDERS.find(q => (q.a === BC.last && q.b === A.key) || (q.b === BC.last && q.a === A.key));
-    if (b && !BORDER_OK.has(b.name)){ addHeat(12, 2); showBanner('불법 입국!', `${J(b.name, '을')} 허가 없이 넘었어요 · 국경수비대가 쫓아와요`, ''); stampBlack(A.key, '국경을 몰래 넘었어요'); } }
+    if (b && HID.k === 'trunk') trunkCross(b, A.key); else if (b && !BORDER_OK.has(b.name)){ addHeat(12, 2); showBanner('불법 입국!', `${J(b.name, '을')} 허가 없이 넘었어요 · 국경수비대가 쫓아와요`, ''); stampBlack(A.key, '국경을 몰래 넘었어요'); } }
   BC.last = A.key; BC.lx = px; BC.lz = pz;
 }
 // ---------- 매 프레임 · 저장 ----------

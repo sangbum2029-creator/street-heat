@@ -3,7 +3,7 @@
 function attachRider(c){
   const r = Object.assign(createHumanModel(randomOutfit('civ')), { anim: newAnim(), vx: 0, vz: 0, seed: rand() * 9 });
   r.anim.ride = true; animHuman(r, .016);
-  r.group.position.set(0, -.04, -.18); c.chassis.add(r.group); r.group.visible = false; c.rider = r;
+  r.group.position.set(0, -.04 + (c.t.ry || 0), -(c.t.rz ?? .18)); r.anim.stand = c.t.stand ? 1 : 0; r.anim.saddle = c.t.animal ? 1 : 0; c.chassis.add(r.group); r.group.visible = false; c.rider = r;
 }
 // ---------- 차 도난 경보 ----------
 const alarms = [];
@@ -57,7 +57,7 @@ function clothesInit(){
   const ring = new THREE.Mesh(new THREE.RingGeometry(.9, 1.25, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff7ad9, transparent: true, opacity: .8, blending: THREE.AdditiveBlending, depthWrite: false }));
   CLOTHES = { x: (B.x0 + B.x1) / 2, z: b.z1 - 2 }; ring.position.set(CLOTHES.x, .2, CLOTHES.z); scene.add(ring); POI.clothes = CLOTHES;
 }
-const nearClothes = () => CLOTHES && !player.inCar && !player.dead && Math.hypot(player.pos.x - CLOTHES.x, player.pos.z - CLOTHES.z) < 2.4;
+const nearClothes = () => CLOTHES && !player.inCar && !player.dead && player.pos.y < 3 && Math.hypot(player.pos.x - CLOTHES.x, player.pos.z - CLOTHES.z) < 2.4;
 function wearOutfit(o){
   const base = { skin: '#d9a066', top: '#5b3a22', sleeve: 'long', pants: '#2f4a6d', shoes: '#f2f2f2', hair: '#1b1410', hairStyle: 'short' };
   const full = { ...base, ...o }; delete full.n; full.key = 'player:' + JSON.stringify(full);
@@ -172,7 +172,7 @@ function applyCheat(code){
   const P = player, c = code.replace(/\s/g, '');
   const map = {
     '돈벼락': () => { P.money += 10000; return '+$10,000'; },
-    '무기고': () => { for (const k of WORDER) if (!WEAPONS[k].melee) P.weapons[k] = { clip: WEAPONS[k].clip, ammo: WEAPONS[k].start * 2 }; P.weapons.bat = { clip: 0, ammo: 0 }; P.grenades = 9; return '모든 무기 지급'; },
+    '무기고': () => { for (const k of WORDER) if (!WEAPONS[k].melee && !WEAPONS[k].snow) P.weapons[k] = { clip: WEAPONS[k].clip, ammo: WEAPONS[k].start * 2 }; P.weapons.bat = { clip: 0, ammo: 0 }; P.grenades = 9; return '모든 무기 지급'; },
     '경찰휴무': () => { clearWanted(true); return '수배 해제'; },
     '불사신': () => { P.hp = 100; P.armor = 100; return '체력·방탄복 가득'; },
     '슈퍼카': () => { const cc = createCar('super', P.pos.x + Math.sin(P.yaw) * 5, P.pos.z + Math.cos(P.yaw) * 5, P.yaw); cc.everPlayer = true; return '슈퍼카 소환'; },
@@ -185,6 +185,6 @@ function applyCheat(code){
 }
 // ---------- 묶음 ----------
 function updateMore(dt){ updateWorld3(dt); updateAlarms(dt); updateStores(dt); updateTaxi(dt); updatePigeons(dt); updateCivLife(dt); updateSounds(dt);
-  for (const c of cars) if (c.rider) c.rider.group.visible = !!c.ai && !c.dead && c.group.visible; }
+  for (const c of cars) if (c.t.open && c.remote && !c.rider) attachRider(c); else if (c.rider) c.rider.group.visible = !!(c.ai || c.remote) && !c.dead && c.group.visible; }
 function moreInit(d){ storesInit(); clothesInit(); if (d && d.of){ const o = OUTFITS.find(x => x.n === d.of); if (o) wearOutfit(o); } }
 function moreSnap(){ return { of: player.outfitSel || null }; }

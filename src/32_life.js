@@ -37,6 +37,7 @@ function eventFrame(dt){
   if (STORY.on || P.dead){ evFail('사건 현장을 떠났어요'); return null; }
   if (E.kind === 'thief'){
     const h = E.th, hp = h.group.position, d = Math.hypot(hp.x - p.x, hp.z - p.z);
+    if (h.stun > 0){ h.mission = null; evReward(550, '소매치기를 기절시켜 붙잡았어요'); return null; }
     if (h.dead){ evReward(250, '소매치기를 쓰러뜨리고 가방을 찾았어요'); return null; }
     if (!humans.includes(h) || d > 230 || E.t > 80){ evFail('소매치기를 놓쳤어요'); return null; }
     if (d < 1.9 && !P.inCar){ h.state = 'handsup'; h.huT = 6; h.anim.handsUp = true; h.mission = null; popText(hp.x, 2.3, hp.z, '자, 잘못했어요!', '#ffd27a'); evReward(450, '소매치기를 붙잡았어요'); return null; }

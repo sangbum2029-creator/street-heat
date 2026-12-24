@@ -5,8 +5,11 @@ function updateCamera(dt){
   const P = player;
   cam.pitch = clamp(cam.pitch + cam.kick * .8, -1.05, .75); cam.kick = Math.max(0, cam.kick - dt * .6) * Math.exp(-14 * dt);
   if (P.dead){
-    const t = P.deadT * .35; _piv.copy(P.pos).add(_v1.set(0, .5, 0));
-    camera.position.set(P.pos.x + Math.sin(cam.yaw + t) * 6, P.pos.y + 5 + P.deadT * .6, P.pos.z + Math.cos(cam.yaw + t) * 6); camera.lookAt(_piv);
+    // 벽에 막히지 않는 쪽을 골라, 쓰러진 자리를 비스듬히 내려다본다
+    _piv.copy(P.pos).add(_v1.set(0, .6, 0)); const dir = a => _cdir.set(Math.sin(a) * .8, .6, Math.cos(a) * .8);
+    if (P.dcA === undefined || P.deadT < P.dcL){ let b = -1e9; const a0 = cam.yaw + Math.PI; for (let i = 0; i < 16; i++){ const a = a0 + i * .3927, s = Math.min(7.5, rayBuildings(_piv, dir(a), 7.5)) + Math.cos(a - a0) * 1.5; if (s > b){ b = s; P.dcA = a; } } if (camSm && camSm.distanceTo(P.pos) > 20) camSm = null; }
+    P.dcL = P.deadT; dir(P.dcA + Math.sin(Math.min(P.deadT, 6) * .5) * .4); _cpos.copy(_piv).addScaledVector(_cdir, Math.max(1.6, rayBuildings(_piv, _cdir, 7.5) - .5));
+    if (!camSm) camSm = _cpos.clone(); camSm.lerp(_cpos, 1 - Math.exp(-6 * dt)); camera.position.copy(camSm); camera.lookAt(_piv);
     camera.fov = damp(camera.fov, 60, 3, dt); camera.updateProjectionMatrix(); return;
   }
   if (P.inCar){
@@ -53,7 +56,7 @@ function updateCamera(dt){
     camera.fov = damp(camera.fov, aim ? FOV_BASE * .73 : FOV_BASE, 10, dt);
     if (IS_TOUCH && (aim || inp.fire)) aimAssist(dt);
   }
-  if (shake > 0){ camera.position.add(_v1.set(RR(-1, 1), RR(-1, 1), RR(-1, 1)).multiplyScalar(shake * .25)); shake = Math.max(0, shake - dt * 1.8); }
+  if (shake > 0){ camera.position.add(_v1.set(RR(-1, 1), RR(-1, 1), RR(-1, 1)).multiplyScalar(Math.min(shake, 1.4) * [0, .25, .44, .09][SET.shake ?? 1])); shake = Math.max(0, shake - dt * 1.8); }
   camera.updateProjectionMatrix();
 }
 function aimAssist(dt){
@@ -82,7 +85,7 @@ function guard(k, f){ try { f(); } catch (e){ if (!GUARD[k]){ GUARD[k] = 1; cons
 // 사람 한 명에게 문제가 생기면 그 사람만 진정시키고 나머지는 그대로 움직인다
 function moveHumans(dt){ for (let i = 0; i < humans.length; i++){ const h = humans[i]; try { updateHuman(h, dt, i); } catch (e){ guard('인물', () => { throw e; }); h.hostile = false; h.anim.aim = 0; if (!h.dead){ h.home = h.home || { x: h.group.position.x, z: h.group.position.z }; h.state = h.route ? 'walk' : 'loiter'; } } } }
 function step(dt){
-  frameNo++;
+  frameNo++; guard('벽 그림', facFrame); guard('거리 그림', stFrame);
   if (player && player.dead && player.deadT < 2) dt *= .4;
   if (SLOW.t > 0){ SLOW.t -= dt; if (!NET.on) dt *= .3; }
   if (started && !paused){
@@ -93,7 +96,7 @@ function step(dt){
     guard('카메라', () => updateCamera(dt));
     dmgFlash = Math.max(0, dmgFlash - dt * 1.4);
     hud.vig.style.opacity = Math.min(1, dmgFlash + (player.hp < 25 && !player.dead ? .35 + Math.sin(gameT * 6) * .15 : 0));
-    let sv = 0; for (const c of cars) if (c.police && (c.siren || c.ai?.mode === 'chase') && !c.dead){ const dd = Math.hypot(c.x - camera.position.x, c.z - camera.position.z); sv = Math.max(sv, clamp(1 - dd / 120, 0, 1)); }
+    let sv = 0; for (const c of cars) if ((c.police || c.type === 'ambul') && (c.siren || c.ai?.mode === 'chase') && !c.dead){ const dd = Math.hypot(c.x - camera.position.x, c.z - camera.position.z); sv = Math.max(sv, clamp(1 - dd / 120, 0, 1)); }
     audioTick(player.inCar ? clamp(Math.abs(player.car.vF) / player.car.t.vmax, 0, 1) : 0, player.inCar, sv, gameT, player.inCar ? (player.car.t.eng || 1) : 1);
     guard('화면', () => { updateHUD(); drawRadar(); });
     const fp = player.inCar ? player.car : player.pos; updateSun(fp.x, fp.z);
@@ -104,7 +107,7 @@ function updateWheelsMatrices(){ for (const c of cars) c.group.updateMatrixWorld
 function render(){ updateWheelsMatrices(); updateWheels(); renderer.render(scene, camera); }
 function frame(now){
   requestAnimationFrame(frame);
-  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  const dt = clamp((now - last) / 1000, .001, .05); last = now;   // 시작이 오래 걸린 기기에서는 now가 last보다 앞설 수 있다. 시간이 거꾸로 가면 카메라가 하늘로 튄다
   guard('프레임', () => step(dt)); render();
 }
 
@@ -129,7 +132,7 @@ $('bPlay').addEventListener('click', () => { if (!player) return; startGame(); }
 $('bResume').addEventListener('click', () => setPaused(false));
 setOpt('bMute', '소리: 켬'); setOpt('bFull', '전체 화면: 끔');
 $('bGuide').addEventListener('click', () => { $('pause').classList.add('hidden'); openGuide(); uiOpen = 'guideP'; });
-$('bHome').addEventListener('click', goHome);
+$('bHome').addEventListener('click', () => goHome());
 // 처음 화면으로: 저장하고 게임 화면을 접는다
 function goHome(){
   if (ROOM.cur){ const b = ROOM.back; cleanupRoom(); player.pos.set(b.x, groundY(b.x, b.z), b.z); } if (REC.on) recStop(); if (NET.want) netLeave(); saveLocal(); REC.tod = ENV.tod; ENV.tod = 10.4; updateEnv(0, true);
@@ -171,7 +174,7 @@ addEventListener('pagehide', saveLocal);
 async function boot(saved){
   const L = $('load'), at = async t => { L.textContent = t; if (!TEST) await new Promise(r => setTimeout(r, 30)); }, T = window.__bootT = {}; let t0 = performance.now(); const lap = k => { T[k] = Math.round(performance.now() - t0); t0 = performance.now(); };
   await at('간판 글씨를 준비하는 중 (1/5)'); if (document.fonts && document.fonts.load) await Promise.race([document.fonts.load('400 40px "Black Han Sans"', '가A'), new Promise(r => setTimeout(r, 2500))]).catch(() => {}); lap('font');
-  await at('길과 건물을 짓는 중 (2/5)'); buildCity(); lap('city');
+  await at('길과 건물을 짓는 중 (2/5)'); buildCity(); lap('city'); facReady('home'); lap('walls');
   await at('하늘과 간판을 거는 중 (3/5)'); envInit(); lap('env'); buildMapCanvas(); lap('map');
   setParticleScale(); addEventListener('resize', setParticleScale);
   player = makePlayer(POI.hosp.x + 6, POI.hosp.z);
@@ -184,7 +187,7 @@ async function boot(saved){
   await at('사람들을 부르는 중 (5/5)');
   const hb = blocks.find(q => q.bi + ',' + q.bj === HOSP);
   createCar('sports', POI.hosp.x - 2, hb.z1 + 1.7, Math.PI / 2, { paint: '#c0392b' });
-  initialPopulation(); lap('people');
+  initialPopulation(); lap('people'); GB_POOL.length = 0;
   window.claude?.hot?.snapshot?.(snapshotState);
   L.textContent = '';
   $('bPlay').disabled = false; netInit(); $('bOnline').disabled = false;

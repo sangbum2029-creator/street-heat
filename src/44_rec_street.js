@@ -34,7 +34,7 @@ function recNote(){
 async function recLoad(){
   const box = $('recData');   // 파일 하나로 내보낸 판에는 순위가 페이지 안에 들어 있어요
   if (box){ try { REC.d = recLang(JSON.parse(box.textContent)); REC.st = 'ok'; } catch (e){ REC.st = 'error'; } return recRefresh(); }
-  if (window.claude || !/^https?:$/.test(location.protocol)){ REC.st = 'none'; return recRefresh(); }
+  if (window.claude || PAGE_SOLO || !/^https?:$/.test(location.protocol)){ REC.st = 'none'; return recRefresh(); }
   REC.st = 'loading'; recRefresh();
   const slow = setTimeout(() => { if (REC.st === 'loading'){ REC.st = 'slow'; recRefresh(); } }, 4000), stop = new AbortController(), cut = setTimeout(() => stop.abort(), 20000);
   try {
@@ -113,7 +113,7 @@ function recProps(){
     S.props = new THREE.Mesh(g.build(), LM_MAT); S.props.castShadow = true; scene.add(S.props); }
 }
 const buildCountryLife3RS = buildCountryLife3;
-buildCountryLife3 = function(A, ap, g, rng){ buildCountryLife3RS(A, ap, g, rng); if (REC_AT[A.key]) recPlace(A); };
+buildCountryLife3 = function(A, ap, g, rng){ buildCountryLife3RS(A, ap, g, rng); if (REC_AT[A.key] && !PAGE_SOLO) recPlace(A); };
 // 가게마다 점원 한 명, 길에는 구경하는 사람 넷
 const popSiteRS = popSite;
 popSite = function(s){

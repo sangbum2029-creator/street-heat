@@ -40,8 +40,10 @@ const fdHash = (a, b, s) => { let h = (a * 374761393 + b * 668265263 + s * 98245
 function fdNoise(x, z){ const i = Math.floor(x), j = Math.floor(z), f = x - i, g = z - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g); return lerp(lerp(fdHash(i, j, 9), fdHash(i + 1, j, 9), u), lerp(fdHash(i, j + 1, 9), fdHash(i + 1, j + 1, 9), u), v); }
 const fdLand = (x, z) => abroadAt(x, z) || (x > ML2.x0 && x < ML2.x1 && z > ML2.z0 && z < ML2.z1 ? HOMEC : null);
 // 길, 건물, 공항, 기관 마당을 피해 심을 수 있는 자리인지
+const FDX = [];   // 풀과 나무를 심지 않을 네모 자리
 function fdFree(A, x, z, r, big){
-  if (!onLand(x, z, r + 5) || gridAt(x, z, r + 7) || mountY(x, z) > -1.5) return false;
+  if (nearRail(x, z, 4 + r)) return false; for (const q of FDX) if (x > q.x0 - r && x < q.x1 + r && z > q.z0 - r && z < q.z1 + r) return false;
+  if (!onLand(x, z, r + 5) || gridAt(x, z, r + 7) || (mountY(x, z) > -1.5 && !peakGrow(x, z))) return false;
   for (const a of AIRPORTS) if (x > a.x - 70 - r && x < a.x + 150 + r && Math.abs(z - a.z) < RW_HALF + 60) return false;
   if (A === HOMEC){ if (roadNearest(x, z).d < 12 + r || hwNearest(x, z).d < 15 + r) return false; for (const f of FARMS) if (Math.hypot(x - f.x, z - f.z) < 44 + r) return false; }
   else if (Math.hypot(x - A.lm.x, z - A.lm.z) < (big ? 150 : 46) || Math.hypot(x - A.photo.x, z - A.photo.z) < (big ? 26 : 7)) return false;
@@ -67,15 +69,15 @@ function fdInit(){
   }; m.customProgramCacheKey = () => 'fdsway'; return m; };
   const plant = sway(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide })), hard = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, flatShading: true });
   const mk = (geo, mat, n, cast) => { const m = new THREE.InstancedMesh(geo, mat, n); m.count = 0; m.frustumCulled = false; m.castShadow = !!cast; m.receiveShadow = true; m.setColorAt(0, col(0xffffff)); scene.add(m); return m; };
-  if (!QTG){ QTG = [[qTreeGeo(false), qTreeGeo(true)], [qConiferGeo(false), qConiferGeo(true)], [qBushGeo(false), qBushGeo(true)]]; QTM = qTreeMat(); }
+  if (!QTG){ QTG = [specOf('zelkova'), [qConiferGeo(false), qConiferGeo(true)], [bushGeo(false), bushGeo(true)]]; QTM = nearHole(qTreeMat()); }
   const K = LOW ? .62 : 1; FD.m = { tuft: mk(G.tuft, plant, Math.round(1500 * K)), fl: mk(G.flower, plant, Math.round(260 * K)), rock: mk(G.rock, hard, 160, true), dry: mk(G.dry, hard, 160, true), bush: mk(QTG[2][LOW ? 1 : 0], QTM, 200, true) };
-  FD.treeMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9 }); FD.trees = new Map(); FD.mk = mk; FD.K = K;
+  FD.treeMat = nearHole(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9 })); FD.trees = new Map(); FD.mk = mk; FD.K = K;
 }
 // 나라가 바뀌면 그 나라 나무로
 function fdTrees(kind){
   if (FD.trees.has(kind)) return FD.trees.get(kind); let T;
   if (kind === 'q') T = [FD.mk(QTG[0][0], QTM, 60, true), FD.mk(QTG[0][1], QTM, 220), FD.mk(QTG[1][0], QTM, 40, true), FD.mk(QTG[1][1], QTM, 140)];
-  else { const g = new GeoBuilder(); TREES[kind](g, 0, 0, 1); const geo = g.build(); T = [FD.mk(geo, FD.treeMat, 80, true), FD.mk(geo, FD.treeMat, 260)]; }
+  else T = [FD.mk(treeShape(kind), FD.treeMat, 80, true), FD.mk(treeShape(kind, true), FD.treeMat, 260)];
   FD.trees.set(kind, T); return T;
 }
 const _fm = new THREE.Matrix4(), _fq = new THREE.Quaternion(), _fp = new THREE.Vector3(), _fs = new THREE.Vector3(), _fu = new THREE.Vector3(0, 1, 0), _fc = new THREE.Color(), _fw = new THREE.Color(0xffffff);

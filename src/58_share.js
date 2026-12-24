@@ -1,15 +1,17 @@
 // =================== 나누기: 초대 링크, 체포 엽서, 영화 같은 사진 모드, 경찰로 난입하는 시청자 ===================
-const SH = { country: null, room: 0, with: '', side: '', rescue: '', frame: 'plain', card: null, tip: 0 };
-const siteUrl = () => { const h = document.querySelector('meta[name="game:home"]'), c = document.querySelector('link[rel=canonical]'); return h ? h.content : netAvail() || !c ? location.origin + location.pathname : c.href; };
+const SH = { country: null, room: 0, m: '', code: '', with: '', side: '', rescue: '', frame: 'plain', card: null, tip: 0 };
+const siteUrl = () => { const h = document.querySelector('meta[name="game:home"]'), c = document.querySelector('link[rel=canonical]'); return h ? h.content : netWeb() || !c ? location.origin + location.pathname : c.href; };
 const linkTo = o => { const u = new URL(siteUrl()); for (const k in o) if (o[k]) u.searchParams.set(k, o[k]); return u.href; };
 async function shareLink(title, text, url){ try { if (navigator.share && IS_TOUCH){ await navigator.share({ title, text, url }); return; } } catch (e){ if (e.name === 'AbortError') return; } copyText(`${text}\n${url}`, '링크를 복사했어요. 친구에게 붙여 넣으세요'); }
 function copyText(t, msg){ const ok = () => notify(msg, 3), no = () => { const L = uiSheet('svc', '복사할 글'); L.append(uiEl('p', '', '이 브라우저에서는 바로 복사할 수 없어요. 아래 글을 길게 눌러 복사하세요.')); const a = uiEl('textarea', 'cp'); a.value = t; a.readOnly = true; L.append(a); }; try { navigator.clipboard.writeText(t).then(ok, no); } catch (e){ no(); } }
-// ---------- 링크로 들어온 사람: ?country=eg&room=2&with=닉네임&side=cop&rescue=이름 ----------
-(() => { const q = new URLSearchParams(location.search), k = q.get('country'); if (k === 'home' || ABROAD.some(A => A.key === k)) SH.country = k; SH.room = clamp(+q.get('room') || 0, 0, 5) | 0; SH.with = nclean(q.get('with'), 12); SH.rescue = nclean(q.get('rescue'), 12); if (q.get('side') === 'cop') SH.side = 'cop'; if (SH.room) NET.ch = SH.room; })();
-function shareLine(){ const w = nfilter(SH.rescue || SH.with), c = SH.country ? nameOf(SH.country) : ''; return SH.side === 'cop' ? `경찰로 들어가 ${w ? `${w}님을` : '수배범을'} 잡아요` : SH.rescue ? `${w}님이 ${c || '유치장'}에서 체포됐어요. 구하러 가요` : w ? `${w}님이 ${c ? c + '에서 ' : ''}기다리고 있어요` : c ? `${c}에서 바로 시작해요` : ''; }
+// ---------- 링크로 들어온 사람: ?country=eg&room=2&with=닉네임&side=cop&rescue=이름, 대전은 ?m=arena&r=방코드 ----------
+(() => { const q = new URLSearchParams(location.search), k = q.get('country'); if (k === 'home' || ABROAD.some(A => A.key === k)) SH.country = k; SH.room = clamp(+q.get('room') || 0, 0, 9) | 0; if (q.get('m') === 'arena') SH.m = 'arena'; { const c = (q.get('r') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); if (c.length > 3) SH.code = c; } SH.with = nclean(q.get('with'), 12); SH.rescue = nclean(q.get('rescue'), 12); if (q.get('side') === 'cop') SH.side = 'cop'; if (SH.room) NET.ch = SH.room; })();
+function shareLine(){ const w = nfilter(SH.rescue || SH.with), c = SH.country ? nameOf(SH.country) : ''; return SH.m === 'arena' ? (w ? `${w}님이 대전을 신청했어요` : '실시간 대전에 초대받았어요') : SH.side === 'cop' ? `경찰로 들어가 ${w ? `${w}님을` : '수배범을'} 잡아요` : SH.rescue ? `${w}님이 ${c || '유치장'}에서 체포됐어요. 구하러 가요` : w ? `${w}님이 ${c ? c + '에서 ' : ''}기다리고 있어요` : c ? `${c}에서 바로 시작해요` : SH.code ? `친구 방 ${SH.code}에 초대받았어요` : ''; }
+const hereRoom = () => !NET.on || window.claude ? {} : { m: NET.md === 'arena' ? 'arena' : '', r: NET.code, room: NET.code ? 0 : NET.ch };
 function joinFromLink(){
+  if (SH.m === 'arena') return onlineGo('arena', { code: SH.code, ch: SH.room });
   startGame(); STORY.on = false; TUT.on = false; if (SH.country && SH.country !== 'home') flyTo(airOf(SH.country), nameOf(SH.country), 0);
-  if (SH.side === 'cop') setTimeout(copOn, 400); if (SH.room && netAvail()){ NET.want = true; netConnect(); SH.find = SH.with || SH.rescue; SH.ft = 25; } else if (SH.with || SH.rescue) setTimeout(() => notify(netAvail() ? '채널 번호가 없는 링크라서 혼자 시작했어요' : '이 주소에서는 온라인 기능이 꺼져 있어서 같은 나라에서 혼자 시작해요', 4), 3000);
+  if (SH.side === 'cop') setTimeout(copOn, 400); if ((SH.room || SH.code) && netAvail()){ NET.md = 'city'; NET.code = SH.code; NET.want = true; netConnect(); SH.find = SH.with || SH.rescue; SH.ft = 25; } else if (SH.with || SH.rescue) setTimeout(() => notify(netAvail() ? '채널 번호가 없는 링크라서 혼자 시작했어요' : '이 주소에서는 온라인 기능이 꺼져 있어서 같은 나라에서 혼자 시작해요', 4), 3000);
 }
 function shareFrame(dt){ if (SH.find && NET.on){ SH.ft -= dt; const p = [...NET.peers.values()].find(q => q.name === SH.find && q.buf.length); if (p && !ROOM.cur && $('fade').className !== 'on'){ SH.find = ''; NET.tpT = -99; netTeleport(p); } else if (SH.ft < 0){ notify(`${SH.find}님이 이 채널에 없어요`, 3); SH.find = ''; } } if (SH.tip > 0){ SH.tip -= dt; if (SH.tip <= 0) cardBtn.classList.add('hidden'); } }
 // ---------- 경찰 진영: 별이 붙지 않고, 수배 중인 사람을 잡으면 보상 ----------
@@ -35,7 +37,7 @@ updateTags = function(){ updateTagsSH(); for (const p of NET.peers.values()) if 
 const renderNetListSH = renderNetList;
 renderNetList = function(){
   renderNetListSH(); const L = $('netlist'), k = LOOT.here || 'home', add = (t, f) => { const b = uiEl('button', 'nlb', t); b.addEventListener('click', e => { e.stopPropagation(); f(); }); L.append(b); };
-  add('친구 초대 링크', () => shareLink('Street Heat', `${NET.name}님이 ${nameOf(k)}에서 기다려요`, linkTo({ country: k, room: NET.ch, with: NET.name }))); add('시청자 초대 링크 (경찰로 들어와요)', () => shareLink('Street Heat', `${NET.name}님을 잡으러 오세요`, linkTo({ country: k, room: NET.ch, with: NET.name, side: 'cop' }))); add(NET.side === 'cop' ? '경찰 진영에서 나오기' : '경찰 진영으로 바꾸기', () => { NET.side === 'cop' ? copOff() : copOn(); renderNetList(); });
+  add('친구 초대 링크', () => shareLink('Street Heat', `${NET.name}님이 ${nameOf(k)}에서 기다려요`, linkTo({ country: k, ...hereRoom(), with: NET.name }))); add('시청자 초대 링크 (경찰로 들어와요)', () => shareLink('Street Heat', `${NET.name}님을 잡으러 오세요`, linkTo({ country: k, ...hereRoom(), with: NET.name, side: 'cop' }))); add(NET.side === 'cop' ? '경찰 진영에서 나오기' : '경찰 진영으로 바꾸기', () => { NET.side === 'cop' ? copOff() : copOn(); renderNetList(); });
 };
 // ---------- 체포 엽서: 내 캐릭터를 따로 찍어 종이에 앉힌다 ----------
 const CARD_FRAMES = { plain: { n: '종이', bg: '#f5eedd', ink: '#1c1a17', a: '#b8301a' }, blossom: { n: '벚꽃', bg: '#f7dfe4', ink: '#3a1d2a', a: '#b3426a' }, dune: { n: '사막 노을', bg: '#e7b877', ink: '#3a1a10', a: '#8f2a14' }, noir: { n: '밤 필름', bg: '#1c1a17', ink: '#f5eedd', a: '#e0b04a' }, gold: { n: '금박', bg: '#efe2b8', ink: '#33270e', a: '#9a6f14' }, mint: { n: '민트 우표', bg: '#cfe6db', ink: '#12322a', a: '#1e6b57' } };
@@ -75,8 +77,8 @@ const onArrestSH = onArrest;
 onArrest = function(){ onArrestSH(); JAIL.mug.name = NET.name; dailyEvent('jail', 1); };
 function openCard(){
   const M = JAIL.mug; if (!M) return notify('아직 체포된 적이 없어요. 체포되면 엽서가 나와요', 3); const L = uiSheet('svc', '체포 엽서'), im = uiEl('img', 'card'); im.alt = `${nameOf(M.key)}에서 별 ${M.st}개로 체포된 엽서`; const draw = () => { SH.card = mugCard(M, SH.frame); im.src = SH.card.toDataURL('image/jpeg', .9); }; draw(); L.append(im); const R = uiEl('div', 'chips');
-  for (const k in CARD_FRAMES){ const own = hasCos('frame', k), b = uiEl('button', SH.frame === k ? 'on' : '', CARD_FRAMES[k].n + (own ? '' : ' (잠김)')); b.addEventListener('click', () => { if (!own) return notify('꾸미기 가게에서 여는 방법을 볼 수 있어요', 2.5); SH.frame = k; saveLocal(); draw(); for (const q of R.children) q.className = ''; b.className = 'on'; }); R.append(b); } L.append(R);
-  const go = uiEl('button', 'rp-go', '친구에게 보내기'); go.addEventListener('click', () => sendCard(SH.card, `${nameOf(M.key)}에서 별 ${M.st}개로 체포됐어요. 구하러 와 줘요!`, linkTo({ country: M.key, rescue: NET.name, room: NET.on ? NET.ch : 0 }), 'street-heat-arrest.jpg')); L.append(go);
+  for (const k in CARD_FRAMES){ const own = hasCos('frame', k), b = uiEl('button', SH.frame === k ? 'on' : '', CARD_FRAMES[k].n + (own ? '' : ' (잠김)')); b.addEventListener('click', () => { if (!own) return notify('꾸미기 상점에서 여는 방법을 볼 수 있어요', 2.5); SH.frame = k; saveLocal(); draw(); for (const q of R.children) q.className = ''; b.className = 'on'; }); R.append(b); } L.append(R);
+  const go = uiEl('button', 'rp-go', '친구에게 보내기'); go.addEventListener('click', () => sendCard(SH.card, `${nameOf(M.key)}에서 별 ${M.st}개로 체포됐어요. 구하러 와 줘요!`, linkTo({ country: M.key, rescue: NET.name, ...hereRoom() }), 'street-heat-arrest.jpg')); L.append(go);
 }
 // 파일 저장: 클로드 아티팩트 안에서는 창이 저장을 물어보고, 웹사이트에서는 바로 내려받는다. 거절하면 null
 let DL = null; if (window.claude && typeof window.claude.use === 'function') window.claude.use('downloads').then(d => { DL = d; }, () => {});
@@ -106,7 +108,7 @@ function shoot(){
   SH.card = c; togglePhoto(false); const L = uiSheet('svc', '사진 엽서'), im = uiEl('img', 'card'); im.alt = `${R[0]}에서 찍은 사진 엽서`; im.src = c.toDataURL('image/jpeg', .9); L.append(im); const go = uiEl('button', 'rp-go', '친구에게 보내기'), key = LOOT.here || 'home'; go.addEventListener('click', () => sendCard(c, `${R[0]}에서 찍었어요`, linkTo({ country: key }), 'street-heat-photo.jpg')); L.append(go); dailyEvent('photo', 1);
 }
 const phoneAppsSH = phoneApps;
-phoneApps = function(){ return [...phoneAppsSH(), ['수첩', '체포 엽서', () => { closeUI(); setTimeout(openCard, 60); }], ['수첩', '사진 찍기', () => { closeUI(); setTimeout(() => togglePhoto(true), 60); }], ['수첩', '친구 초대 링크', () => { closeUI(); const k = LOOT.here || 'home'; shareLink('Street Heat', NET.on ? `${NET.name}님이 ${nameOf(k)}에서 기다려요` : `${nameOf(k)}에서 시작하는 Street Heat`, linkTo(NET.on ? { country: k, room: NET.ch, with: NET.name } : { country: k })); }]]; };
+phoneApps = function(){ return [...phoneAppsSH(), ['수첩', '체포 엽서', () => { closeUI(); setTimeout(openCard, 60); }], ['수첩', '사진 찍기', () => { closeUI(); setTimeout(() => togglePhoto(true), 60); }], ['수첩', '친구 초대 링크', () => { closeUI(); const k = LOOT.here || 'home'; shareLink('Street Heat', NET.on ? `${NET.name}님이 ${nameOf(k)}에서 기다려요` : `${nameOf(k)}에서 시작하는 Street Heat`, linkTo(NET.on ? { country: k, ...hereRoom(), with: NET.name } : { country: k })); }]]; };
 const extrasInitSH = extrasInit;
 extrasInit = function(d){ extrasInitSH(d); if (d && CARD_FRAMES[d.fr]) SH.frame = d.fr; };
 const extraSnapSH = extraSnap;

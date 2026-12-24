@@ -19,24 +19,25 @@ fxMuzzle = function(p, big){ if (!BD.silent) fxMuzzleBD(p, big); };
 playerShoot = function(w){ BD.silent = !!w.silent; if (w.silent) sfx('whoosh'); try { playerShootBD(w); } finally { BD.silent = false; } };
 // ---------- 암거래상: 대표 네 나라 공항 옆 검은 밴 ----------
 function buildDealers(){
-  const g = new GeoBuilder(); for (const [k, w, price, an, ap] of [['jp', 'shuriken', 4000, 16, 200], ['eg', 'flare', 4500, 8, 240], ['us', 'magnum', 5000, 12, 260], ['home', 'bow', 6000, 10, 300]]){
+  const g = new GeoBuilder(), lg = new GeoBuilder(), GUNS_AT = { jp: ['shuriken', 4000, 16, 200], eg: ['flare', 4500, 8, 240], us: ['magnum', 5000, 12, 260], home: ['bow', 6000, 10, 300] }; BD.price = {}; for (const k in GUNS_AT) BD.price[GUNS_AT[k][0]] = GUNS_AT[k][1];
+  for (const k of WKEY){ const [w, , an, ap] = GUNS_AT[k] || [];
     const a = airOf(k); if (!a) continue; const x = a.tx - 10, z = a.tz + 27; gBox(g, 2.3, 1.5, 5, x, 1.25, z, 0x1f2226); gBox(g, 2.2, .7, 2.6, x, 2.3, z - .9, 0x1f2226); gBox(g, 2, .55, .06, x, 2.25, z - 2.22, 0x8fb4c4); for (const [u, v] of [[-1, -1.6], [1, -1.6], [-1, 1.6], [1, 1.6]]) gCyl(g, .42, .42, .3, x + u, .42, z + v, 0x14151a, 14, 0, 0, Math.PI / 2);
     gBox(g, 1.9, 1.3, .08, x, 1.4, z + 2.53, 0x54331f); gBox(g, 1.5, .8, .9, x + .1, .4, z + 3.6, 0x6b4a2a); gBox(g, 1.6, .06, 1, x + .1, .83, z + 3.6, 0x8a5f3c); gBox(g, .9, .5, .6, x - 1.4, .25, z + 3.9, 0x54402c); gBox(g, .8, .06, .2, x + .1, .9, z + 3.5, 0xb8bec6); xbox(x - 1.2, x + 1.2, z - 2.5, z + 2.5, 2.4);
-    BD.deals.push({ k, x: x + .1, z: z + 4.6, h: null }); const W0 = WEAPONS[w]; addInter(x + .1, z + 5.8, () => player.weapons[w] ? `암거래상 · ${W0.name} 탄약 ${an}발 $${ap}` : `암거래상 · ${W0.name} ${won(price)}`, () => { const P = player, own = P.weapons[w], pr = own ? ap : price; if (P.money < pr) return notify(`${won(pr)}이 필요해요`, 2); P.money -= pr; sfx('cash'); if (own){ own.ammo += an; notify(`${W0.name} 탄약 ${an}발을 샀어요`, 2); } else { P.weapons[w] = { clip: W0.clip, ammo: W0.start }; swapWeapon(w); showBanner(W0.name, `${W0.d} · 다른 나라로 가져가면 밀수품이에요`, 'win'); achieve('smug'); } updateHUD(true); saveLocal(); }, 0xb06a3c, 2.8); }
-  const m = new THREE.Mesh(g.build(), LM_MAT); m.castShadow = m.receiveShadow = true; scene.add(m);
+    for (let i = 0; i < 9; i++){ const t = i / 8, bx = x - 1.5 + t * 3.2, by = 2.62 - Math.sin(t * Math.PI) * .34; lg.add(sphG(.075, 6, 5), M4(bx, by, z + 4.3), col(i % 3 === 1 ? 0xff7a50 : 0xffffff)); } for (const s of [-1.5, 1.7]) gBox(g, .07, 2.7, .07, x + s, 1.35, z + 4.3, 0x3a2c1e);
+    BD.deals.push({ k, x: x + .1, z: z + 4.6, h: null }); addInter(x + .1, z + 5.8, () => openAt('market', k) ? `${nameOf(k)} 암시장` : '암시장 (밤 8시에 열어요)', () => openMarket(k, w, an, ap), 0xb06a3c, 2.8); }
+  const m = new THREE.Mesh(g.build(), LM_MAT); m.castShadow = m.receiveShadow = true; scene.add(m); scene.add(new THREE.Mesh(lg.build(), nightMat(0xffc27a, 1.7)));
 }
 ACH.push(['smug', '비밀 거래', '암거래상에게서 무기 사기'], ['bribe', '두둑한 봉투', '심사관에게 뇌물 주기'], ['ram', '차단기 파괴자', '국경 차단기를 차로 들이받기'], ['interpol', '인터폴도 놓친 사람', '인터폴의 기습에서 달아나기'], ['radar', '레이더 아래로', '전투기로 들키지 않고 다른 나라에 들어가기'], ['fleet', '바다의 밀입국자', '전함으로 다른 나라 해안에 닿기'], ['drop', '하늘에서 떨어진 손님', '우주선으로 대륙에 내려오기']);
 // ---------- 심사: 밀수 무기나 미입금 현금이 있으면 걸릴 수 있다 ----------
 const contra = to => WORDER.filter(k => player.weapons[k] && WEAPONS[k].from && WEAPONS[k].from !== to), foulSky = () => ENV.rain > .4 || UPW.fog > .4 || (UPW.sand || 0) > .4;
-const riskOf = to => { const n = contra(to).length, c = LOOT.amt > 0 && LOOT.from !== to ? 1 : 0; return n + c ? clamp(.48 + .12 * (n + c) - ENV.nightish * .2 - (foulSky() ? .14 : 0), .2, .9) : 0; };
+const riskOf = to => { const n = contra(to).length + (goodsOut(to).length ? 1 : 0), c = LOOT.amt > 0 && LOOT.from !== to ? 1 : 0; return n + c ? clamp(.48 + .12 * (n + c) - ENV.nightish * .2 - (foulSky() ? .14 : 0) + heatOf(to) * .0016 + dipOf(to) * .2, .15, .95) : 0; };
+// 걸리면 심사대에서 3초 안에 태연하게 답해야 한다 (91_bluff.js)
 function inspect(to, place, pass, crash){
   const r = riskOf(to); if (!r) return pass(false); if (rand() > r){ notify('심사관이 짐을 대충 보고 넘어갔어요', 3); return pass(true); }
-  const W0 = contra(to), cash = LOOT.amt > 0 && LOOT.from !== to, what = [...W0.map(k => WEAPONS[k].name), cash && `현금 ${won(LOOT.amt)}`].filter(Boolean).join(', '), fee = Math.round((300 + (cash ? LOOT.amt * .12 : 0) + W0.length * 400) / 50) * 50; sfx('star');
-  BD.pend = () => openSvc(place, `짐에서 ${J(what, '이')} 나왔어요. 심사관이 문을 막고 기다려요`, [
-    { name: '뇌물 주기', desc: '열 번에 여덟 번은 눈감아 줘요', price: fee, act: () => { BD.pend = null; if (rand() < .8){ notify('심사관이 봉투를 챙기고 문을 열어 줬어요', 3); achieve('bribe'); pass(true); } else { notify('이 심사관은 돈을 안 받아요!', 3); crash(2); } } },
-    { name: cash && W0.length ? '무기와 현금 일부 포기하기' : cash ? '현금 일부 포기하기' : '무기 버리기', desc: cash ? `미입금 현금의 30%${W0.length ? '와 밀수 무기' : ''}를 놓고 가요` : '밀수 무기를 놓고 가요', act: () => { BD.pend = null; for (const k of W0){ delete player.weapons[k]; if (player.cur === k){ player.cur = 'pistol'; swapWeapon(player.weapons.pistol ? 'pistol' : 'fists'); } } if (cash){ LOOT.amt = Math.round(LOOT.amt * .7); lootUI(); } updateHUD(true); pass(true); } },
-    { name: '총격 돌파', desc: '별 3개가 붙고 밀입국 도장이 찍혀요', act: () => { BD.pend = null; crash(3); } }]);
-  BD.pend();
+  const W0 = contra(to), G0 = goodsOut(to), cash = LOOT.amt > 0 && LOOT.from !== to, what = [cash && `현금 ${won(LOOT.amt)}`, ...W0.map(k => WEAPONS[k].name), ...G0.map(k => GOODS[k][0])].filter(Boolean).slice(0, 2).join(', '), fee = Math.round((300 + (cash ? LOOT.amt * .12 : 0) + (W0.length + G0.length) * 400) / 50) * 50;
+  const noGun = () => { for (const k of W0){ delete player.weapons[k]; if (player.cur === k){ player.cur = 'pistol'; swapWeapon(player.weapons.pistol ? 'pistol' : 'fists'); } } }, less = v => { LOOT.amt = Math.round(LOOT.amt * v); lootUI(); };
+  const o = { to, place, what, fee, pass, crash, kinds: { cash, gun: W0.length > 0, goods: G0.length > 0 }, drop: [cash ? '물건과 현금 30% 놓고 가기' : '물건 놓고 가기', () => { noGun(); for (const k of G0) delete SMG.bag[k]; if (cash) less(.7); updateHUD(true); }], lose: () => { if (cash) less(.8); else if (G0.length) SMG.bag[G0[0]] = Math.floor(SMG.bag[G0[0]] / 2); else noGun(); updateHUD(true); } };
+  BD.pend = () => bluffAsk(o); BD.pend();
 }
 function crashThrough(to, st, x, z){ for (let i = 0; i < 3; i++){ const a = i * 2.1 + rand(), h = armSoldier(spawnAs('army', 'cop', x + Math.cos(a) * 12, z + Math.sin(a) * 12, { route: false }), 'smg', 140); setHostile(h); } addHeat([1, 5, 12, 22][st], st); stampBlack(to, '심사대를 뚫고 들어갔어요'); showBanner('심사대 돌파', `${nameOf(to)} 경찰이 쫓아와요`, 'dead'); }
 // 항공권으로 도착: 심사를 통과하면 초록 도장
@@ -44,13 +45,13 @@ function arrive(k, a){ BD.air = true; setTimeout(() => { const st = BD.fleeing |
 // 육지 국경에서 $50을 내고 심사받기
 function borderAsk(b){ const to = LOOT.here === b.a ? b.b : b.a; setTimeout(() => inspect(to, b.name, () => { BORDER_OK.add(b.name); showBanner('입국 허가', '국경수비대: 통과하세요. 좋은 여행 되세요!', 'win'); stampIn(to); }, s => { b.smash = gameT + 45; crashThrough(to, s, b.x, b.z); }), 120); }
 // 차단기 들이받기
-function ramFrame(){ const P = player, c = P.inCar ? P.car : null; if (!c || c.t.fly || c.t.boat || Math.abs(c.vF) < 24) return; for (const b of BORDERS){ if (!b.gate || b.open || Math.hypot(c.x - b.x, c.z - b.z) > 13) continue; b.smash = gameT + 45; const i = XB.indexOf(b.gbox); if (i >= 0) XB.splice(i, 1); b.open = true; b.gate.rotation.z = .7; b.gate.rotation.x = .5;
+function ramFrame(){ const P = player, c = P.inCar ? P.car : null; if (!c || c.t.fly || c.t.boat || Math.abs(c.vF) < 24) return; for (const b of BORDERS){ if (!b.gate || b.open || Math.hypot(c.x - b.x, c.z - b.z) > 13) continue; b.smash = gameT + 45; xbDrop(b.gbox); b.open = true; b.gate.rotation.z = .7; b.gate.rotation.x = .5;
     carSparks(b.x, 1.2, b.z, c.vx / 20, c.vz / 20, 26); shake = 1; sfx('crash', b.x, b.z); JU.stop = .07; carDamage(c, 60, null); achieve('ram'); const to = LOOT.here === b.a ? b.b : b.a; addHeat(12, 3); stampBlack(to, '국경 차단기를 부쉈어요'); showBanner('차단기를 부쉈어요', `${b.name} · 별 3개`, 'dead'); } for (const b of BORDERS) if (b.gate && !b.open) b.gate.rotation.x = 0; }
 
 // ---------- 나라별 수배: 떠나면 그 나라에 남아 1분에 하나씩 식는다. 별 5개로 달아나면 인터폴이 기다린다 ----------
 function heatAt(k){ const q = BD.heat[k]; return q ? Math.max(0, q.s - Math.floor((gameT - q.t) / 60)) : 0; }
 function crossed(from, to){
-  const st = W.stars; BD.fleeing = st; if (from && st > 0){ BD.heat[from] = { s: st, t: gameT }; clearWanted(true); for (const h of humans) if (h.hostile && h.kind === 'cop'){ h.hostile = false; h.state = 'walk'; h.anim.aim = 0; h.anim.hold = null; assignRoute(h); } if (st < 5) notify(`${nameOf(from)} 수배 별 ${st}개는 거기 남았어요. 1분에 하나씩 식어요`, 4); }
+  clockTo(to); const st = W.stars; BD.fleeing = st; if (from && st > 0){ BD.heat[from] = { s: st, t: gameT }; clearWanted(true); for (const h of humans) if (h.hostile && h.kind === 'cop'){ h.hostile = false; h.state = 'walk'; h.anim.aim = 0; h.anim.hold = null; assignRoute(h); } if (st < 5) notify(`${nameOf(from)} 수배 별 ${st}개는 거기 남았어요. 1분에 하나씩 식어요`, 4); }
   lootCross(to); const back = heatAt(to); delete BD.heat[to]; if (back > 0) setTimeout(() => { addHeat(STAR_T[back - 1], back); notify(`${nameOf(to)}에서는 아직 별 ${back}개로 쫓기고 있어요`, 4); }, 1600); if (st >= 5) BD.amb = 7; onCross(from, to); BD.air = false; setTimeout(() => { BD.fleeing = 0; }, 4000);
 }
 function onCross(){ }
@@ -62,7 +63,7 @@ function interpol(){
 const heatKeep = () => Object.fromEntries(Object.keys(BD.heat).map(k => [k, heatAt(k)]).filter(q => q[1] > 0));
 function borderTick(dt){
   ramFrame(); if (BD.pend && !uiOpen && !paused) BD.pend(); if (BD.amb > 0){ BD.amb -= dt; if (BD.amb <= 0 && !ROOM.cur) interpol(); } if (BD.ambT && W.stars === 0 && !player.dead && !JAIL.on){ BD.ambT = 0; achieve('interpol'); showBanner('인터폴을 따돌렸어요', '한동안은 조용할 거예요', 'win'); }
-  BD.t = (BD.t || 0) - dt; if (BD.t > 0) return; BD.t = .7; const p = nowPos(); for (const q of BD.deals){ const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < 70 && !q.h){ const h = q.h = spawnAs('guard', 'civ', q.x, q.z, { route: false }); h.president = true; h.state = 'pres'; h.mission = 'deal'; h.yaw = 0; } else if (d > 130 && q.h){ q.h.mission = null; q.h.president = false; q.h = null; } if (q.h && (q.h.dead || !humans.includes(q.h))) q.h = d < 130 ? q.h : null; }
+  BD.t = (BD.t || 0) - dt; if (BD.t > 0) return; BD.t = .7; const p = nowPos(); for (const q of BD.deals){ const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < 70 && !q.h && openAt('market', q.k)){ const h = q.h = spawnAs('guard', 'civ', q.x, q.z, { route: false }); h.president = true; h.state = 'pres'; h.mission = 'deal'; h.yaw = 0; } else if (d > 130 && q.h){ q.h.mission = null; q.h.president = false; q.h = null; } if (q.h && (q.h.dead || !humans.includes(q.h))) q.h = d < 130 ? q.h : null; }
 }
 const extrasInitBD = extrasInit;
 extrasInit = function(d){ extrasInitBD(d); buildDealers(); if (d && d.heat) for (const k in d.heat) BD.heat[k] = { s: d.heat[k] | 0, t: 0 }; };

@@ -58,7 +58,7 @@ const ABROAD = [
   { key: 'ke', cont: '아프리카', name: '케냐', greet: 'Jambo! (잠보)', desc: '넓은 초원 사바나', culture: '아카시아 나무가 선 초원과 기린·코끼리·얼룩말의 나라예요.',
     land: { x0: -21000, x1: -15000, z0: 4000, z1: 10500 }, ground: 0xc8b464, beach: 0xdcca96, mc: '#b4a050', tree: 'acacia', nt: 130,
     cities: [{ id: 24, name: '사바나 타운', cx: -17000, cz: 8500, n: 5, theme: 'sub', sub: '케냐 · 초원의 마을' }],
-    ap: { name: '사바나 공항', x: -15600, z: 5400 }, lm: { k: 'safari', x: -18800, z: 6600, name: '사파리 캠프와 눈 덮인 산' }, an: [['giraffe', 7, -19200, 7400, 700], ['elephant', 5, -18400, 5600, 600], ['zebra', 9, -19600, 8800, 600]], food: ['냐마초마', '숯불에 구운 고기를 옥수수 반죽과 먹어요', 20] },
+    ap: { name: '사바나 공항', x: -15600, z: 5400 }, lm: { k: 'safari', x: -18800, z: 6600, name: '사파리 캠프와 눈 덮인 산' }, an: [['giraffe', 7, -19200, 7400, 700], ['elephant', 5, -18400, 5600, 600], ['zebra', 9, -19600, 8800, 600], ['lion', 5, -18900, 7950, 260]], food: ['냐마초마', '숯불에 구운 고기를 옥수수 반죽과 먹어요', 20] },
   // ---- 오세아니아 ----
   { key: 'au', cont: '오세아니아', name: '호주', greet: "G'day! (그다이)", desc: '붉은 흙의 아웃백', culture: '붉은 사막 한가운데 거대한 바위와 캥거루의 나라예요.',
     land: { x0: 3500, x1: 9500, z0: 10500, z1: 16500 }, ground: 0xc8743c, beach: 0xe6cf9a, mc: '#b4643a', tree: 'euca', nt: 120,
@@ -255,40 +255,6 @@ const TREES = {
   jungle(g, x, z, s){ gCyl(g, .4 * s, .5 * s, 5 * s, x, 2.5 * s, z, 0x5a3e28, 6); gSph(g, x, 6 * s, z, 3.4 * s, 2.6 * s, 3.4 * s, 0x2f6b2a, 8); gSph(g, x + 2 * s, 5 * s, z - 1 * s, 2.2 * s, 2 * s, 2.2 * s, 0x3a7a30, 7); },
 };
 
-// ---------- 동물 ----------
-const ANIM_GEO = {
-  camel(g){ const C = 0xc8a26a; gSph(g, 0, 1.9, 0, .55, .6, 1.1, C); gSph(g, 0, 2.55, -.1, .42, .45, .5, C); gBeam(g, 0, 2.2, .8, 0, 2.95, 1.35, .32, C); gSph(g, 0, 3, 1.5, .22, .22, .42, C); for (const [a, b] of [[-.32, -.7], [.32, -.7], [-.32, .7], [.32, .7]]) gBox(g, .18, 1.6, .18, a, .8, b, C); },
-  giraffe(g){ const C = 0xd9a54a, D = 0x8a5a2a; gSph(g, 0, 2.3, 0, .5, .55, .95, C); gBeam(g, 0, 2.5, .7, 0, 4.6, 1.2, .32, C); gSph(g, 0, 4.75, 1.35, .2, .22, .42, C); for (let k = 0; k < 6; k++) gSph(g, (k % 2 ? .45 : -.45), 2.3 + (k % 3 - 1) * .2, -.5 + k * .2, .12, .12, .12, D, 6); for (const [a, b] of [[-.3, -.6], [.3, -.6], [-.3, .6], [.3, .6]]) gBox(g, .16, 2.1, .16, a, 1.05, b, C); },
-  elephant(g){ const C = 0x8a8a8a; gSph(g, 0, 2.1, 0, 1.1, 1, 1.55, C); gSph(g, 0, 2.5, 1.65, .72, .72, .72, C); for (const s of [-1, 1]){ gBox(g, .1, 1.1, .9, s * .78, 2.5, 1.45, 0x7a7a7a, 0, s * .4); gCone(g, .1, .7, s * .3, 1.9, 2.2, 0xf2efe6, 6); } gBeam(g, 0, 2.2, 2.2, 0, .5, 2.5, .3, C); for (const [a, b] of [[-.55, -.85], [.55, -.85], [-.55, .85], [.55, .85]]) gCyl(g, .3, .3, 1.5, a, .75, b, C, 8); },
-  zebra(g){ const W = 0xf2f2f2, K = 0x1a1a1a; gSph(g, 0, 1.3, 0, .4, .45, .8, W); for (let k = 0; k < 5; k++) gBox(g, .84, .2, .1, 0, 1.45, -.5 + k * .25, K); gBeam(g, 0, 1.4, .6, 0, 2.05, .95, .26, W); gSph(g, 0, 2.05, 1.1, .17, .2, .36, K); for (const [a, b] of [[-.22, -.5], [.22, -.5], [-.22, .5], [.22, .5]]) gBox(g, .13, 1.1, .13, a, .55, b, W); },
-  kangaroo(g){ const C = 0xb5764a; gSph(g, 0, 1.15, 0, .36, .58, .4, C); gSph(g, 0, 1.85, .22, .16, .2, .26, C); for (const s of [-1, 1]){ gBox(g, .06, .22, .06, s * .08, 2.05, .18, C); gBox(g, .14, .1, .5, s * .15, .06, .12, C); } gBeam(g, 0, .9, -.3, 0, .1, -1.3, .16, C); },
-  penguin(g){ gSph(g, 0, .45, 0, .28, .42, .26, 0x1a1a1f); gSph(g, 0, .43, .09, .22, .36, .18, 0xf4f4f4); gSph(g, 0, .9, 0, .17, .17, .17, 0x1a1a1f); g.add(coneG(.05, .16, 6), M4(0, .88, .2, Math.PI / 2, 0, 0), col(0xf08a24)); for (const s of [-1, 1]) gBox(g, .1, .03, .14, s * .08, .02, .06, 0xf08a24); },
-  llama(g){ const C = 0xe8dcc6; gSph(g, 0, 1.35, 0, .38, .42, .75, C); gBeam(g, 0, 1.5, .5, 0, 2.3, .62, .24, C); gSph(g, 0, 2.38, .76, .15, .17, .3, C); for (const s of [-1, 1]) gBox(g, .05, .2, .05, s * .07, 2.55, .68, C); for (const [a, b] of [[-.2, -.5], [.2, -.5], [-.2, .5], [.2, .5]]) gBox(g, .13, 1.1, .13, a, .55, b, C); },
-  panda(g){ const W = 0xf4f4f0, K = 0x1a1a1a; gSph(g, 0, .8, 0, .6, .55, .8, W); gBox(g, 1.15, .6, .45, 0, .9, .3, K); gSph(g, 0, 1.2, .78, .38, .36, .36, W); for (const s of [-1, 1]){ gSph(g, s * .26, 1.5, .78, .11, .11, .08, K, 6); gSph(g, s * .13, 1.24, 1.08, .08, .1, .05, K, 6); } for (const [a, b] of [[-.32, -.45], [.32, -.45], [-.32, .45], [.32, .45]]) gCyl(g, .2, .2, .6, a, .3, b, K, 8); },
-  deer(g){ const C = 0x9a6a3a; gSph(g, 0, 1.05, 0, .28, .3, .62, C); gBeam(g, 0, 1.15, .45, 0, 1.6, .7, .18, C); gSph(g, 0, 1.66, .84, .12, .13, .24, C); for (let k = 0; k < 6; k++) gSph(g, (k % 2 ? .18 : -.18), 1.1, -.3 + k * .12, .05, .05, .05, 0xf2e6cc, 5); for (const [a, b] of [[-.17, -.45], [.17, -.45], [-.17, .45], [.17, .45]]) gBox(g, .08, .9, .08, a, .45, b, C); },
-};
-const HERDS = [];
-const ANIM_SPD = { camel: 1.6, giraffe: 2, elephant: 1.4, zebra: 3, kangaroo: 4, penguin: .7, llama: 1.6, panda: .6, deer: 2.2 };
-function buildHerd(kind, n, hx, hz, R, mat){
-  const g = new GeoBuilder(); ANIM_GEO[kind](g); const m = new THREE.InstancedMesh(g.build(), mat, n); m.frustumCulled = false; m.castShadow = true; scene.add(m);
-  const list = []; for (let i = 0; i < n; i++){ let x = hx, z = hz; for (let t = 0; t < 20; t++){ x = hx + RR(-R, R); z = hz + RR(-R, R); if (onLand(x, z, 8) && !gridAt(x, z, 20)) break; } list.push({ x, z, yaw: rand() * 6.28, sp: 0, t: RR(0, 4), ph: rand() * 6 }); }
-  const H = { kind, m, list, hx, hz, R }; HERDS.push(H); herdSync(H, 0); return H;
-}
-const _hd = new THREE.Object3D();
-function herdSync(H, dt){
-  for (let i = 0; i < H.list.length; i++){ const a = H.list[i]; a.ph += dt * (a.sp > .1 ? 6 : 1.5);
-    const hop = H.kind === 'kangaroo' && a.sp > .1 ? Math.abs(Math.sin(a.ph)) * .7 : 0, bob = H.kind === 'kangaroo' ? 0 : Math.sin(a.ph) * .03 * (a.sp > .1 ? 1 : .3);
-    _hd.position.set(a.x, groundY(a.x, a.z) + hop + bob, a.z); _hd.rotation.set(0, a.yaw, H.kind === 'penguin' && a.sp > .1 ? Math.sin(a.ph) * .15 : 0); _hd.updateMatrix(); H.m.setMatrixAt(i, _hd.matrix); }
-  H.m.instanceMatrix.needsUpdate = true;
-}
-function herdFrame(dt, px, pz){
-  for (const H of HERDS){ if (Math.abs(H.hx - px) > H.R + 900 || Math.abs(H.hz - pz) > H.R + 900) continue; const V = ANIM_SPD[H.kind];
-    for (const a of H.list){ const dp = Math.hypot(a.x - px, a.z - pz);
-      if (dp < 14 && H.kind !== 'elephant'){ a.yaw = Math.atan2(a.x - px, a.z - pz); a.sp = V * 2.6; a.t = 2; }
-      else { a.t -= dt; if (a.t < 0){ a.t = RR(3, 8); if (rand() < .45) a.sp = 0; else { const tx = H.hx + RR(-H.R, H.R), tz = H.hz + RR(-H.R, H.R); a.yaw = Math.atan2(tx - a.x, tz - a.z); a.sp = V * RR(.7, 1.1); } } }
-      if (a.sp > 0){ const nx = a.x + Math.sin(a.yaw) * a.sp * dt, nz = a.z + Math.cos(a.yaw) * a.sp * dt; if (onLand(nx, nz, 6) && !gridAt(nx, nz, 10) && !bldNearAny(nx, nz)){ a.x = nx; a.z = nz; } else { a.yaw += Math.PI * RR(.6, 1.4); a.t = RR(1, 3); } } }
-    herdSync(H, dt); }
-}
 const _bnA = [], bldNearAny = (x, z) => { bldNear(x, z, _bnA); return _bnA.some(B => x > B.x0 - 1 && x < B.x1 + 1 && z > B.z0 - 1 && z < B.z1 + 1); };
 
 // ---------- 공항 ----------
@@ -347,11 +313,11 @@ function photoSpot(A, x, z){
   addInter(x, z, `${A.lm.name} 사진 찍기`, () => { showCenter(`${A.lm.name}`, `${A.name} · ${A.culture}`, 'win', 3.2); sfx('mission');
     if (!PHOTO_GOT.has(A.key)){ PHOTO_GOT.add(A.key); player.money += 200; notify(`관광 사진 ${PHOTO_GOT.size}/${ABROAD.length} · +$200`, 2.5); if (PHOTO_GOT.size >= 8) achieve('photo8'); } }, 0xff7ad9, 3);
 }
-const LM_PHOTO = { statue: [0, 20], stepPyr: [0, 44], terraces: [0, 80], sugarloaf: [-420, 330], clock: [0, 18], eiffel: [0, 34], colosseum: [0, 70], onion: [0, 30], japan: [-20, 10], wall: [0, 18], taj: [26, 70], pyramids: [150, 70], safari: [0, 34], monolith: [0, 170], bungalow: [0, -14], station: [10, -16] };
+const LM_PHOTO = { statue: [0, 20], stepPyr: [0, 44], terraces: [0, 80], sugarloaf: [-420, 330], clock: [0, 18], eiffel: [0, 34], colosseum: [0, 70], onion: [0, 30], japan: [-20, 10], wall: [0, 18], taj: [26, 70], pyramids: [150, 70], safari: [0, 34], monolith: [70, 410], bungalow: [0, -14], station: [10, -16] };
 // ---------- 세계 만들기 ----------
 function buildAbroad(){
   const W = CITY.water; if (W){ const wx = WB.x1 - WB.x0, wz = WB.z1 - WB.z0; W.geometry.dispose(); W.geometry = new THREE.PlaneGeometry(wx, wz); W.position.set((WB.x0 + WB.x1) / 2, -1.2, (WB.z0 + WB.z1) / 2); const n = W.material.normalMap; if (n) n.repeat.set(wx / 150, wz / 150); }
-  const rock = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true }), tmat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9 }), amat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9 });
+  const rock = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true }), tmat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9 });
   for (const A of ABROAD){
     const L = A.land, g = new GeoBuilder(), w = L.x1 - L.x0, d = L.z1 - L.z0, cx = (L.x0 + L.x1) / 2, cz = (L.z0 + L.z1) / 2;
     g.add(boxG(w + 70, 4, d + 70), M4(cx, -2.6, cz), col(A.beach)); g.add(boxG(w, 4, d), M4(cx, -2.03, cz), col(A.ground));
@@ -361,14 +327,14 @@ function buildAbroad(){
     const po = LM_PHOTO[A.lm.k] || [0, 30]; photoSpot(A, A.lm.x + po[0], A.lm.z + po[1]); A.photo = { x: A.lm.x + po[0], z: A.lm.z + po[1] };
     const c0 = A.cities[0]; if (c0) buildStall(A, c0.cx, c0.cz + c0.n * 40 + 34); else buildStall(A, A.lm.x - 10, A.lm.z - 24);
     buildCountryMore(A, ap);
-    if (A.tree && A.nt){ const tg = new GeoBuilder(), r = mulberry32(991 + A.land.x0 | 0); let placed = 0;
+    if (A.tree && A.nt){ const tgs = new Map(), r = mulberry32(991 + A.land.x0 | 0), tgAt = (x, z) => { const k = Math.floor((x - L.x0) / w * 4) * 4 + Math.floor((z - L.z0) / d * 4); let g = tgs.get(k); if (!g) tgs.set(k, g = new GeoBuilder()); return g; }; let placed = 0;   // 칸마다 나눠 담아 안 보이는 숲은 그리지 않는다
       for (let t = 0; t < A.nt * 6 && placed < A.nt; t++){ const x = L.x0 + 40 + r() * (w - 80), z = L.z0 + 40 + r() * (d - 80);
         if (gridAt(x, z, 40) || Math.hypot(x - A.lm.x, z - A.lm.z) < 260 || (x > ap.x - 60 && x < ap.x + 140 && Math.abs(z - ap.z) < RW_HALF + 60) || Math.hypot(x - A.photo.x, z - A.photo.z) < 30 || mountY(x, z) > -1 || A.res.some(q => Math.hypot(x - q.x, z - q.z) < q.r)) continue;
         if (A.lm.k === 'wall' && Math.abs(z - (-11300 + Math.sin(x * .004) * 90)) < 20) continue;
-        TREES[A.tree](tg, x, z, .9 + r() * .6); placed++; xbox(x - .6, x + .6, z - .6, z + .6, 6);
-        if (r() < .5){ const x2 = x + RR(-12, 12), z2 = z + RR(-12, 12); if (!gridAt(x2, z2, 40) && !A.res.some(q => Math.hypot(x2 - q.x, z2 - q.z) < q.r)){ TREES[A.tree](tg, x2, z2, .8 + r() * .5); xbox(x2 - .5, x2 + .5, z2 - .5, z2 + .5, 6); } } }
-      const tm = new THREE.Mesh(tg.build(), tmat); tm.castShadow = true; scene.add(tm); }
-    for (const [k, n, hx, hz, R] of A.an) buildHerd(k, n, hx, hz, R, amat);
+        TREES[A.tree](tgAt(x, z), x, z, .9 + r() * .6, true); placed++; xbox(x - .6, x + .6, z - .6, z + .6, 6);
+        if (r() < .5){ const x2 = x + RR(-12, 12), z2 = z + RR(-12, 12); if (!gridAt(x2, z2, 40) && !A.res.some(q => Math.hypot(x2 - q.x, z2 - q.z) < q.r)){ TREES[A.tree](tgAt(x2, z2), x2, z2, .8 + r() * .5, true); xbox(x2 - .5, x2 + .5, z2 - .5, z2 + .5, 6); } } }
+      for (const tg of tgs.values()){ const tm = new THREE.Mesh(tg.build(), tmat); tm.castShadow = true; scene.add(tm); } }
+    for (const [k, n, hx, hz, R] of A.an) buildHerd(k, n, hx, hz, R);
   }
   const h = findRunway([[1500, -1450], [-1500, -1450], [2300, -1500], [-2300, -1500], [1400, -3600], [-1200, -3700]]);
   if (h) buildAirport({ name: '하버 국제공항', x: h.x, z: h.z }, true);
@@ -379,7 +345,7 @@ function buildAbroad(){
 // ---------- 항공권 ----------
 function openTicket(from){
   const P = player; if (P.inCar) return;
-  const L = uiSheet('ticket', '항공권', true); L.append(uiEl('p', '', `${from.name}에서 출발해요. ${W.stars > 0 ? `수배 중이라 가짜 여권 값이 붙어요 (표 값의 ${W.stars * 40}%). ` : ''}${P.money < 1600 ? '돈이 모자라면 추천 거리에서 AI의 1위를 맞혀 보세요. 한 문제에 $300씩 받아요.' : '표를 사면 바로 날아가요.'}`));
+  const L = uiSheet('ticket', '항공권', true); L.append(uiEl('p', '', `${from.name}에서 출발해요. ${W.stars > 0 ? `수배 중이라 가짜 여권 값이 붙어요 (표 값의 ${W.stars * 40}%). ` : ''}${P.money < 1600 ? ED === 'game' ? '돈이 모자라면 은행이나 길가의 현금인출기를 노려 보세요.' : '돈이 모자라면 추천 거리에서 AI의 1위를 맞혀 보세요. 한 문제에 $300씩 받아요.' : '표를 사면 바로 날아가요.'}`));
   const row = (A, cn, sub, key) => { const dist = Math.hypot(A.x - from.x, A.z - from.z), price = Math.round((800 + dist * .1) * (1 + W.stars * .4) / 50) * 50;
     return uiRow(cn, `${sub} · ${(dist / 1000).toFixed(1)}km`, '$' + price.toLocaleString(), P.money < price, () => { if (P.money < price) return; P.money -= price; closeUI(); flyTo(A, cn, price); }, rankLine(key)); };
   const home = AIRPORTS.find(a => a.home), part = (t, rows) => { const s = uiEl('section'); s.append(uiEl('h3', '', t), ...rows); L.append(s); };
@@ -396,7 +362,7 @@ function flyTo(A, cn, price){
     for (const h of ALLIES){ h.hidden = true; h.group.visible = false; }
     updateChunks(true); radarRefresh(true); updateHUD(true);
     setTimeout(() => f.classList.remove('on'), 400); const C = ABROAD.find(q => q.apObj === A);
-    showBanner(`${cn} 도착!`, C ? `${C.greet} · ${A.name}` : `${A.name}${price ? ` · -$${price.toLocaleString()}` : ''}`, 'win');
+    showBanner(`${cn} 도착!`, C ? `${C.greet.split(' (')[0]} ${arriveSay(C.key)}` : arriveSay('home'), 'win');
     if (C) markVisit(C); achieve('flyer'); arrive(C ? C.key : 'home', A); saveLocal();
   }, 2200);
 }

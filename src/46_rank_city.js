@@ -18,8 +18,8 @@ function paintRank(q, W, H, k, i, tall){
 }
 // 순위가 없는 나라나 아직 받지 못했을 때는 추천 거리를 알리는 포스터
 function paintInvite(q, W, H, tall){
-  q.fillStyle = '#b8301a'; q.fillRect(0, 0, W, H); q.fillStyle = '#fff8ea'; q.textAlign = 'left'; const T = tall ? ['떠나기 전에', '추천 거리를', '걸어 보세요'] : ['떠나기 전에', '추천 거리를 걸어 보세요'];
-  T.forEach((t, i) => artFit(q, t, W * .08, H * (tall ? .2 + i * .14 : .3 + i * .3), W * .84, H * (tall ? .12 : .24), true)); artFit(q, '일본, 미국, 우리나라 세 곳에 있어요', W * .08, H * (tall ? .72 : .84), W * .84, H * (tall ? .05 : .09));
+  q.fillStyle = '#b8301a'; q.fillRect(0, 0, W, H); q.fillStyle = '#fff8ea'; q.textAlign = 'left'; const T = PAGE_SOLO ? tall ? ['심사관 앞에서는', '심박수를', '지키세요'] : ['심사관 앞에서는', '심박수를 지키세요'] : tall ? ['떠나기 전에', '추천 거리를', '걸어 보세요'] : ['떠나기 전에', '추천 거리를 걸어 보세요'];
+  T.forEach((t, i) => artFit(q, t, W * .08, H * (tall ? .2 + i * .14 : .3 + i * .3), W * .84, H * (tall ? .12 : .24), true)); artFit(q, PAGE_SOLO ? '초록 칸일 때 대답하면 그냥 지나가요' : '일본, 미국, 우리나라 세 곳에 있어요', W * .08, H * (tall ? .72 : .84), W * .84, H * (tall ? .05 : .09));
 }
 // 식당 벽에 거는 순위판
 function rankBoard(q, W, H, k, key){ let i = rankAt(k, key); if (i < 0) i = rankOk(k)[0] ?? -1; if (i < 0){ const A = roomA(); return paperBoard(q, W, H, `${A.name}에서 가 볼 곳`, [[A.lm && A.lm.k !== 'none' ? A.lm.name : A.desc], ...A.cities.slice(0, 2).map(c => [c.name])]); } paintRank(q, W, H, k, i, false); }
@@ -34,7 +34,7 @@ function rankPosters(){
     const paint = (q, W, H) => { const i = rankFor(k, s.x, s.z); if (i < 0) paintInvite(q, W, H, true); else paintRank(q, W, H, k, i, true); };
     REC.signs.push({ x: s.x - .86, y: 1.52, z: s.z - 1, ry: 0, w: 1.5, h: 2, pw: 384, ph: 512, paint, far: 80 }, { x: s.x + .86, y: 1.52, z: s.z - 1.1, ry: Math.PI, w: 1.5, h: 2, pw: 384, ph: 512, paint, far: 80 }); }
   for (const b of CITY.roofs || []) REC.signs.push({ x: b.x, y: b.y, z: b.z, ry: b.ry, w: 11, h: 4.8, pw: 880, ph: 384, far: 240, paint: (q, W, H) => { const k = rankKey(b.g && b.g.abroad), i = rankFor(k, b.x + 40, b.z); if (i < 0) paintInvite(q, W, H, false); else paintRank(q, W, H, k, i, false); } });
-  RANKP.it = addInter(1e6, 1e6, () => { const p = RANKP.near, i = p ? rankFor(p.k, p.x, p.z) : -1; return i < 0 ? '추천 거리로 가기' : `${REC.d.cats[i].name} 순위 자세히 보기`; }, () => { const p = RANKP.near; if (!p) return; const i = rankFor(p.k, p.x, p.z); if (i < 0) return recStart(REC_AT[p.k] ? p.k : 'home'); rankOpen(p.k, i); }, 0xffb347, 2.4);
+  if (!PAGE_SOLO) RANKP.it = addInter(1e6, 1e6, () => { const p = RANKP.near, i = p ? rankFor(p.k, p.x, p.z) : -1; return i < 0 ? '추천 거리로 가기' : `${REC.d.cats[i].name} 순위 자세히 보기`; }, () => { const p = RANKP.near; if (!p) return; const i = rankFor(p.k, p.x, p.z); if (i < 0) return recStart(REC_AT[p.k] ? p.k : 'home'); rankOpen(p.k, i); }, 0xffb347, 2.4);
 }
 function rankFrame(dt){
   RANKP.t -= dt; if (RANKP.t > 0 || !RANKP.it) return; RANKP.t = .3; const P = player; let best = null, bd = 12; if (!P.inCar && !ROOM.cur) for (const s of RANKP.list){ const d = Math.hypot(s.x - P.pos.x, s.z + .3 - P.pos.z); if (d < bd){ bd = d; best = s; } }

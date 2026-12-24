@@ -332,4 +332,4 @@ updateTrafficLights = function(){
 const updateChunksC1 = updateChunks;
 updateChunks = function(force){ const before = chunkT; updateChunksC1(force);
   if (force || before <= 1){ const cx = camera.position.x, cz = camera.position.z, far = (scene.fog ? scene.fog.far : 450) + 80;
-    for (const g of NEWG) if (g.grp){ const dx = Math.max(g.x0 - cx, 0, cx - g.x1), dz = Math.max(g.z0 - cz, 0, cz - g.z1); g.grp.visible = Math.hypot(dx, dz) < far; } } };
+    for (const g of NEWG) if (g.grp){ const dx = Math.max(g.x0 - cx, 0, cx - g.x1), dz = Math.max(g.z0 - cz, 0, cz - g.z1); const d = Math.hypot(dx, dz); g.grp.visible = d < far; if (d < far + 120) aheadPush(g.grp); } } };

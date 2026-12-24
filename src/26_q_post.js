@@ -71,12 +71,15 @@ function ppSize(){
 function ppPass(mat, target){ PP.q.material = mat; renderer.setRenderTarget(target); renderer.render(PP.scene, PP.cam); }
 // 하늘은 예전 화면과 똑같이 보이도록 색 변환을 거꾸로 걸어 둔다
 (() => { const I = new THREE.Matrix3().set(.59719, .35458, .04823, .07600, .90834, .01566, .02840, .13383, .83777), O = new THREE.Matrix3().set(1.60475, -.53108, -.07367, -.10208, 1.10813, -.00605, -.00327, -.07276, 1.07602);
-  sky.material.uniforms.uInI.value.copy(I).invert(); sky.material.uniforms.uOutI.value.copy(O).invert(); })();
+  sky.material.uniforms.uInI.value.copy(I).invert(); sky.material.uniforms.uOutI.value.copy(O).invert(); PP.I = I; PP.O = O; })();
+// 안개에 묻힌 땅이 화면에서 어떤 색으로 보이는지 구해, 하늘 맨 아래를 그 색으로 잇는다. 지평선에 금이 가지 않는다
+const _fgv = V3(), _fgS = v => v <= .0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - .055;
+function fogSeen(){ const c = scene.fog.color, e = renderer.toneMappingExposure / .6, f = v => (v * (v + .0245786) - .000090537) / (v * (.983729 * v + .432951) + .238081); _fgv.set(c.r * e, c.g * e, c.b * e).applyMatrix3(PP.I); _fgv.set(f(_fgv.x), f(_fgv.y), f(_fgv.z)).applyMatrix3(PP.O); return sky.material.uniforms.uFogD.value.set(_fgS(clamp(_fgv.x, 0, 1)), _fgS(clamp(_fgv.y, 0, 1)), _fgS(clamp(_fgv.z, 0, 1))); }
 function ppActive(){ return PP.ok && !PP.fail && SET.q > 0; }
 const renderPP0 = render;
 render = function(){
   const on = ppActive(); renderer.info.autoReset = false; renderer.info.reset();
-  sky.material.uniforms.uLin.value = on ? 1 : 0; sky.material.uniforms.uExpo.value = renderer.toneMappingExposure;
+  sky.material.uniforms.uLin.value = on ? 1 : 0; sky.material.uniforms.uExpo.value = renderer.toneMappingExposure; fogSeen();
   if (!on){ renderPP0(); return; }
   try {
     ppSize();

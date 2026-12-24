@@ -25,7 +25,7 @@ function decalsInit(){
 }
 function bulletDecal(x, y, z){
   if (!holes) return;
-  if (y < .12){ _dn.set(0, 1, 0); }
+  if (y < .16 || bldNear(x, z, _near).some(B => B.flat && Math.abs(y - B.h) < .03 && x > B.x0 && x < B.x1 && z > B.z0 && z < B.z1)){ _dn.set(0, 1, 0); }
   else {
     let best = null, bd = .35;
     for (const B of bldNear(x, z, _near)){
@@ -65,16 +65,16 @@ function noiseHitSafe(...a){ if (AU.ctx && !AU.muted) noiseHit(...a); }
 function blowUp(x, y, z, src){
   fxExplosion(x, y, z); sfx('boom', x, z); explosionDamage(x, z, 8.5, src, null); scorchMark(x, z);
 }
-const _pr = V3();
+const _pr = V3(), _gp = { x: 0, y: 0, z: 0, rf: true };
 function updateProjectiles(dt){
   for (let i = projs.length - 1; i >= 0; i--){
     const p = projs[i]; p.t += dt;
     if (p.type === 'gren'){
       p.vel.y -= 18 * dt; p.pos.addScaledVector(p.vel, dt);
-      const gy = groundY(p.pos.x, p.pos.z);
+      const gy = footY(p.pos.x, p.pos.z, p.pos.y);
       if (p.pos.y < gy + .1){ p.pos.y = gy + .1; if (p.vel.y < 0) p.vel.y *= -.35; p.vel.x *= .72; p.vel.z *= .72; if (Math.abs(p.vel.y) > 1.5) sfx('door', p.pos.x, p.pos.z, .3); }
-      _cp.x = p.pos.x; _cp.z = p.pos.z; const n = collideCircle(_cp, .12);
-      if (n && p.pos.y < 60){ p.pos.x = _cp.x; p.pos.z = _cp.z; const vn = p.vel.x * n.x + p.vel.z * n.z; if (vn < 0){ p.vel.x -= n.x * vn * 1.6; p.vel.z -= n.z * vn * 1.6; } }
+      _gp.x = p.pos.x; _gp.z = p.pos.z; _gp.y = p.pos.y; const n = collideCircle(_gp, .12);
+      if (n && p.pos.y < 60){ p.pos.x = _gp.x; p.pos.z = _gp.z; const vn = p.vel.x * n.x + p.vel.z * n.z; if (vn < 0){ p.vel.x -= n.x * vn * 1.6; p.vel.z -= n.z * vn * 1.6; } }
       p.mesh.position.copy(p.pos); p.mesh.rotation.x += dt * 8;
       if (Math.floor(p.t * 4) !== Math.floor((p.t - dt) * 4)) FXA.emit(p.pos.x, p.pos.y + .1, p.pos.z, 0, .5, 0, .15, .25, .05, C_SPARK, 1);
       if (p.t >= p.fuse){ blowUp(p.pos.x, p.pos.y, p.pos.z, p.src); scene.remove(p.mesh); projs.splice(i, 1); }
@@ -99,7 +99,7 @@ const popsEl = $('pops'), pops = [];
 for (let i = 0; i < 10; i++){ const d = document.createElement('div'); d.style.display = 'none'; popsEl.append(d); pops.push({ el: d, t: 9, p: V3() }); }
 let popI = 0;
 function popText(x, y, z, text, color = '#7cf29a'){
-  const p = pops[popI++ % pops.length]; p.t = 0; p.p.set(x, y, z); p.el.textContent = text; p.el.style.color = color; p.el.style.display = '';
+  const p = pops[popI++ % pops.length]; p.t = 0; p.p.set(x, y, z); p.el.textContent = text; p.el.style.color = color; p.el.style.display = 'none';   // 자리가 정해진 다음에 보인다. 그 전에는 화면 구석에 한순간 번쩍인다
 }
 const _pp = V3();
 function updatePops(dt){
@@ -140,6 +140,6 @@ function updateAimInfo(dt){
 // ---------- 화면 효과 ----------
 let lastFilter = '';
 function updateScreenFx(){
-  const P = player, f = P.dead ? 'grayscale(1) contrast(1.15) brightness(.9)' : P.hp < 25 ? 'saturate(.45)' : '';
+  const P = player, f = P.dead && !SV.on ? 'grayscale(1) contrast(1.15) brightness(.9)' : P.hp < 25 ? 'saturate(.45)' : '';
   if (f !== lastFilter){ canvas.style.filter = f; lastFilter = f; }
 }

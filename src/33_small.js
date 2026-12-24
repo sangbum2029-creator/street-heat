@@ -51,7 +51,7 @@ storyMapIcon = function(icon){
   if (EV.cur && ACTG.tgt) icon(ACTG.tgt.x, ACTG.tgt.z, '!', '#d93a2b', 14);
 };
 // [22~31] 업적 10개
-ACH.push(['rich', '부자', '돈 $100,000 모으기'], ['million', '백만장자', '돈 $1,000,000 모으기'], ['tunemax', '튜닝 장인', '튜닝 4종 모두 최고 단계'], ['world', '세계 여행', '10개 도시 모두 방문'],
+ACH.push(['rich2', '부자', '돈 $100,000 모으기'], ['million', '백만장자', '돈 $1,000,000 모으기'], ['tunemax', '튜닝 장인', '튜닝 4종 모두 최고 단계'], ['world', '세계 여행', '10개 도시 모두 방문'],
   ['heist3', '은행털이 3관왕', '은행 털기 3번 성공'], ['hero15', '동네 영웅', '길거리 사건 15번 해결'], ['stunt10', '스턴트 중독', '스턴트 점프 10번'], ['sky200', '구름 위로', '헬기로 고도 200m'],
   ['sea5', '장거리 선장', '보트로 모두 5km 달리기'], ['chute3', '스카이다이버', '낙하산으로 3번 착지']);
 const VISITED = new Set();
@@ -72,7 +72,7 @@ landSkydive = function(f, vy){ const P = player, open = CHUTE.open, wp = WP;
   if (open && wp && Math.hypot(P.pos.x - wp.x, P.pos.z - wp.z) < 12){ P.money += 300; sfx('cash'); showBanner('정밀 착지!', '+$300', 'win'); vib(120); } };
 // [37] 은행마다 보상 다르게 (그랜드 +30%, 실버베이 +15%)
 const startHeistS0 = startHeist;
-startHeist = function(bank){ startHeistS0(bank); if (HEIST.on && HEIST.bank === bank){ const m = [1, 1.3, 1.15][BANKS.indexOf(bank)] || 1; HEIST.cash = Math.round(HEIST.cash * m); HEIST.ms = 0; } };
+startHeist = function(bank){ const was = HEIST.on; startHeistS0(bank); if (!was && HEIST.on && HEIST.bank === bank){ const m = [1, 1.3, 1.15][BANKS.indexOf(bank)] || 1; HEIST.cash = Math.round(HEIST.cash * m); HEIST.ms = 0; } };
 // [38] 금고 진행 25·50·75% 알림
 // [39~40] 길거리 사건 3연속 해결 보너스 $500, 소매치기 잡으면 시민 박수
 const evRewardS0 = evReward;
@@ -111,7 +111,7 @@ function smallFrame(dt){
   smallT -= dt; if (smallT > 0) return; smallT = .5;
   const p = nowPos(), g = gridAt(p.x, p.z, -20);
   if (g) VISITED.add(g.id);
-  if (P.money >= 100000) achieve('rich'); if (P.money >= 1000000) achieve('million');
+  if (P.money >= 100000) achieve('rich2'); if (P.money >= 1000000) achieve('million');
   if (TUNE.eng >= 3 && TUNE.hand >= 3 && TUNE.body >= 3 && TUNE.nitro >= 3) achieve('tunemax');
   if (VISITED.size >= 10) achieve('world'); if ((stats.heists || 0) >= 3) achieve('heist3'); if ((stats.events || 0) >= 15) achieve('hero15');
   if ((stats.stunts || 0) >= 10) achieve('stunt10'); if ((stats.boatDist || 0) >= 5000) achieve('sea5'); if ((stats.chutes || 0) >= 3) achieve('chute3');

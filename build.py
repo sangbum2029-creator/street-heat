@@ -12,6 +12,7 @@ import re
 import shutil
 import sys
 import urllib.parse
+import zipfile
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
@@ -19,7 +20,9 @@ import i18n  # noqa: E402
 
 OUT = os.path.join(ROOT, 'site')
 # --game: 첫 화면에서 한탕을 앞세우는 게임판 (기본은 추천 거리를 앞세우는 공모전판)
-GAME = '--game' in sys.argv
+GAME = '--game' in sys.argv or '--portal' in sys.argv
+# --portal: itch.io, CrazyGames 같은 게임 사이트에 올릴 묶음(portal/street-heat-web.zip)도 만들어요
+PORTAL = '--portal' in sys.argv
 ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
 BASE = (ARGS[0] if ARGS else 'https://sangbum2029-creator.github.io/street-heat/').rstrip('/') + '/'
 LANG = {'ko': ('ko-kr', '한국', '한국어'), 'ja': ('ja-jp', '일본', '일본어'), 'en': ('en-us', '북미', '영어')}
@@ -101,8 +104,8 @@ def summary_en(d):
 
 # 게임판의 제목과 소개. 공모전판은 shell.html에 적힌 것을 써요
 META = {
-    'ko': ('Street Heat: 훔치고, 국경을 넘고, 내 돈으로 만드는 3D 한탕 게임', '설치 없이 브라우저에서 바로 하는 3D 액션 게임이에요. 열여섯 나라를 돌며 은행을 털고, 국경 심사를 뚫고, 다른 나라 은행에 넣어 내 돈으로 만들어요. 휴대폰에서도 돼요.'),
-    'en': ('Street Heat: steal it, cross the border, make it yours', 'A 3D action game that runs in your browser with nothing to install. Rob banks in sixteen countries, get past the border and deposit the cash abroad to make it yours. Works on phones too.'),
+    'ko': ('Street Heat: 훔치고, 국경을 넘고, 내 돈으로 만드는 3D 한탕 게임', '설치 없이 브라우저에서 바로 하는 무료 3D 액션 게임이에요. 사람들과 실시간으로 겨루고, 열여섯 나라를 돌며 은행을 털고, 국경 심사를 뚫어요. 휴대폰에서도 돼요.'),
+    'en': ('Street Heat: steal it, cross the border, make it yours', 'A free 3D action game that runs in your browser with nothing to install. Fight other players live, rob banks in sixteen countries and get past the border. Works on phones too.'),
 }
 
 
@@ -233,9 +236,13 @@ def main():
         print('받아 둔 순위가 없어서 비교 페이지 없이 만들어요.')
     parts = sorted(glob.glob(os.path.join(ROOT, 'src', '[0-9][0-9]*.js')))
     js = '\n'.join(open(p, encoding='utf-8').read() for p in parts)
+    with open(os.path.join(ROOT, 'server', 'src', 'catalog.json'), encoding='utf-8') as f:
+        shop = json.load(f)
     shell = open(os.path.join(ROOT, 'src', 'shell.html'), encoding='utf-8').read()
     for lang in ('ko', 'en'):
-        game_page(d, shell, js, lang)
+        game_page(d, shell, js.replace(CATALOG, catalog(shop, lang)), lang)
+    if PORTAL:
+        portal(shell, js, shop)
     urls = ['', 'en/']
     if d:
         listing(d)
@@ -250,7 +257,16 @@ def main():
     print(f'모듈 {len(parts)}개와 페이지 {len(urls)}개를 site/에 만들었어요.')
 
 
-def game_page(d, shell, js, lang):
+CATALOG = '/*__CATALOG__*/{ items: [], packs: [] }/*__END__*/'
+
+
+def catalog(shop, lang):
+    """서버와 같은 상품 목록을 게임 안에 넣어요. 영어판에는 영어 이름만 넣어요."""
+    pick = lambda q: {'sku': q['sku'], **({'en': q['en']} if lang == 'en' else {'n': q['n']}), 'p': q['p'], **({'has': q['has']} if 'has' in q else {})}
+    return json.dumps({k: [pick(q) for q in shop[k]] for k in ('items', 'packs')}, ensure_ascii=False, separators=(',', ':'))
+
+
+def game_page(d, shell, js, lang, out=OUT):
     """게임 화면 한 장. 영어판은 같은 소스의 글만 바꿔 en/에 만들어요."""
     up = ''
     if lang == 'en':
@@ -274,10 +290,46 @@ def game_page(d, shell, js, lang):
 <link rel="manifest" href="{up}manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="{up}icon-192.png">
 <link rel="apple-touch-icon" href="{up}apple-touch-icon.png">'''
-    folder = os.path.join(OUT, lang) if lang != 'ko' else OUT
+    folder = os.path.join(out, lang) if lang != 'ko' else out
     os.makedirs(folder, exist_ok=True)
     with open(os.path.join(folder, 'index.html'), 'w', encoding='utf-8') as f:
         f.write(doc.replace(m.group(0), head(title, desc, BASE + ('en/' if lang == 'en' else ''), BASE + 'og.png', lang=lang, both=True) + app, 1))
+
+
+def portal(shell, js, shop):
+    """게임 사이트용 묶음: 바깥 서버를 부르지 않고, 처음 여는 화면은 영어예요. 순위 데이터와 유료 결제는 넣지 않아요."""
+    root, tmp = os.path.join(ROOT, 'portal'), os.path.join(ROOT, 'portal', 'web')
+    shutil.rmtree(root, ignore_errors=True)
+    os.makedirs(os.path.join(tmp, 'ko'))
+    for sub, files in (('fonts', ['static/fonts/BlackHanSans.woff2', 'static/fonts/OFL.txt', 'tools/vendor/NotoSansKR.woff2', 'tools/vendor/NotoSansKR-OFL.txt']), ('lib', ['tools/vendor/three.module.min.js'])):
+        os.makedirs(os.path.join(tmp, sub))
+        for f in files:
+            shutil.copy(os.path.join(ROOT, f), os.path.join(tmp, sub))
+    drop = re.compile(r'<(?:link rel="(?:canonical|alternate|manifest|icon|apple-touch-icon|preconnect)"|link href="https://fonts\.googleapis|meta property="og:|meta name="(?:twitter:card|description)")[^>]*>\n?')
+    for lang, folder, up in (('en', tmp, ''), ('ko', os.path.join(tmp, 'ko'), '../')):
+        game_page(None, shell, js.replace(CATALOG, catalog(shop, lang)), lang, os.path.join(root, 'raw'))
+        s = open(os.path.join(root, 'raw', *(['en'] if lang == 'en' else []), 'index.html'), encoding='utf-8').read()
+        s = drop.sub('', s).replace('"../fonts/', '"fonts/').replace('(../fonts/', '(fonts/').replace('"fonts/', f'"{up}fonts/').replace('(fonts/', f'({up}fonts/')
+        s = re.sub(r'https://cdnjs\.cloudflare\.com/ajax/libs/three\.js/[^"]+', f'{up or "./"}lib/three.module.min.js', s)
+        s = s.replace('<style>', f'<meta name="game:home" content="{esc(BASE)}{"en/" if lang == "en" else ""}">\n<meta name="game:offline" content="1">\n<style>\n@font-face{{font-family:"Noto Sans KR";font-weight:100 900;font-display:swap;src:url({up}fonts/NotoSansKR.woff2) format("woff2")}}', 1)
+        s = re.sub(r'(<aside class="mn-r" id="recSum">).*?(</aside>)', r'\1\2', s, flags=re.S)
+        s = s.replace('id="bLang" href="../"', 'id="bLang" href="ko/index.html"') if lang == 'en' else s.replace('id="bLang" href="en/"', 'id="bLang" href="../index.html?en"')
+        if lang == 'en':  # 한국어 브라우저로 열면 한국어 화면으로 보내요
+            s = s.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<script>if(/^ko/i.test(navigator.language)&&!/[?&]en/.test(location.search))location.replace("ko/index.html"+location.search)</script>', 1)
+        left = [u for u in re.findall(r'(?:src|href)="(https?://[^"]+)', s) if 'github.io' not in u]
+        if left:
+            print('게임 사이트용 묶음에 바깥 주소가 남아 있어요:', left[:4])
+        with open(os.path.join(folder, 'index.html'), 'w', encoding='utf-8') as f:
+            f.write(s)
+    shutil.rmtree(os.path.join(root, 'raw'))
+    out, n = os.path.join(root, 'street-heat-web.zip'), 0
+    with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+        for d, _, files in os.walk(tmp):
+            for f in sorted(files):
+                full = os.path.join(d, f)
+                z.write(full, os.path.relpath(full, tmp))
+                n += 1
+    print(f'portal/street-heat-web.zip: 파일 {n}개, {os.path.getsize(out) / 1048576:.1f}MB')
 
 
 if __name__ == '__main__':

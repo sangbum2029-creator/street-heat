@@ -155,7 +155,7 @@ updatePlayerCar = function(dt){
   const up = keys.Space || inp.nitro, dn = keys.ShiftLeft || keys.ShiftRight || keys.ControlLeft || keys.KeyC || inp.brake;
   heliStep(c, dt, mv.y, mv.x, (up ? 1 : 0) - (dn ? 1 : 0), true);
   P.pos.set(c.x, c.y + .5, c.z); P.group.visible = false;
-  if (!c.hr.told){ c.hr.told = true; notify(IS_TOUCH ? '헬기: 왼쪽 엄지로 앞뒤·회전, 상승·하강 버튼' : '헬기: Space 상승 · Shift 하강 · W/S 앞뒤 · A/D 회전', 5); }
+  if (!c.hr.told){ c.hr.told = true; notify(`${c.t.sleigh ? '썰매' : '헬기'}: ${IS_TOUCH ? '왼쪽 엄지로 앞뒤와 회전, 상승·하강 버튼' : 'Space 상승 · Shift 하강 · W/S 앞뒤 · A/D 회전'}`, 5); }
 };
 const altEl = (() => { const e = document.createElement('div'); e.id = 'alt'; e.className = 'disp hidden'; $('hud').append(e); return e; })();
 const updateHUDH0 = updateHUD;
@@ -179,7 +179,7 @@ playerExitCar = function(eject){
       startSkydive(); return;
     }
     if (c.y - surfY(c.x, c.z) > 4){
-      playerExitCarH0(eject); roofExit(c.x, c.z, c.y, '엘리베이터를 타고 1층으로 내려왔어요'); return;
+      playerExitCarH0(eject); const s = c.t.W / 2 + 1.2; P.pos.set(c.x + Math.cos(c.yaw) * s, c.y, c.z - Math.sin(c.yaw) * s); P.pos.y = Math.max(roofFloor(P.pos.x, P.pos.z, c.y + 1, 1.2), padFloor(P.pos.x, P.pos.z, c.y + 1)); P.vx = P.vz = P.vy = 0; P.onGround = true; if (P.pos.y < c.y - 3) roofExit(c.x, c.z, c.y, '엘리베이터를 타고 1층으로 내려왔어요'); return;
     }
   }
   playerExitCarH0(eject);
@@ -267,7 +267,7 @@ function landSkydive(f, vy){
   P.pos.y = f; P.vy = 0; P.onGround = true; P.vx *= .3; P.vz *= .3;
   const imp = -vy; if (!open && imp > 15) damagePlayer((imp - 15) * 7, null);
   else if (open) sfx('step', P.pos.x, P.pos.z);
-  if (!P.dead && f > groundY(P.pos.x, P.pos.z) + 3) roofExit(P.pos.x, P.pos.z, f, '옥상에 내려서 계단으로 내려왔어요');
+  if (!P.dead && f > groundY(P.pos.x, P.pos.z) + 3) landed(P, 0);   // 옥상에 그대로 선다
 }
 const respawnPlayerH0 = respawnPlayer;
 respawnPlayer = function(){ endChute(); return respawnPlayerH0(); };

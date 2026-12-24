@@ -8,7 +8,7 @@ function absign(x, z, txt, bg, fg, rot = 0, g = null, pole = true, h = 4.2){
 }
 function signsFrame(px, pz){
   for (const s of ABSIGN){ const d = Math.abs(s.x - px) + Math.abs(s.z - pz);
-    if (d < 420 && !s.m){ const mat = new THREE.MeshBasicMaterial({ map: signTex(s.txt, s.bg, s.fg, 384, 120) }), grp = new THREE.Group();
+    if (d < 420 && !s.m){ const mat = new THREE.MeshBasicMaterial({ map: signTex(s.txt, s.bg, s.fg, s.k > 1.2 ? 768 : 384, s.k > 1.2 ? 240 : 120) }), grp = new THREE.Group();
       for (const [ry, o] of [[s.rot, .03], [s.rot + Math.PI, -.03]]){ const m = new THREE.Mesh(_sgGeo, mat); m.position.set(Math.sin(s.rot) * o, 0, Math.cos(s.rot) * o); m.rotation.y = ry; grp.add(m); }
       grp.position.set(s.x, s.h, s.z); scene.add(grp); s.m = grp; s.mat = mat; }
     else if (d > 640 && s.m){ scene.remove(s.m); s.mat.map.dispose(); s.mat.dispose(); s.m = null; s.mat = null; } }
@@ -47,7 +47,7 @@ const FAC = {
   apts(g, x, z, P){ for (let k = 0; k < 4; k++){ const ax = x - 24 + (k % 2) * 48, az = z - 14 + Math.floor(k / 2) * 30, h = 24 + ((k * 7) % 3) * 8; gBox(g, 16, h, 12, ax, h / 2, az, k % 2 ? P.inst : 0xe8e4dc); for (let f = 0; f < Math.floor(h / 3); f++) gBox(g, 16.2, .4, 12.2, ax, 1.6 + f * 3, az, 0x8a9aa8); gBox(g, 16.4, 1, 12.4, ax, h + .5, az, P.roof); xbox(ax - 8, ax + 8, az - 6, az + 6, h); }
     gBox(g, 14, .1, 10, x, .05, z + 1, 0xc8945a); gBox(g, 3, 2.6, .3, x - 3, 1.3, z, 0xe74c3c); gBox(g, .3, 3, 4, x + 3, 1.5, z + 1, 0x2e86de, .5); return 44; },
   park(g, x, z, P, A){ gCyl(g, 40, 40, .12, x, .06, z, 0x5f9a45, 24); for (const a of [0, Math.PI / 2]) gBox(g, 80, .14, 3, x, .07, z, 0xd8ccb0, 0, a); gCyl(g, 5, 5, .9, x, .45, z, 0xd8d0c0, 16); gCyl(g, 4.2, 4.2, .3, x, .95, z, 0x3fa0c8, 16); gCyl(g, .3, .5, 3, x, 2, z, 0xd8d0c0, 8);
-    for (let k = 0; k < 8; k++){ const a = k / 8 * 6.283 + .4; gBox(g, 2.4, .5, .8, x + Math.cos(a) * 12, .6, z + Math.sin(a) * 12, 0x8a5a32, 0, -a); if (A.tree) TREES[A.tree](g, x + Math.cos(a) * 28, z + Math.sin(a) * 28, 1); } return 42; },
+    for (let k = 0; k < 8; k++){ const a = k / 8 * 6.283 + .4; gBox(g, 2.4, .5, .8, x + Math.cos(a) * 12, .6, z + Math.sin(a) * 12, 0x8a5a32, 0, -a); if (A.tree) TREES[A.tree](g, x + Math.cos(a) * 28, z + Math.sin(a) * 28, 1, true); } return 42; },
   embassy(g, x, z, P){ gBox(g, 24, 10, 16, x, 5, z, 0xf4f2ec); gBox(g, 24.4, 1, 16.4, x, 10.4, z, 0x2a4a7a); gBox(g, 4, 4, .3, x, 2, z + 8.1, 0x2a2a2a); gCyl(g, .12, .12, 12, x + 10, 6, z + 12, 0xcccccc, 5);
     gBox(g, 3.4, 2.2, .06, x + 11.7, 11, z + 12, 0xf4f4f4); gCyl(g, .55, .55, .07, x + 11.7, 11, z + 12.04, 0xd02030, 12, Math.PI / 2); for (const [w, d, dx, dz] of [[34, .4, 0, 18], [.4, 36, -17, 0], [.4, 36, 17, 0]]) gBox(g, w, 1.6, d, x + dx, .8, z + dz, 0x555555); xbox(x - 12, x + 12, z - 8, z + 8, 11); return 22; },
   base(g, x, z, P){ for (const [w, d, dx, dz] of [[100, .4, 0, -40], [100, .4, 0, 40], [.4, 80, -50, 0], [.4, 80, 50, 0]]) gBox(g, w, 3, d, x + dx, 1.5, z + dz, 0x6a6a5a);
@@ -66,14 +66,6 @@ const FAC = {
 const FAC_NAME = { gov: n => `${n} 정부 청사`, courthouse: n => `${n} 대법원`, policehq: n => `${n} 경찰청`, fire: n => `${n} 소방서`, post: n => `${n} 우체국`, hospital: n => `${n} 종합병원`, tv: n => `${n} 방송국`, power: n => `${n} 발전소`, gas: n => `${n} 주유소`, hotel: n => `${n} 그랜드 호텔`,
   mall: n => `${n} 쇼핑몰`, shops: n => `${n} 상점가`, apts: n => `${n} 아파트 단지`, park: n => `${n} 중앙 공원`, embassy: () => '우리나라 대사관', base: n => `${n} 군 기지`, zoo: n => `${n} 동물원` };
 const ZOO_C = new Set(['us', 'cn', 'jp', 'au', 'eu']);
-// ---------- 가축 ----------
-Object.assign(ANIM_GEO, {
-  cow(g){ const W = 0xf2f0ea, K = 0x2a2522; gSph(g, 0, 1.25, 0, .55, .55, 1.0, W); gSph(g, .3, 1.35, .2, .25, .3, .4, K, 8); gSph(g, -.25, 1.2, -.4, .3, .3, .3, K, 8); gSph(g, 0, 1.4, 1.05, .28, .3, .4, W, 10); gBox(g, .32, .2, .2, 0, 1.28, 1.42, 0xe8a8a0); for (const s of [-1, 1]) gCone(g, .05, .22, s * .2, 1.72, 1.0, 0xe8e0c8, 5); for (const [a, b] of [[-.3, -.65], [.3, -.65], [-.3, .65], [.3, .65]]) gBox(g, .16, 1, .16, a, .5, b, W); },
-  sheep(g){ const W = 0xf4f2ea; gSph(g, 0, .75, 0, .45, .42, .6, W, 10); gSph(g, 0, .85, .6, .18, .2, .26, 0x2a2522, 8); for (const [a, b] of [[-.2, -.35], [.2, -.35], [-.2, .35], [.2, .35]]) gBox(g, .1, .55, .1, a, .27, b, 0x2a2522); },
-  chicken(g){ gSph(g, 0, .3, 0, .18, .18, .24, 0xf4f4f0, 8); gSph(g, 0, .48, .17, .1, .11, .1, 0xf4f4f0, 8); gBox(g, .03, .08, .09, 0, .6, .17, 0xd02020); g.add(coneG(.03, .08, 5), M4(0, .47, .29, Math.PI / 2, 0, 0), col(0xf0a020)); for (const s of [-1, 1]) gBox(g, .03, .14, .03, s * .06, .07, 0, 0xf0a020); },
-  horse(g){ const C = 0x7a4a2a; gSph(g, 0, 1.45, 0, .42, .5, 1.0, C); gBeam(g, 0, 1.6, .8, 0, 2.3, 1.15, .3, C); gSph(g, 0, 2.3, 1.35, .16, .2, .4, C); gBox(g, .08, .5, .7, 0, 2.1, .9, 0x2a1a10, -.5); for (const [a, b] of [[-.22, -.65], [.22, -.65], [-.22, .65], [.22, .65]]) gBox(g, .13, 1.25, .13, a, .62, b, C); gBeam(g, 0, 1.5, -.95, 0, .9, -1.3, .12, 0x2a1a10); },
-});
-Object.assign(ANIM_SPD, { cow: .8, sheep: 1, chicken: .9, horse: 2.4 });
 const FARM = { us: ['cow', 'horse'], mx: ['horse', 'chicken'], pe: ['sheep', 'chicken'], br: ['cow', 'chicken'], uk: ['sheep', 'horse'], eu: ['cow', 'sheep'], it: ['sheep', 'chicken'], ru: ['horse', 'cow'], cn: ['chicken', 'cow'], jp: ['chicken', 'horse'], in: ['cow', 'chicken'], eg: ['chicken', 'horse'], ke: ['cow', 'sheep'], au: ['sheep', 'cow'], isl: ['chicken', 'chicken'] };
 // ---------- 나라마다 짓기 (38의 buildCountryMore 안에서 호출) ----------
 const LIFE_SITES = [];
@@ -88,16 +80,15 @@ function buildCountryLife(A, ap, g, rng){
     if (kind === 'shops') name = `${cn} ${['중앙', '시장', '역 앞', '골목'][Math.floor(rng() * 4)]} 상점가`;
     absign(p.x - 8, p.z + rad * .55 + 6, name, kind === 'embassy' ? '#1a3a7a' : kind === 'base' || kind === 'policehq' ? '#203040' : '#1a2a4a', '#ffffff', 0, g);
     const s = site(name, p.x, p.z, rad + 6, 'fac', { fk: kind });
-    if (kind === 'zoo'){ const mat = HERD_MAT; for (const [k2, cx, cz] of [['giraffe', -30, -25], ['zebra', 30, -25], ['elephant', -30, 25], [A.key === 'au' ? 'kangaroo' : A.key === 'cn' ? 'panda' : 'penguin', 30, 25]]) buildHerd(k2, 3, p.x + cx, p.z + cz, 14, mat).pen = { x0: p.x + cx - 20, x1: p.x + cx + 20, z0: p.z + cz - 16, z1: p.z + cz + 16 }; }
+    if (kind === 'zoo'){ for (const [k2, cx, cz] of [['giraffe', -30, -25], ['zebra', 30, -25], ['elephant', -30, 25], [A.key === 'au' ? 'kangaroo' : A.key === 'cn' ? 'panda' : 'penguin', 30, 25]]) buildHerd(k2, 3, p.x + cx, p.z + cz, 14).pen = { x0: p.x + cx - 20, x1: p.x + cx + 20, z0: p.z + cz - 16, z1: p.z + cz + 16 }; }
     if (kind === 'resid'){ s.leader = LEADER[A.key]; const lx = p.x, lz = p.z + 6; addInter(lx, lz + 3.5, `${A.name} ${J(LEADER[A.key], '과')} 악수하기`, () => meetLeader(A), 0xffd27a, 2.6); s.lx = lx; s.lz = lz; } }
   // 국경 검문소 · 해안 경비대
   for (const b of BORDERS) if (b.a === A.key){ const s = site(b.name, b.x, b.z, 26, 'border', { rot: b.rot }); FAC.border(g, b.x, b.z, P, A, { rot: b.rot, gate: true }); absign(b.x + (b.rot ? 0 : 20), b.z + (b.rot ? 20 : 8), b.name, '#203040', '#ffffff', b.rot ? Math.PI / 2 : 0, g); }
   if (!BORDERS.some(b => b.a === A.key || b.b === A.key) && A.key !== 'aq' && c0 && !(A.skip && A.skip.has('coast'))){ const L = A.land, cands = [[c0.cx, L.z1 - 60, 0], [c0.cx, L.z0 + 60, 0], [L.x0 + 60, c0.cz, Math.PI / 2], [L.x1 - 60, c0.cz, Math.PI / 2]].sort((a, b) => Math.hypot(a[0] - c0.cx, a[1] - c0.cz) - Math.hypot(b[0] - c0.cx, b[1] - c0.cz));
     for (const [x, z, rot] of cands){ if (A.res.some(q => Math.hypot(x - q.x, z - q.z) < q.r + 30) || gridAt(x, z, 40) || mountY(x, z) > -3) continue; const nm = `${A.name} 해안 경비대 초소`; FAC.border(g, x, z, P, A, { rot }); absign(x + (rot ? 0 : 20), z + (rot ? 20 : 8), nm, '#203040', '#ffffff', rot ? Math.PI / 2 : 0, g); site(nm, x, z, 26, 'border', { rot }); break; } }
   // 마을 옆 가축
-  const fk = FARM[A.key]; if (fk) for (const s of SITES) if (s.A === A && s.kind === 'village'){ const k2 = fk[(Math.floor(s.x) & 1)], ox = s.x + s.r + 24, oz = s.z; if (onLand(ox, oz, 20) && !gridAt(ox, oz, 30) && !A.res.some(q => Math.hypot(ox - q.x, oz - q.z) < q.r)){ buildHerd(k2, k2 === 'chicken' ? 10 : 6, ox, oz, 18, HERD_MAT); A.res.push({ x: ox, z: oz, r: 22 }); } }
+  const fk = FARM[A.key]; if (fk) for (const s of SITES) if (s.A === A && s.kind === 'village'){ const k2 = fk[(Math.floor(s.x) & 1)], ox = s.x + s.r + 24, oz = s.z; if (onLand(ox, oz, 20) && !gridAt(ox, oz, 30) && !A.res.some(q => Math.hypot(ox - q.x, oz - q.z) < q.r)){ buildHerd(k2, k2 === 'chicken' ? 10 : 6, ox, oz, 18); A.res.push({ x: ox, z: oz, r: 22 }); } }
 }
-const HERD_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9 });
 const BORDERS = [
   { a: 'us', b: 'mx', x: 15500, z: -2000, rot: 0, name: '미국–멕시코 국경 검문소' },
   { a: 'pe', b: 'br', x: 15500, z: 9800, rot: Math.PI / 2, name: '페루–브라질 국경 검문소' },
@@ -129,9 +120,6 @@ function lifeFrame(px, pz){
     if (s.kind === 'border' && d < 30 && !BORDER_SEEN.has(s.name)){ BORDER_SEEN.add(s.name); showBanner(s.name, W.stars > 0 ? '수배 중이에요! 국경수비대가 막아요' : '여권 확인 완료 · 좋은 여행 되세요', W.stars > 0 ? '' : 'win'); if (BORDER_SEEN.size >= 5) achieve('border5'); } }
 }
 // 동물원 동물은 울타리 안에서만
-const herdFrameWL = herdFrame;
-herdFrame = function(dt, px, pz){ for (const H of HERDS){ const near = Math.abs(H.hx - px) < H.R + 900 && Math.abs(H.hz - pz) < H.R + 900; if (H.m.visible !== near) H.m.visible = near; } herdFrameWL(dt, px, pz);
-  for (const H of HERDS) if (H.pen) for (const a of H.list){ a.x = clamp(a.x, H.pen.x0 + 2, H.pen.x1 - 2); a.z = clamp(a.z, H.pen.z0 + 2, H.pen.z1 - 2); } };
 let lifeT = 0;
 const updateExtrasWL = updateExtras;
 updateExtras = function(dt){ updateExtrasWL(dt); lifeT -= dt; if (lifeT > 0) return; lifeT = .7; try { const p = nowPos(); signsFrame(p.x, p.z); lifeFrame(p.x, p.z); } catch (e){ if (!lifeFrame.err){ lifeFrame.err = 1; console.warn('life', e); } } };

@@ -49,7 +49,7 @@ function buildBanks(){
       if (used.some(q => Math.hypot(q.x - cx, q.z - cz) < 70)) continue; const d = Math.hypot(cx - g.cx - 40, cz - g.cz - 40); if (d < bd){ bd = d; best = b; } }
     if (!best) continue;
     const s = blockSign(best, name, '#0b3d2e', '#ffe08a'), bank = { name, x: s.x, z: s.z, b: best, g, cd: 0 };
-    BANKS.push(bank); addInter(s.x, s.z, () => HEIST.on ? '은행 털기 진행 중' : bank.cd > gameT ? `${name} · 경계 중 (${Math.ceil((bank.cd - gameT) / 60)}분)` : `${name} 금고 털기`, () => startHeist(bank), 0xffd84a);
+    BANKS.push(bank); addInter(s.x, s.z, () => HEIST.on ? '은행 털기 진행 중' : bank.cd > gameT ? `${name} · 경계 중 (${Math.ceil((bank.cd - gameT) / 60)}분)` : `${name} 금고 털기${bankTag(bank)}`, () => startHeist(bank), 0xffd84a);
   }
 }
 function startHeist(bank){
@@ -57,9 +57,9 @@ function startHeist(bank){
   if (STORY.on) return notify('스토리 모드에서는 은행을 털 수 없어요 · 자유 모드에서 해 보세요', 3);
   if (MS.active) return notify('미션을 끝내고 다시 오세요', 2.2);
   if (bank.cd > gameT) return notify(`경계가 삼엄해요 · ${Math.ceil((bank.cd - gameT) / 60)}분 뒤에 다시 오세요`, 2.5);
-  Object.assign(HEIST, { on: true, stage: 'drill', bank, t: 0, need: 35, cash: Math.round(16000 + rand() * 9000), spawnT: 6 });
-  addHeat(2, 2); MS.cool = Math.max(MS.cool, 30);
-  for (let i = 0; i < 3; i++){ const h = spawnHuman('cop', bank.x + RR(-9, 9), bank.z + RR(3, 7), { route: false }); setHostile(h); }
+  Object.assign(HEIST, { on: true, stage: 'drill', bank, t: 0, need: 30, jam: false, jt: 0, cash: Math.round(16000 + rand() * 9000), spawnT: 6 });
+  MS.cool = Math.max(MS.cool, 30); const siren = () => { if (HEIST.bank !== bank || !HEIST.on) return; addHeat(2, 2); for (let i = 0; i < 3; i++){ const h = spawnHuman('cop', bank.x + RR(-9, 9), bank.z + RR(3, 7), { route: false }); setHostile(h); } };
+  if (bank.dark > gameT){ HEIST.spawnT = 11; notify('정전이라 경보가 5초 늦게 울려요', 3); setTimeout(siren, 5000); } else siren();
   showCenter('은행 털기', `금고를 여는 동안 버텨라 (${HEIST.need}초)`, 'win', 3); sfx('mission');
 }
 function heistFrame(dt){
@@ -70,8 +70,8 @@ function heistFrame(dt){
   if (HEIST.stage === 'drill'){
     const d = Math.hypot(p.x - B.x, p.z - B.z), here = d < 14 && !P.inCar;
     if (here) HEIST.t += dt;
-    HEIST.spawnT -= dt; if (HEIST.spawnT <= 0){ HEIST.spawnT = 9; for (let i = 0; i < 2; i++){ const a = rand() * 6.28, h = spawnHuman('cop', B.x + Math.cos(a) * 30, B.z + Math.sin(a) * 30, { route: false, swat: HEIST.t > 20 }); setHostile(h); } }
-    if (HEIST.t >= HEIST.need){ HEIST.on = false; B.cd = gameT + 480; addHeat(10, 4); stats.heists = (stats.heists || 0) + 1; achieve('heist'); dailyEvent('heist', 1); lootAdd(HEIST.cash, B.key || 'home', `${B.name} 금고`); saveLocal(); return null; }
+    HEIST.spawnT -= dt; if (HEIST.spawnT <= 0){ HEIST.spawnT = 9; for (let i = 0; i < 2 + heatX(); i++){ const a = rand() * 6.28, h = spawnHuman('cop', B.x + Math.cos(a) * 30, B.z + Math.sin(a) * 30, { route: false, swat: HEIST.t > 20 }); setHostile(h); } }
+    if (HEIST.t >= HEIST.need){ HEIST.on = false; HEIST.last = B; B.tagged = false; B.cd = gameT + 480; addHeat(10, 4); stats.heists = (stats.heists || 0) + 1; achieve('heist'); dailyEvent('heist', 1); lootAdd(HEIST.cash, B.key || 'home', `${B.name} 금고`); saveLocal(); return null; }
     STORY.tgt = null;
     return { txt: `<b>은행 털기</b> 금고 여는 중 ${Math.floor(HEIST.t / HEIST.need * 100)}%` + (here ? ' · 버티세요!' : ` · 금고 앞으로 돌아가요 (${Math.round(d)}m)`), x: B.x, z: B.z };
   }
@@ -159,9 +159,10 @@ function phoneHome(B){
   const p = nowPos(), r = regionAt(p.x, p.z), L = phoneApps(), of = g => L.filter(a => a[0] === g), left = uiEl('div', 'phg'), right = uiEl('div', 'phg');
   const row = ([, nm, fn]) => { const b = uiEl('button', 'pha', nm); if (PHONE_SIDE[nm]) b.append(uiEl('span', '', PHONE_SIDE[nm]())); b.addEventListener('click', fn); return b; };
   left.append(uiEl('p', 'phn', r ? r[0] : '길 위'), uiEl('p', 'phi', `${$('clock').textContent} · $${player.money.toLocaleString()}${W.stars ? ` · 수배 ${W.stars}단계` : ''}`));
-  for (const [, nm, fn] of of('추천')){ const b = uiEl('button', 'phr'); b.append(uiEl('b', '', nm), uiEl('span', '', nm === '글로벌 한탕' ? (RL.i >= 0 ? `${RELAYS[RL.i].name} ${RL.st + 1}/3` : '훔치고, 국경을 넘고, 은행에 넣어요') : '그 나라 말로 물으면 AI가 무엇을 추천하는지 맞혀요')); b.addEventListener('click', fn); left.append(b); }
-  const rank = ['오늘의 도전', '스토리', '연락처', '지도']; left.append(uiEl('h3', '', '할 일'), ...of('할 일').sort((a, b) => (rank.indexOf(a[1]) + 9) % 9 - (rank.indexOf(b[1]) + 9) % 9).map(row));
+  for (const [, nm, fn] of of('추천')){ const b = uiEl('button', 'phr'); b.append(uiEl('b', '', nm), uiEl('span', '', nm === '실시간 대전' ? '바다 위에서 4분 동안 겨뤄요' : nm === '글로벌 한탕' ? (RL.i >= 0 ? `${RELAYS[RL.i].name} ${RL.st + 1}/3` : '훔치고, 국경을 넘고, 은행에 넣어요') : nm === '세계의 열기' ? `지금 가장 뜨거운 곳은 ${nameOf(HEA.hot || 'home')}, 보상 ${heatMul(HEA.hot || 'home').toFixed(1)}배` : '그 나라 말로 물으면 AI가 무엇을 추천하는지 맞혀요')); b.addEventListener('click', fn); left.append(b); }
+  const rank = ['겨울 여권', '오늘의 도전', '스토리', '연락처', '지도'], play = of('놀기'); left.append(uiEl('h3', '', '할 일'), ...of('할 일').sort((a, b) => (rank.indexOf(a[1]) + 9) % 9 - (rank.indexOf(b[1]) + 9) % 9).map(row));
   const q = uiEl('div', 'phq'); for (const [, nm, fn] of of('가기')){ const b = uiEl('button', '', nm); b.addEventListener('click', fn); q.append(b); }
+  if (play.length){ const g = uiEl('div', 'phq'); for (const [, nm, fn] of play){ const b = uiEl('button', '', nm); b.addEventListener('click', fn); g.append(b); } right.append(uiEl('h3', '', '겨울 놀이'), g); }
   right.append(uiEl('h3', '', '가까운 곳 찾기'), q, uiEl('h3', '', '수첩'), ...of('수첩').map(row)); B.append(left, right);
 }
 function renderPhone(){

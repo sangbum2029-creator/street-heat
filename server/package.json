@@ -4,7 +4,8 @@
   "description": "Street Heat 온라인 멀티플레이 서버 (Cloudflare Workers)",
   "scripts": {
     "dev": "wrangler dev",
-    "deploy": "wrangler deploy"
+    "deploy": "wrangler deploy",
+    "test": "node tests/run.mjs"
   },
   "devDependencies": {
     "wrangler": "^4.176.0"

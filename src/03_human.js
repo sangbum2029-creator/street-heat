@@ -5,6 +5,7 @@ const BONES = [
   ['armR', 3, -.2, .17, 0], ['foreR', 9, 0, -.29, 0], ['handR', 10, 0, -.26, 0],
   ['thighL', 1, .1, -.03, 0], ['shinL', 12, 0, -.44, 0], ['footL', 13, 0, -.42, 0],
   ['thighR', 1, -.1, -.03, 0], ['shinR', 15, 0, -.44, 0], ['footR', 16, 0, -.42, 0],
+  ['gripL', 8, 0, -.064, 0], ['gripR', 11, 0, -.064, 0],   // 손가락을 오므려 쥔다
 ];
 const HB = {}; BONES.forEach((b, i) => HB[b[0]] = i);
 const HUMAN_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .72, metalness: 0 });

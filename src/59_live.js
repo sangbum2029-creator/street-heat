@@ -30,7 +30,7 @@ function buildBoards(){
     for (const s of [-1, 1]){ const S = { x, y: 2.45, z: z + s * .1, ry: s > 0 ? 0 : Math.PI, w: 2.9, h: 3.9, pw: 400, ph: 540, far: 90, paint: (q, W, H) => paintWanted(q, W, H, k) }; REC.signs.push(S); TOP.signs.push(S); } }
   const m = new THREE.Mesh(g.build(), LM_MAT); m.castShadow = true; scene.add(m);
 }
-function topLoad(){ if (!netAvail()) return; fetch('/api/top').then(r => r.ok ? r.json() : null).then(d => { if (d && typeof d === 'object'){ TOP.L = d; boardDirty(); } }).catch(() => {}); }
+function topLoad(){ if (!netWeb()) return; fetch('/api/top').then(r => r.ok ? r.json() : null).then(d => { if (d && typeof d === 'object'){ TOP.L = d; boardDirty(); } }).catch(() => {}); }
 const onWashLV = onWash;
 onWash = function(from, to, got){ onWashLV(from, to, got); dailyEvent('wash', 1); boardDirty(); netSend({ t: 'wash', k: from, v: got }); setTimeout(topLoad, 1500); };
 // ---------- 10분마다 바뀌는 일: 시계만 보고 정해서 온라인에서도 모두 같다 ----------
@@ -56,7 +56,7 @@ function buildParade(){
     if (['home', 'jp', 'eg', 'us'].includes(F.A.key)) addInter(F.x + 9, F.z - hd - 8, () => player.weapons.cash ? '사열대 금고 (비었어요)' : '사열대 금고 열기', () => { if (player.weapons.cash) return notify('이미 돈총을 꺼냈어요', 2); if (!PR.fit){ notify('군복이 아니라서 들켰어요!', 3); addHeat(12, 3); return; } player.weapons.cash = { clip: 60, ammo: 240 }; swapWeapon('cash'); achieve('gun$'); showBanner('돈총', '쏘면 돈이 날려요. 한 발에 $20이에요', 'win'); sfx('mission'); saveLocal(); }, 0xffd84a, 2.6); }
 }
 function paradeFrame(dt){
-  const P = player; PR.t -= dt; if (PR.t > 0) return; PR.t = .3; let F = null; if (PR.fit && !P.inCar && !P.dead && !ROOM.cur) F = FORMS.find(f => Math.abs(f.x - P.pos.x) < f.cols * f.sp / 2 + 1.5 && Math.abs(f.z - P.pos.z) < f.rows * f.sp / 2 + 1.5); PR.F = F; const inn = !!F; if (inn !== PR.in){ PR.in = inn; if (inn){ notify('대열에 섞였어요. 가만히 있으면 수배가 빨리 풀려요', 3); if (W.stars > 0) achieve('parade'); } } if (inn && W.stars > 0 && Math.hypot(P.vx, P.vz) < 2.2){ SEE.k = .05; W.escT += .9; for (const h of humans) if (h.kind === 'cop' && h.hostile && !h.dead){ h.hostile = false; h.state = 'walk'; h.anim.aim = 0; h.anim.hold = null; assignRoute(h); } }
+  const P = player; PR.t -= dt; if (PR.t > 0) return; PR.t = .3; let F = null; if (PR.fit && !P.inCar && !P.dead && !ROOM.cur) F = FORMS.find(f => f.vis && Math.abs(f.x - P.pos.x) < f.cols * f.sp / 2 + 1.5 && Math.abs(f.z - P.pos.z) < f.rows * f.sp / 2 + 1.5); PR.F = F; const inn = !!F; if (inn !== PR.in){ PR.in = inn; if (inn){ notify('대열에 섞였어요. 가만히 있으면 수배가 빨리 풀려요', 3); if (W.stars > 0) achieve('parade'); } } if (inn && W.stars > 0 && Math.hypot(P.vx, P.vz) < 2.2){ SEE.k = .05; W.escT += .9; for (const h of humans) if (h.kind === 'cop' && h.hostile && !h.dead){ h.hostile = false; h.state = 'walk'; h.anim.aim = 0; h.anim.hold = null; assignRoute(h); } }
 }
 const wearOutfitLV = wearOutfit;
 wearOutfit = function(o){ if (o && o.n !== '군복'){ PR.old = o.n; PR.fit = false; } wearOutfitLV(o); };
@@ -69,7 +69,7 @@ const MET = { t: 0, act: 0, left: 0, down: 0, back: 0, wait: 0, sent: false };
 function metFrame(dt){
   MET.t += dt; const P = player; if (!MET.act && MET.t < 30 && ((P.inCar && Math.abs(P.car.vF) > 3) || gameT - lastPlayerShotT < .5 || (!P.onGround && P.vy > 1))) MET.act = 1; const busy = P.dead || JAIL.on; if (busy && !MET.busy){ MET.down++; MET.wait = 0; } if (!busy && MET.busy) MET.wait = 5; if (MET.wait > 0){ MET.wait -= dt; const mv = moveInput(); if (mv.m > .2 || inp.fire || inp.carPress){ MET.back++; MET.wait = 0; } } MET.busy = busy;
 }
-function metSend(){ if (MET.sent || MET.t < 5 || !netAvail()) return; MET.sent = true; try { navigator.sendBeacon('/api/metric', JSON.stringify({ act: MET.act, left: MET.left, down: Math.min(99, MET.down), back: Math.min(99, MET.back) })); } catch (e){} }
+function metSend(){ if (MET.sent || MET.t < 5 || !netWeb()) return; MET.sent = true; try { navigator.sendBeacon('/api/metric', JSON.stringify({ act: MET.act, left: MET.left, down: Math.min(99, MET.down), back: Math.min(99, MET.back) })); } catch (e){} }
 addEventListener('pagehide', metSend);
 const extrasInitLV = extrasInit;
 extrasInit = function(d){ extrasInitLV(d); buildBoards(); buildParade(); topLoad(); if (d && d.rv) RV.sc = d.rv; };

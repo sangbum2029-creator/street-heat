@@ -42,14 +42,26 @@ function buildEnvMaps(){
 function radialTex(inner, outer, size = 128, cone = false){
   const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d');
   // 전조등이 길에 비친 모양: 차 쪽(아래)은 좁고 밝고, 멀수록 넓고 옅다. 여러 겹으로 그려 가장자리를 부드럽게 한다
-  if (cone){ const gr = g.createLinearGradient(0, size, 0, 0); for (const [t, a] of [[0, 0], [.06, .1], [.2, .1], [.55, .045], [.96, 0]]) gr.addColorStop(t, `rgba(255,240,205,${a})`); g.fillStyle = gr;
-    for (const x0 of [.37, .63]) for (let k = 0; k < 8; k++){ const n = .1 - k * .01, f = .36 - k * .035, x = x0 + (x0 - .5) * .12; g.beginPath(); g.moveTo(size * (x0 - n), size); g.lineTo(size * (x0 + n), size); g.lineTo(size * (x + f), 0); g.lineTo(size * (x - f), 0); g.closePath(); g.fill(); } }
+  if (cone){ const gr = g.createLinearGradient(0, size, 0, 0); for (const [t, a] of cone === 1 ? [[0, 0], [.14, .02], [.3, .12], [.6, .05], [.96, 0]] : [[0, 0], [.06, .1], [.2, .1], [.55, .045], [.96, 0]]) gr.addColorStop(t, `rgba(255,240,205,${a})`); g.fillStyle = gr;
+    for (const x0 of cone === 1 ? [.5] : [.37, .63]) for (let k = 0; k < 8; k++){ const n = .1 - k * .01, f = .36 - k * .035, x = x0 + (x0 - .5) * .12; g.beginPath(); g.moveTo(size * (x0 - n), size); g.lineTo(size * (x0 + n), size); g.lineTo(size * (x + f), 0); g.lineTo(size * (x - f), 0); g.closePath(); g.fill(); } }
   else { const gr = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2); gr.addColorStop(0, inner); gr.addColorStop(1, outer); g.fillStyle = gr; g.fillRect(0, 0, size, size); }
   return new THREE.CanvasTexture(c);
 }
 let lampPools = null, rainMesh = null, carSpot = null;
-const HEAD_GEO = new THREE.PlaneGeometry(6.4, 13).rotateX(-Math.PI / 2).rotateY(Math.PI);
-const HEAD_MAT = new THREE.MeshBasicMaterial({ map: radialTex(0, 0, 256, true), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+const noLamp = c => !!(c.t.animal || c.t.barr || c.type === 'rick');   // 동물, 인력거, 바리케이드에는 등이 없다
+// 길바닥 색에 곱해서 밝힌다: 아스팔트 결과 흰 선이 함께 밝아져 진짜 불빛처럼 보인다
+function headTex(two){
+  const n = 128, h = 192, c = document.createElement('canvas'); c.width = n; c.height = h; const g = c.getContext('2d'), im = g.createImageData(n, h), D = im.data;
+  for (let y = 0; y < h; y++) for (let x = 0; x < n; x++){ const v = 1 - (y + .5) / h, u = (x + .5) / n * 2 - 1; let a = 0;
+    for (const s of two ? [-.155, .155] : [0]){ const q = (u - s * (1 + v * .5)) / (.075 + .4 * v); a += Math.exp(-q * q) * (two ? .62 : .9); }
+    const e = 1 - Math.pow(Math.abs(u), 4); a *= Math.min(1, v / .1) * Math.pow(Math.max(0, 1 - v), 1.5) * (.55 + .75 * Math.exp(-Math.pow((v - .22) / .2, 2))) * Math.max(0, e); a = Math.min(1, a); const i = (y * n + x) * 4; D[i] = 255 * a; D[i + 1] = 240 * a; D[i + 2] = 206 * a; D[i + 3] = 255; }
+  g.putImageData(im, 0, 0); return new THREE.CanvasTexture(c);
+}
+// 결과 = 더하는 빛 + 원래 색 × (1 + 곱). 곱은 실수 화면에서만 되고, 아니면 더하는 빛만 남는다
+const headMat = two => new THREE.ShaderMaterial({ uniforms: { map: { value: headTex(two) }, uA: { value: 0 }, uM: { value: 0 } }, transparent: true, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.SrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8,
+  vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'uniform sampler2D map; uniform float uA, uM; varying vec2 vU; void main(){ vec3 t = texture2D(map, vU).rgb; gl_FragColor = vec4(t * uA, 1. + t.r * uM); }' });
+const HEAD_GEO = new THREE.PlaneGeometry(9, 19).rotateX(-Math.PI / 2).rotateY(Math.PI);
+const HEAD_MAT = headMat(true), HEAD_MAT1 = headMat(false);   // 등이 하나인 두 바퀴용
 function buildLights(){
   const L = CITY.lamps, m = new THREE.Matrix4(), g = new THREE.PlaneGeometry(9, 9).rotateX(-Math.PI / 2);
   lampPools = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ map: radialTex('rgba(255,214,150,.75)', 'rgba(255,214,150,0)'), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }), L.length);
@@ -170,8 +182,6 @@ function buildProps2(){
     const sides = [[0, blk.z1 - 1.0, 0], [1, blk.z0 + 1.0, Math.PI], [2, blk.x1 - 1.0, Math.PI / 2], [3, blk.x0 + 1.0, -Math.PI / 2]];
     for (const [f, edge, yaw] of sides){
       const P = t => f < 2 ? [lerp(blk.x0, blk.x1, t), edge] : [edge, lerp(blk.z0, blk.z1, t)];
-      const [bx, bz] = P(.6); pb.add(cylG(.28, .25, .9, 8), M4(bx, .6, bz), metal); pb.add(cylG(.3, .3, .06, 8), M4(bx, 1.06, bz), dark);
-      if (f % 2 === 0){ const [hx, hz] = P(.15); pb.add(cylG(.13, .16, .7, 8), M4(hx, .5, hz), red); pb.add(sphG(.14, 8, 5), M4(hx, .86, hz), red); }
       if (f === 1 || f === 2){ const [sx, sz] = P(.38), ix = f < 2 ? 0 : (f === 2 ? -1 : 1) * 1.3, iz = f < 2 ? (f === 0 ? -1 : 1) * 1.3 : 0;
         (CITY.benches ||= []).push({ x: sx + ix, z: sz + iz, yaw: f === 1 ? Math.PI : Math.PI / 2, occ: null });
         pb.add(boxG(f < 2 ? 1.8 : .5, .08, f < 2 ? .5 : 1.8), M4(sx + ix, .62, sz + iz), wood);
@@ -185,7 +195,7 @@ function buildProps2(){
   neonMesh = new THREE.Mesh(nb.build(), new THREE.MeshBasicMaterial({ map: NA.t, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
   boardMesh = new THREE.Mesh(bb.build(), new THREE.MeshBasicMaterial({ map: BA.t, side: THREE.DoubleSide }));
   const propMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .7, metalness: .2 });
-  for (const ch of chunks) if (ch.props.count){ const pm = new THREE.Mesh(ch.props.build(), propMat); pm.castShadow = pm.receiveShadow = true; ch.group.add(pm); }
+  for (const ch of chunks) if (ch.props.size){ const pm = new THREE.Mesh(ch.props.build(), propMat); pm.castShadow = pm.receiveShadow = true; ch.group.add(pm); ch.pm = pm; }
   scene.add(neonMesh, boardMesh);
 }
 
@@ -224,7 +234,7 @@ function updateEnv(dt, force){
   for (const m of cityMeshes) m.material.emissiveIntensity = (.25 + .4 * w.dusk + 1.7 * ENV.nightish) * (m.material.userData.em || 1);
   if (CITY.lampHeads) CITY.lampHeads.material.color.setScalar(.55 + .45 * ENV.nightish);
   if (lampPools){ lampPools.material.opacity = .85 * ENV.nightish; lampPools.visible = ENV.nightish > .02; }
-  HEAD_MAT.opacity = .7 * ENV.nightish;
+  { const k = (ppActive() ? 9.5 : 1.5) * ENV.nightish; for (const m of [HEAD_MAT, HEAD_MAT1]){ m.uniforms.uM.value = k; m.uniforms.uA.value = (k > 2 * ENV.nightish ? .1 : .26) * ENV.nightish; } }
   if (neonMesh){ neonMesh.visible = ENV.nightish > .04; neonMesh.material.color.setScalar(ENV.nightish); }
   if (CITY.hills){ const hc = [1.12 * w.dusk + .72 * w.day + .1 * w.night, .78 * w.dusk + .84 * w.day + .12 * w.night, .9 * w.dusk + .98 * w.day + .2 * w.night].map(v => lerp(v, .62 * (1 - w.night * .8), rain * .7)); CITY.hills.material.color.setRGB(...hc, THREE.SRGBColorSpace); }
   if (boardMesh) boardMesh.material.color.setScalar(.75 + .25 * ENV.nightish);
@@ -233,7 +243,7 @@ function updateEnv(dt, force){
   if (CITY.ground){ CITY.ground.material.roughness = lerp(.95, .28, rain); CITY.ground.material.color.setScalar(lerp(1, .72, rain)); }
   if (CITY.water){ const n = CITY.water.material.normalMap; if (n){ n.offset.x += dt * .006; n.offset.y += dt * .003; } }
   // 플레이어 차 전조등
-  if (carSpot){ const on = player && player.inCar && ENV.nightish > .05;
+  if (carSpot){ const on = player && player.inCar && ENV.nightish > .05 && !noLamp(player.car);
     carSpot.intensity = on ? 260 * ENV.nightish : 0;
     if (on){ const c = player.car, fx = Math.sin(c.yaw), fz = Math.cos(c.yaw); carSpot.position.set(c.x + fx * c.t.L * .5, c.y + .9, c.z + fz * c.t.L * .5); carSpot.target.position.set(c.x + fx * 22, 0, c.z + fz * 22); } }
   updateTrafficLights(); updateChunks();

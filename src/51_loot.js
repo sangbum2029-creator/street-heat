@@ -17,11 +17,11 @@ function bagAt(x, z, n, key){
   b.position.y = .17; h.position.y = .38; s.position.y = 13; g.add(b, h, s); g.position.set(x, groundY(x, z), z); scene.add(g); LOOT.bag = { x, z, n, t: 120, g, key };
 }
 function bagClear(){ if (LOOT.bag){ scene.remove(LOOT.bag.g); LOOT.bag = null; } }
-const washFee = kind => EVT.on === 'rate' ? 0 : kind === 'embassy' ? .2 : .1, washVal = () => Math.round(LOOT.amt * (1 + Math.min(5, LOOT.hops) * .1));
+const washFee = kind => kind === 'night' ? .25 : EVT.on === 'rate' ? 0 : kind === 'embassy' ? .2 : .1, washVal = () => Math.round(LOOT.amt * (1 + Math.min(5, LOOT.hops) * .1) * (dipOf(LOOT.here || 'home') < 0 ? 1.1 : 1));
 function washItems(kind){
   if (LOOT.amt <= 0) return []; const here = LOOT.here || 'home', same = here === LOOT.from, v = washVal(), f = washFee(kind);
   if (same) return [{ name: `미입금 ${won(LOOT.amt)}은 여기서 넣을 수 없어요`, desc: `${nameOf(here)}에서 훔친 돈이라 바로 들켜요. 다른 나라로 가져가세요`, act: () => notify('훔친 나라에서는 입금할 수 없어요', 2.5) }];
-  return [{ name: `미입금 ${won(LOOT.amt)} 입금하기`, desc: `국경을 ${LOOT.hops}번 넘어 값이 ${LOOT.hops * 10}% 올랐어요. 수수료 ${f * 100}%를 떼고 ${won(v * (1 - f))}을 받아요`, act: () => wash(kind) }];
+  return [{ name: `미입금 ${won(LOOT.amt)} 입금하기`, desc: `국경을 ${LOOT.hops}번 넘어 값이 ${LOOT.hops * 10}% 올랐어요${dipOf(here) < 0 ? ' (맞수 나라라서 10% 더)' : ''}. 수수료 ${f * 100}%를 떼고 ${won(v * (1 - f))}을 받아요`, act: () => wash(kind) }];
 }
 function wash(kind){
   const here = LOOT.here || 'home'; if (LOOT.amt <= 0 || here === LOOT.from) return; const got = Math.round(washVal() * (1 - washFee(kind))), from = LOOT.from;
@@ -48,9 +48,9 @@ openPassport = function(){
 // ---------- 다른 나라 은행 앞에도 금고 털기, 우리 도시 은행에는 입금 창구 ----------
 function registerVaults(){
   for (const A of ABROAD){ const s = SITES.find(q => q.A === A && (q.fk === 'bank2' || q.ik === 'bank')), t = SITES.find(q => q.A === A && q.ik === 'bank') || s; if (!t) continue; const k = t.ik || t.fk, o = DOOR_OF[k] || [0, 12];
-    const b = { name: t.name, x: t.x + o[0] + 7, z: t.z + o[1] + 1.5, cd: 0, key: A.key }; A.vault = b; BANKS.push(b);
-    addInter(b.x, b.z, () => HEIST.on ? '은행 털기 진행 중' : b.cd > gameT ? `${b.name} · 경계 중 (${Math.ceil((b.cd - gameT) / 60)}분)` : `${b.name} 금고 털기`, () => startHeist(b), 0xffd84a); }
-  for (const b of BANKS) if (!b.key) addInter(b.x + 6, b.z, () => LOOT.amt > 0 ? `입금 창구 · 미입금 ${won(LOOT.amt)} 넣기` : `${b.name} 입금 창구`, () => { if (LOOT.amt <= 0) return notify('다른 나라에서 턴 돈을 여기에 넣을 수 있어요', 3); if (W.stars > 0) return notify('경찰이 쫓는 동안에는 받아 주지 않아요. 먼저 따돌리세요', 3); openSvc(b.name, '입금 창구', washItems('bank')); }, 0x5fb58d);
+    const b = { name: t.name, x: t.x + (k === 'bank' ? 5 : o[0] + 7), z: t.z + (k === 'bank' ? 8.7 : o[1] + 1.5), cd: 0, key: A.key, bo: k === 'bank' ? 5 : undefined, vd: k === 'bank' ? { x: t.x + 5, z: t.z + 6.6, r: 1.65 } : null }; A.vault = b; BANKS.push(b);
+    addInter(b.x, b.z, () => HEIST.on ? '은행 털기 진행 중' : b.cd > gameT ? `${b.name} · 경계 중 (${Math.ceil((b.cd - gameT) / 60)}분)` : `${b.name} 금고 털기${bankTag(b)}`, () => startHeist(b), 0xffd84a); }
+  for (const b of BANKS) if (!b.key) addInter(b.dx ?? b.x + 6, b.z, () => LOOT.amt > 0 ? `입금 창구 · 미입금 ${won(LOOT.amt)} 넣기` : `${b.name} 입금 창구`, () => { if (LOOT.amt <= 0) return notify('다른 나라에서 턴 돈을 여기에 넣을 수 있어요', 3); if (W.stars > 0) return notify('경찰이 쫓는 동안에는 받아 주지 않아요. 먼저 따돌리세요', 3); openSvc(b.name, '입금 창구', washItems('bank')); }, 0x5fb58d);
 }
 // 은행과 대사관 문 가운데 지금 나라에서 가장 가까운 곳
 function washSpot(p, key){

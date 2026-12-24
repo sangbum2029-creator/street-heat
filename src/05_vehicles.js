@@ -71,7 +71,7 @@ const barGeo = new THREE.BoxGeometry(.5, .12, .25);
 
 const cars = [];
 const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
-const rightOf = d => { const [dx, dz] = DIRS[d]; return [-dz, dx]; };
+const rightOf = (d, g) => { const [dx, dz] = DIRS[d]; return g && g.left ? [dz, -dx] : [-dz, dx]; };   // 달리는 쪽 차선. 영국, 일본처럼 왼쪽으로 달리는 나라는 반대다
 function createCar(type, x, z, yaw, opts = {}){
   const t = CAR_T[type], paint = opts.paint || (type === 'police' ? '#f2f4f5' : type === 'swat' ? '#17191d' : type === 'taxi' ? '#ef8a1a' : pick(PAINT));
   const geo = carGeo(type, paint);
@@ -81,7 +81,7 @@ function createCar(type, x, z, yaw, opts = {}){
   const lights = new THREE.Mesh(geo.lights, LIGHT_MAT), brake = new THREE.Mesh(geo.brake, BRAKE_MAT); brake.visible = false;
   const drv = new THREE.Mesh(t.bike ? new THREE.BufferGeometry() : DRIVER_GEO, HUMAN_MAT); drv.position.set(0, t.h1 - .9, t.cabO + (type === 'van' || type === 'swat' ? t.cabL / 2 - 1.1 : .1)); drv.visible = false;
   chassis.add(body, glass, lights, brake, drv);
-  const head = new THREE.Mesh(HEAD_GEO, HEAD_MAT); head.position.set(0, .04, t.L / 2 + 6.4); head.visible = false; group.add(head);
+  const head = new THREE.Mesh(HEAD_GEO, t.bike ? HEAD_MAT1 : HEAD_MAT); head.position.set(0, .1, t.L / 2 + (t.bike ? 6.6 : 9.3)); head.renderOrder = 3; if (t.bike) head.scale.set(.62, 1, .7); head.visible = false; group.add(head);
   let bars = null;
   if (type === 'police' || type === 'swat'){ bars = [new THREE.Mesh(barGeo, BAR_R), new THREE.Mesh(barGeo, BAR_B)]; bars[0].position.set(.28, t.h2 + .1, t.cabO + (type === 'swat' ? 1.6 : 0)); bars[1].position.set(-.28, t.h2 + .1, t.cabO + (type === 'swat' ? 1.6 : 0)); chassis.add(...bars); }
   scene.add(group);
@@ -148,7 +148,7 @@ function explodeCar(c, src){
   c.body.material = BURNT_MAT; c.lights.visible = false; c.brake.visible = false; if (c.bars) for (const b of c.bars) b.visible = false;
   c.vx += RR(-2, 2); c.vz += RR(-2, 2);
   fxExplosion(c.x, c.y, c.z); sfx('boom', c.x, c.z); scorchMark(c.x, c.z); c.glass.visible = false; c.drv.visible = false; c.head.visible = false; if (src === 'player') onEvent('boom');
-  explosionDamage(c.x, c.z, 9, src, c);
+  explosionDamage(c.x, c.z, c.t.ev ? 5.5 : 10, src, c);   // 전기차는 덜 터지고, 기름을 싣고 다니는 차는 더 크게 터진다
   if (c.driver === 'player') playerExitCar(true);
   else if (c.driver && c.driver !== 'player') { c.driver = null; c.ai = null; }
 }
@@ -177,7 +177,7 @@ function planNext(c){
   const opts = [];
   for (let k = 0; k < 4; k++){ if (k === (d + 2) % 4) continue; const [ex, ez] = DIRS[k], ti = a.ni + ex, tj = a.nj + ez; if (ti < 0 || tj < 0 || ti > n || tj > n){ if (atGw && k === gw.out){ opts.push(k); if (rand() < .6) opts.push(k); } continue; } opts.push(k); if (k === d){ opts.push(k); opts.push(k); } }
   const d2 = opts.length ? pick(opts) : (d + 2) % 4;
-  const [r1x, r1z] = rightOf(d), [r2x, r2z] = rightOf(d2), [ex, ez] = DIRS[d2];
+  const [r1x, r1z] = rightOf(d, g), [r2x, r2z] = rightOf(d2, g), [ex, ez] = DIRS[d2];
   if (atGw && d2 === gw.out){ a.wps.push({ x: nx - dx * 11 + r1x * LANE, z: nz - dz * 11 + r1z * LANE, s: d2 === d ? 14 : 8, stop: true, ti: a.ni, tj: a.nj, axis: d % 2, g }); pushHighway(c, gw.s, gw.s > 0 ? 1 : HW.n - 2); return; }
   const turn = d2 !== d, sp = turn ? 7 : 14;
   const P0 = [nx - dx * 11 + r1x * LANE, nz - dz * 11 + r1z * LANE];
@@ -194,7 +194,7 @@ function obstacleAhead(c, range){
   const test = (x, z, w) => { const dx = x - c.x, dz = z - c.z, lz = dx * fx + dz * fz; if (lz < 0 || lz > best) return; const lx = Math.abs(dx * -fz + dz * fx); if (lx < 1.6 + w) best = lz; };
   for (const o of cars) if (o !== c) test(o.x, o.z, 1);
   for (const h of humans) if (!h.dead && !h.hidden) test(h.group.position.x, h.group.position.z, .2);
-  if (!player.inCar && !player.dead) test(player.pos.x, player.pos.z, .3);
+  if (!player.inCar && !player.dead && !HID.k && player.pos.y < c.y + c.t.h1 - .2) test(player.pos.x, player.pos.z, .3);
   return best;
 }
 function driveToward(c, tx, tz, desired, dt, avoid = true){

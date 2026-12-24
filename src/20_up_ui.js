@@ -66,7 +66,7 @@ function fastTravel(){
 const applySettings0 = applySettings;
 applySettings = function(save){ applySettings0(save); applyUpSettings(); };
 function applyUpSettings(){
-  const L = { bTraffic: '교통량: ' + ['적게', '보통', '많이'][SET.traffic], bPeds: '행인: ' + ['적게', '보통', '많이'][SET.peds], bShadow: '그림자: ' + (SET.shadow ? '켬' : '끔'), bFps: 'FPS 표시: ' + (SET.fps ? '켬' : '끔'), bShake: '화면 흔들림: ' + (SET.shake ? '켬' : '끔') };
+  const L = { bTraffic: '교통량: ' + ['적게', '보통', '많이'][SET.traffic], bPeds: '행인: ' + ['적게', '보통', '많이'][SET.peds], bShadow: '그림자: ' + (SET.shadow ? '켬' : '끔'), bFps: 'FPS 표시: ' + (SET.fps ? '켬' : '끔'), bShake: '화면 흔들림: ' + ['끔', '보통', '강함', '약함'][SET.shake ?? 1] };
   for (const k in L) setOpt(k, L[k]);
   sun.castShadow = !!SET.shadow; $('fps').classList.toggle('hidden', !SET.fps);
 }
@@ -129,7 +129,7 @@ function upUIInit(d){
   if (d && Array.isArray(d.tb)) UPP.trapBest = d.tb.map(v => +v || 0).slice(0, 2);
   stats.pkgs = UPP.pkGot.size;
   const cyc = (k, n) => () => { SET[k] = ((SET[k] ?? 1) + 1) % n; applySettings(true); };
-  $('bTraffic').addEventListener('click', cyc('traffic', 3)); $('bPeds').addEventListener('click', cyc('peds', 3)); $('bShadow').addEventListener('click', cyc('shadow', 2)); $('bFps').addEventListener('click', cyc('fps', 2)); $('bShake').addEventListener('click', cyc('shake', 2));
+  $('bTraffic').addEventListener('click', cyc('traffic', 3)); $('bPeds').addEventListener('click', cyc('peds', 3)); $('bShadow').addEventListener('click', cyc('shadow', 2)); $('bFps').addEventListener('click', cyc('fps', 2)); $('bShake').addEventListener('click', cyc('shake', 4));
   $('bPhoto').addEventListener('click', () => { setPaused(false); togglePhoto(true); });
   $('bSkip').addEventListener('click', () => { if (!MS.active) return; endMission(); MS.cool = 25; notify('미션을 건너뛰었어요', 2); renderPauseInfo(); });
   $('bFast').addEventListener('click', fastTravel);

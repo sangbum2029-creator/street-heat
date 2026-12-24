@@ -24,10 +24,10 @@ function updateGlow(){
   GLOW.count = 0; const night = ENV.nightish, cx = camera.position.x, cz = camera.position.z, fog = scene.fog ? scene.fog.far : 400;
   if (night > .05){
     const lit = night * (1 - ENV.rain * .3);
-    if (CITY.lamps) for (const L of CITY.lamps){ const dx = L[0] - cx, dz = L[1] - cz; if (dx * dx + dz * dz > 140 * 140) continue; const hx = L[0] + Math.sin(L[2]) * 2, hz = L[1] + Math.cos(L[2]) * 2; glowAdd(hx, 6.7, hz, 3.2, .55 * lit, .45 * lit, .28 * lit); }
+    if (CITY.lamps) for (const L of CITY.lamps){ if (L.off) continue; const dx = L[0] - cx, dz = L[1] - cz; if (dx * dx + dz * dz > 140 * 140) continue; const hx = L[0] + Math.sin(L[2]) * 2, hz = L[1] + Math.cos(L[2]) * 2; glowAdd(hx, 6.7, hz, 3.2, .55 * lit, .45 * lit, .28 * lit); }
   }
   for (const c of cars){
-    if (c.dead || !c.group.visible) continue; const dx = c.x - cx, dz = c.z - cz, dd = dx * dx + dz * dz; if (dd > Math.min(160, fog) ** 2) continue;
+    if (c.dead || !c.group.visible || noLamp(c)) continue; const dx = c.x - cx, dz = c.z - cz, dd = dx * dx + dz * dz; if (dd > Math.min(160, fog) ** 2) continue;
     const t = c.t, fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), rx = fz, rz = -fx, live = c.driver === 'player' || !!c.ai || c.remote;
     const A = t._hl, B = t._tl, hy = c.y + (t.bike ? .9 : A ? A[1] : t.h1 - .22), hw = t.bike ? 0 : A ? A[0] : t.W / 2 - .34, fl = A ? A[2] + .03 : t.L / 2 + .05;
     if (live && night > .05){ for (const sd of t.bike ? [0] : [-1, 1]) glowAdd(c.x + fx * fl + rx * hw * sd, hy, c.z + fz * fl + rz * hw * sd, 1.5, .9 * night, .85 * night, .7 * night); }

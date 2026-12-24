@@ -1,0 +1,38 @@
+{
+  "note": "유료 상품 목록. 값은 부가세를 포함한 원화예요. 서버가 이 값으로 주문을 만들고, build.py가 같은 목록을 게임 안에도 넣어요. 모두 모습만 바꾸는 물건이고 확률로 나오는 것은 없어요.",
+  "items": [
+    { "sku": "fit:neon", "n": "밤거리 러너", "en": "Night runner", "p": 2900 },
+    { "sku": "fit:chef", "n": "심야 요리사", "en": "Midnight chef", "p": 2900 },
+    { "sku": "fit:santa", "n": "겨울 산타", "en": "Winter Santa", "p": 2900 },
+    { "sku": "fit:gold", "n": "금빛 정장", "en": "Golden suit", "p": 3900 },
+    { "sku": "fit:astro", "n": "우주 비행복", "en": "Space suit", "p": 3900 },
+    { "sku": "fit:racer", "n": "레이싱 슈트", "en": "Racing suit", "p": 3900 },
+    { "sku": "gun:gold", "n": "금장 총", "en": "Golden gun", "p": 2900 },
+    { "sku": "gun:neon", "n": "네온 총", "en": "Neon gun", "p": 2900 },
+    { "sku": "gun:candy", "n": "벚꽃 총", "en": "Blossom gun", "p": 1900 },
+    { "sku": "kfx:coin", "n": "금화 세례", "en": "Coin shower", "p": 1900 },
+    { "sku": "kfx:petal", "n": "꽃잎 바람", "en": "Petal breeze", "p": 1900 },
+    { "sku": "kfx:bolt", "n": "벼락", "en": "Thunderbolt", "p": 1900 },
+    { "sku": "paint:gold", "n": "금박", "en": "Gold leaf", "p": 1500, "v": "#d8b23c" },
+    { "sku": "paint:lime", "n": "형광 라임", "en": "Neon lime", "p": 1500, "v": "#a8f04a" },
+    { "sku": "paint:pearl", "n": "진주 흰색", "en": "Pearl white", "p": 1500, "v": "#f2efe8" },
+    { "sku": "paint:violet", "n": "보랏빛 밤", "en": "Violet night", "p": 1500, "v": "#6b4bd6" },
+    { "sku": "tracer:blossom", "n": "벚꽃 빛", "en": "Blossom light", "p": 1500 },
+    { "sku": "tracer:bolt", "n": "푸른 번개", "en": "Blue lightning", "p": 1500 },
+    { "sku": "tracer:sun", "n": "금빛 줄기", "en": "Golden ray", "p": 1500 },
+    { "sku": "emote:groove", "n": "둠칫 춤", "en": "Groove dance", "p": 1900 },
+    { "sku": "emote:robot", "n": "로봇 춤", "en": "Robot dance", "p": 1900 },
+    { "sku": "emote:twirl", "n": "빙글 회전", "en": "Twirl", "p": 1900 },
+    { "sku": "tag:gold", "n": "금박 이름표", "en": "Gold name tag", "p": 1500 },
+    { "sku": "tag:flame", "n": "불꽃 이름표", "en": "Flame name tag", "p": 1500 },
+    { "sku": "frame:noir", "n": "밤 필름", "en": "Night film", "p": 900 },
+    { "sku": "frame:gold", "n": "금박 틀", "en": "Gold leaf frame", "p": 900 },
+    { "sku": "chute:sun", "n": "노을 낙하산", "en": "Sunset parachute", "p": 1200 },
+    { "sku": "flame:rose", "n": "분홍 불꽃", "en": "Pink flame", "p": 1200 }
+  ],
+  "packs": [
+    { "sku": "pack:first", "n": "스타터 묶음", "en": "First pack", "p": 4900, "has": ["fit:neon", "paint:lime", "tracer:bolt", "emote:groove"] },
+    { "sku": "pack:arena", "n": "대전 묶음", "en": "Arena pack", "p": 5900, "has": ["fit:racer", "gun:gold", "kfx:coin", "tag:flame"] },
+    { "sku": "pack:all", "n": "서포터 묶음", "en": "Supporter pack", "p": 19900, "has": "*" }
+  ]
+}

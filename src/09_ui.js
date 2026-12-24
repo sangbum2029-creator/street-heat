@@ -36,8 +36,10 @@ function showCenter(big, sub, cls, dur){
 }
 let hudT = 0, lastHud = '';
 // 지금 벌어지는 일의 안내는 화면 글보다 먼저 보인다 (깜빡이지 않게 몇 프레임 붙잡아 둔다)
-const HOVER = { t: '', f: -9 };
+const HOVER = { t: '', f: -9, st: '', sf: -9 };
 function hintNow(html){ HOVER.t = html; HOVER.f = frameNo; if (hud.hint.innerHTML !== html) hud.hint.innerHTML = html; }
+// 문이나 차처럼 누를 수 있는 것이 없을 때만 보이는 안내
+function hintSoft(html){ HOVER.st = html; HOVER.sf = frameNo; }
 function updateHUD(force){
   hudT -= 1; if (!force && hudT > 0) return; hudT = 6;
   if (!player) return;
@@ -46,7 +48,7 @@ function updateHUD(force){
   hud.stars.classList.toggle('blink', W.blink);
   hud.money.textContent = '$' + P.money.toLocaleString();
   hud.wname.textContent = w ? w.name : '맨손';
-  const ammoTxt = (w && w.melee ? '—' : P.reloadT > 0 ? '장전' : `${s.clip} <small>/ ${s.ammo}</small>`) + ` <small>· 수류탄 ${P.grenades}</small>`;
+  const ammoTxt = (w && w.melee ? '—' : P.reloadT > 0 ? '장전' : `${s.clip} <small>/ ${s.ammo}</small>`) + ` <small>· ${gadHud()}</small>`;
   if (ammoTxt !== lastHud){ hud.ammo.innerHTML = ammoTxt; lastHud = ammoTxt; }
   hud.hp.style.width = Math.max(0, P.hp) + '%'; hud.hp.style.background = P.hp < 25 ? '#ff5050' : '';
   hud.ar.style.width = P.armor + '%';
@@ -59,18 +61,19 @@ function updateHUD(force){
   if (P.inCar){ $('nbar').firstChild.style.width = P.nitro * 100 + '%'; $('cbar').firstChild.style.width = Math.max(0, P.car.hp / P.car.maxHp * 100) + '%'; }
   let hint = '';
   if (!P.inCar && !P.dead){ const shop = nearShop() || nearClothes(), c = shop ? null : nearCar(); if (shop) hint = (IS_TOUCH ? '' : '<kbd>F</kbd> ') + (nearShop() ? '총포상 들어가기' : '옷가게 들어가기'); else if (nearInter()){ const it = nearInter(); hint = (IS_TOUCH ? '' : '<kbd>F</kbd> ') + (typeof it.label === 'function' ? it.label() : it.label); } else if (c) hint = (IS_TOUCH ? '' : '<kbd>F</kbd> ') + `${c.t.name} ${c.ai || c.occupants ? '빼앗기' : '타기'}`; tb.car.classList.toggle('lit', !!c || shop); if (IS_TOUCH) tbSet(tb.car, shop ? '상점' : '탑승'); }
-  const tap = IS_TOUCH && !!hint; if (frameNo - HOVER.f < 3) hint = HOVER.t; hud.hint.classList.toggle('tap', tap); if (hint !== hud.hint.innerHTML) hud.hint.innerHTML = hint;
+  const tap = IS_TOUCH && !!hint; if (frameNo - HOVER.f < 3) hint = HOVER.t; else if (!hint && frameNo - HOVER.sf < 3) hint = HOVER.st; hud.hint.classList.toggle('tap', tap); if (hint !== hud.hint.innerHTML) hud.hint.innerHTML = hint;
   hud.speedo.classList.toggle('hidden', !P.inCar);
   if (P.inCar) hud.speedo.firstChild.nodeValue = Math.round(Math.abs(P.car.vF) * 3.6);
   hud.cross.style.display = (P.inCar || P.dead) ? 'none' : '';
   if (IS_TOUCH){ if (P.inCar) tbSet(tb.car, '하차'); tb.brake.classList.toggle('hidden', !P.inCar); tb.gren.classList.toggle('hidden', P.inCar);
-    tbSet(tb.jump, P.inCar ? '니트로' : '점프'); tbSet(tb.aim, P.inCar ? (P.car.police ? '사이렌' : '경적') : '조준'); tbSet(tb.reload, P.inCar ? '라디오' : '장전'); tbSet(tb.swap, P.inCar ? '시점' : '무기'); tbSet(tb.brake, '제동');
-    tb.aim.classList.toggle('act', !P.inCar && inp.aimToggle); }
+    tbSet(tb.jump, P.inCar ? '니트로' : '점프'); tbSet(tb.aim, P.inCar ? (P.car.police || P.car.type === 'ambul' ? '사이렌' : '경적') : '조준'); tbSet(tb.reload, P.inCar ? '라디오' : '장전'); tbSet(tb.swap, P.inCar ? '시점' : '무기'); tbSet(tb.brake, '제동');
+    tb.aim.classList.toggle('act', !P.inCar && inp.aimToggle); tb.aim.classList.toggle('hidden', !!(P.inCar && P.car.t.animal)); }
 }
+let gadHud = () => `수류탄 ${player.grenades}`;   // 지금 고른 던지는 장비 (73_combat.js)
 // 터치 단추 이름: 그림은 62_light.js가 그린다
 function tbSet(b, l){ b._want = l; }
 function nearCar(){
-  for (const c of cars){ if (c.dead) continue; const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), dx = player.pos.x - c.x, dz = player.pos.z - c.z;
+  for (const c of cars){ if (c.dead || Math.abs(c.y - player.pos.y) > c.t.h2 + 1) continue; const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), dx = player.pos.x - c.x, dz = player.pos.z - c.z;
     if (Math.abs(dx * -fz + dz * fx) < c.t.W / 2 + 1.6 && Math.abs(dx * fx + dz * fz) < c.t.L / 2 + .9) return c; }
   return null;
 }
@@ -104,7 +107,7 @@ function buildMapCanvas(){
 function drawRadar(){
   if (!mapCv || !player || frameNo % 2) return;
   const R = 110, RS = radar.width / 220, P = player, { x: px, z: pz } = herePos();
-  const zoom = (P.inCar ? .75 + .25 / (1 + Math.abs(P.car.vF) * .05) : 1.25) * (radarBig ? .55 : 1), th = cam.yaw - Math.PI;
+  const zoom = (P.inCar ? .75 + .25 / (1 + Math.abs(P.car.vF) * .05) : 1.25) * (radarBig ? .55 : 1) * (AR.on ? 1.6 : 1), th = cam.yaw - Math.PI;
   const cs = Math.cos(th), sn = Math.sin(th);
   const toR = (x, z) => { const dx = (x - px) * zoom, dz = (z - pz) * zoom; return [R + dx * cs - dz * sn, R + dx * sn + dz * cs]; };
   rctx.save(); rctx.setTransform(RS, 0, 0, RS, 0, 0); rctx.clearRect(0, 0, R * 2, R * 2);
@@ -125,8 +128,8 @@ function drawRadar(){
   netRadar(dot);
   const icon = (x, z, txt, bg) => { let [sx, sy] = toR(x, z); const dx = sx - R, dy = sy - R, dd = Math.hypot(dx, dy); if (dd > R - 12){ sx = R + dx / dd * (R - 12); sy = R + dy / dd * (R - 12); }
     rctx.fillStyle = mapTone(txt, bg); rctx.beginPath(); rctx.arc(sx, sy, 10, 0, Math.PI * 2); rctx.fill(); rctx.lineWidth = 1.5; rctx.strokeStyle = '#f5eedd'; rctx.stroke(); rctx.fillStyle = '#fff'; rctx.font = '900 11px "Noto Sans KR",sans-serif'; rctx.textAlign = 'center'; rctx.textBaseline = 'middle'; rctx.fillText(txt, sx, sy + .5); };
-  { const H = nearestHosp(px, pz); icon(H.x, H.z, '+', '#1f9c63'); }
-  if (MS.active && MS.mx !== undefined) icon(MS.mx, MS.mz, '!');
+  if (!AR.on){ const H = nearestHosp(px, pz); icon(H.x, H.z, '+', '#1f9c63'); }
+  if (AR.on){ /* 대전장에서는 도시 표시를 그리지 않는다 */ } else if (MS.active && MS.mx !== undefined) icon(MS.mx, MS.mz, '!');
   else if (STORY.on && STORY.tgt) storyRadarIcon(icon);
   else { const G = nearestGarage(px, pz); if (G) icon(G.x, G.z, '$'); }
   rctx.save(); rctx.translate(R, R); rctx.rotate(th + Math.PI / 2 - (P.inCar ? P.car.yaw : P.yaw) - Math.PI / 2 + Math.PI);
@@ -147,8 +150,8 @@ function tryLock(){
   if (IS_TOUCH || lockFailed) return;
   try { const r = canvas.requestPointerLock?.(); if (r && r.catch) r.catch(() => { lockFailed = true; }); } catch (e){ lockFailed = true; }
 }
-let lockAt = 0;
-document.addEventListener('pointerlockchange', () => { const was = locked; locked = document.pointerLockElement === canvas; if (locked && !was) lockAt = performance.now(); if (was && !locked && started && !paused && !player.dead && !NET.typing && !JAIL.on && !JAIL.go && !document.body.classList.contains('nohud')) setPaused(true); });
+let lockAt = 0, lockN = 9;
+document.addEventListener('pointerlockchange', () => { const was = locked; locked = document.pointerLockElement === canvas; if (locked && !was){ lockAt = performance.now(); lockN = 0; } if (was && !locked && started && !paused && !player.dead && !NET.typing && !JAIL.on && !JAIL.go && !document.body.classList.contains('nohud')) setPaused(true); });
 document.addEventListener('pointerlockerror', () => { lockFailed = true; });
 addEventListener('keydown', e => {
   if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
@@ -173,16 +176,17 @@ addEventListener('blur', () => { for (const k in keys) keys[k] = false; inp.fire
 canvas.addEventListener('mousedown', e => {
   if (!started || paused || IS_TOUCH) return;
   if (!locked) tryLock();
-  if (e.button === 0) inp.fire = true; if (e.button === 2) inp.aim = true;
+  if (e.button === 0) inp.fire = true; if (e.button === 2) inp.aim = true; if (e.button === 1 && NET.on){ e.preventDefault(); talkSay(5); }
 });
 addEventListener('mouseup', e => { if (e.button === 0) inp.fire = false; if (e.button === 2) inp.aim = false; });
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('mousemove', e => {
   if (!started || paused || IS_TOUCH) return;
   if (!locked && !lockFailed) return;
-  if (performance.now() - lockAt < 180 || Math.abs(e.movementX) > 260 || Math.abs(e.movementY) > 260) return;   // 마우스를 잡는 순간 튀는 값은 버린다
+  if (lockN++ < 2 || performance.now() - lockAt < 180 || Math.abs(e.movementX) > 260 || Math.abs(e.movementY) > 260) return;   // 마우스를 잡는 순간 튀는 값은 버린다
   look(e.movementX || 0, e.movementY || 0, .0022);
 });
+document.documentElement.addEventListener('mouseenter', () => { lockN = 0; });   // 창 밖에 나갔다 들어올 때도 첫 값은 튄다
 addEventListener('wheel', e => { if (started && !paused) inp.swapPress = e.deltaY > 0 ? 1 : -1; }, { passive: true });
 function look(dx, dy, k){
   const s = k * SENS * (isAiming() ? .55 : 1) * (cam.scope ? .35 : 1); if (SET.inv) dy = -dy;
@@ -191,7 +195,7 @@ function look(dx, dy, k){
 }
 // 터치: 화면 가운데 안내를 눌러도 타거나 들어가요
 $('hint').addEventListener('touchstart', e => { if (!IS_TOUCH || paused || !$('hint').classList.contains('tap')) return; e.preventDefault(); e.stopPropagation(); inp.carPress = true; }, { passive: false });
-const tb = { fire: $('bFire'), aim: $('bAim'), jump: $('bJump'), car: $('bCar'), reload: $('bReload'), swap: $('bSwap'), brake: $('bBrake'), gren: $('bGren') };
+const tb = { fire: $('bFire'), aim: $('bAim'), jump: $('bJump'), car: $('bCar'), reload: $('bReload'), swap: $('bSwap'), brake: $('bBrake'), gren: $('bGren'), act: $('bAct') };
 const joy = $('joy'), knob = $('knob');
 let joyId = null, joyO = { x: 0, y: 0 }, lookId = null, lookP = { x: 0, y: 0 }, fireId = null, fireP = { x: 0, y: 0 };
 $('zl').addEventListener('touchstart', e => { e.preventDefault(); const t = e.changedTouches[0]; if (joyId !== null) return; joyId = t.identifier; joyO = { x: t.clientX, y: t.clientY };
@@ -217,12 +221,13 @@ for (const [k, el] of Object.entries(tb)){
     if (k === 'fire'){ fireId = t.identifier; fireP = { x: t.clientX, y: t.clientY }; inp.fire = true; el.classList.add('act'); }
     else if (k === 'aim'){ if (player.inCar) inp.horn = true; else inp.aimToggle = !inp.aimToggle; }
     else if (k === 'jump'){ if (player.inCar){ inp.nitro = true; el.classList.add('act'); } else inp.jump = true; }
-    else if (k === 'gren') inp.grenPress = true;
+    else if (k === 'act') inp.actPress = true;
+    else if (k === 'gren') gadDown(t);
     else if (k === 'car') inp.carPress = true;
     else if (k === 'reload') inp.reloadPress = true;
     else if (k === 'swap'){ if (player.inCar) inp.camPress = true; else inp.swapPress = 1; }
     else if (k === 'brake'){ inp.brake = true; el.classList.add('act'); }
     updateHUD(true);
   }, { passive: false });
-  el.addEventListener('touchend', e => { e.preventDefault(); if (k === 'brake'){ inp.brake = false; el.classList.remove('act'); } if (k === 'jump'){ inp.nitro = false; el.classList.remove('act'); } }, { passive: false });
+  el.addEventListener('touchend', e => { e.preventDefault(); if (k === 'gren') gadUp(); if (k === 'brake'){ inp.brake = false; el.classList.remove('act'); } if (k === 'jump'){ inp.nitro = false; el.classList.remove('act'); } }, { passive: false });
 }

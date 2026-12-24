@@ -44,7 +44,7 @@ function barrelTryHit(o, d, r, w){
 }
 function explodeBarrel(b, src){
   if (!b.alive) return; b.alive = false; b.respawn = b.pump ? 70 : 110;
-  if (!b.pump){ UPP.bMesh.setMatrixAt(b.i, new THREE.Matrix4().makeScale(0, 0, 0)); UPP.bMesh.instanceMatrix.needsUpdate = true; const k = XB.indexOf(b.B); if (k >= 0) XB.splice(k, 1); }
+  if (!b.pump){ UPP.bMesh.setMatrixAt(b.i, new THREE.Matrix4().makeScale(0, 0, 0)); UPP.bMesh.instanceMatrix.needsUpdate = true; xbDrop(b.B); }
   fxExplosion(b.x, .8, b.z); sfx('boom', b.x, b.z); explosionDamage(b.x, b.z, b.r, src); if (src === 'player') gunshotHeard(b.x, b.z);
 }
 function barrelChain(x, z, r){ for (const b of UPP.barrels) if (b.alive && Math.hypot(b.x - x, b.z - z) < r * .85) UPP.pending.push({ b, t: RR(.15, .4) }); }
@@ -161,7 +161,7 @@ function updateDrive(dt){
   if (Math.abs(c.vF) > 16){ const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
     for (const o of cars){ if (o === c || o.dead || o.remote) continue; const dx = o.x - c.x, dz = o.z - c.z; if (Math.abs(dx) > 9 || Math.abs(dz) > 9) continue;
       const lx = Math.abs(dx * -fz + dz * fx), lz = Math.abs(dx * fx + dz * fz), wsum = (c.t.W + o.t.W) / 2;
-      if (lz < (c.t.L + o.t.L) / 2 && lx > wsum + .1 && lx < wsum + 1.3 && gameT - (UPP.nearT.get(o) || -9) > 5){ UPP.nearT.set(o, gameT); P.money += 30; stats.near++; popText(c.x, 2.8, c.z, '아슬아슬! +$30', '#7cf2ff'); if (stats.near >= 10) achieve('near10'); } } }
+      if (lz < (c.t.L + o.t.L) / 2 && lx > wsum + .1 && lx < wsum + 1.3 && gameT - (UPP.nearT.get(o) || -9) > 5){ UPP.nearT.set(o, gameT); P.money += 30; stats.near++; if (!oncoming(c, o, lx - wsum)) popText(c.x, 2.8, c.z, '아슬아슬! +$30', '#7cf2ff'); if (stats.near >= 10) achieve('near10'); } } }
   for (let k = 0; k < UPP.traps.length; k++){ const T = UPP.traps[k]; UPP.trapCD[k] -= dt; if (UPP.trapCD[k] > 0) continue;
     if (Math.hypot(c.x - T.x, c.z - T.z) < 13){ UPP.trapCD[k] = 6; const v = Math.round(kmh); $('flash').classList.remove('on'); void $('flash').offsetWidth; $('flash').classList.add('on');
       const best = UPP.trapBest[k] || 0; if (v > best){ UPP.trapBest[k] = v; const pay = v > 160 ? (v - 150) * 4 : 0; P.money += pay; showBanner(`과속 카메라 ${v}km/h`, pay ? `신기록! +$${pay}` : '신기록!', 'speed'); }
@@ -209,7 +209,7 @@ function updateHeliLights(){
   const night = ENV.nightish > .3, P = player, tx = P.inCar ? P.car.x : P.pos.x, tz = P.inCar ? P.car.z : P.pos.z;
   for (const hc of helis){
     if (!hc.sl){ hc.sl = new THREE.Mesh(SL_GEO, SL_MAT); hc.sl.frustumCulled = false; hc.spot = new THREE.Mesh(SL_SPOT, SL_SPOT_MAT); scene.add(hc.sl, hc.spot); }
-    hc.sl.visible = hc.spot.visible = night && !hc.dead; if (!hc.sl.visible) continue; hc.spot.position.set(tx, groundY(tx, tz) + .07, tz);
+    hc.sl.visible = hc.spot.visible = night && !hc.dead && !hc.blind && !(hc.emp > 0) && !HID.k; if (!hc.sl.visible) continue; hc.spot.position.set(tx, groundY(tx, tz) + .07, tz);
     const a = hc.pos, d = V3(tx - a.x, groundY(tx, tz) - a.y, tz - a.z), L = d.length(); hc.sl.position.copy(a); hc.sl.scale.set(1, L, 1); hc.sl.quaternion.setFromUnitVectors(V3(0, -1, 0), d.normalize());
   }
   for (const o of [...scene.children]) if ((o.geometry === SL_GEO || o.geometry === SL_SPOT) && !helis.some(h => h.sl === o || h.spot === o)) scene.remove(o);
