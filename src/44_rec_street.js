@@ -46,7 +46,7 @@ async function recLoad(){
   clearTimeout(slow); clearTimeout(cut); recRefresh();
 }
 // 영어판은 카테고리 이름을 영어로 쓰고, 한글로 적은 읽는 법은 뺀다
-function recLang(d){ if (EN && d && d.cats) for (const c of d.cats){ c.name = c.en_name || c.name; for (const l of ['ko', 'en', 'ja']) for (const x of (c[l] && c[l].top) || []) x.read = ''; } return d; }
+function recLang(d){ if (EN && d && d.cats) for (const c of d.cats){ c.name = c.en_name || c.name; for (const l of ['ko', 'en', 'ja']) for (const x of (c[l] && c[l].top) || []) x.read = x.en || ''; } return d; }
 function recRefresh(){ for (const s of REC.signs) s.dirty = true; if (REC.d) recProps(); recMenu(); recBar(); if (uiOpen === 'rec' && REC.cur) recOpen(REC.cur.k, REC.cur.i); }
 
 // ---------- 거리 짓기 ----------
@@ -186,7 +186,8 @@ function recPanel(kicker, title, two){
 }
 const closeUIRS = closeUI;
 closeUI = function(){ $('rec').classList.add('hidden'); REC.cur = null; return closeUIRS(); };
-function recSource(k, L, key){ const F = $('recF'); F.append(recLink('', `출처: GenRank.com ${REC_AT[k].at} 순위`, key ? recUrl(k, 'c', key) : 'https://www.genrank.com'), recEl('span', '', L ? `${recWeek(L.week)} 측정. AI 답에 많이 나온 순서이고, 품질을 보증하는 순위가 아니에요.${k === 'home' ? '' : ' 한국과 같은 이름인지는 별칭과 웹사이트로 맞춰 봤어요.'}` : 'AI 답에 많이 나온 순서이고, 품질을 보증하는 순위가 아니에요.')); }
+const recHad = L => L.top.some(x => x.was != null);   // 그 전 측정이 있는 목록인지. 첫 측정이면 모두 비어 있어서 '새로 들어옴'이라고 하지 않아요
+function recSource(k, L, key){ const F = $('recF'); F.append(recLink('', `출처: GenRank.com ${REC_AT[k].at} 순위`, key ? recUrl(k, 'c', key) : 'https://www.genrank.com'), recEl('span', '', L ? `${recWeek(L.week)} 측정. AI 답에 자주, 앞쪽에 나온 이름일수록 순위가 높아요. 품질을 보증하는 순위는 아니에요.${k === 'home' ? '' : ' 한국과 같은 이름인지는 별칭과 웹사이트로 맞춰 봤어요.'}` : 'AI 답에 자주, 앞쪽에 나온 이름일수록 순위가 높아요. 품질을 보증하는 순위는 아니에요.')); }
 function recOpen(k, i){
   const A = REC.sites[k].A, c = REC.d && REC.d.cats[i], L = recList(k, i);
   if (!c || !L){ const B = recPanel(`${A.name} 추천 거리`, c ? c.name : '가게 준비 중'); REC.cur = { k, i }; B.append(recEl('p', 'rp-p', c ? `${REC_AT[k].at}에서는 이 가게의 순위가 아직 측정되지 않았어요. 다른 가게를 먼저 둘러보세요.` : recNote()));
@@ -197,7 +198,7 @@ function recOpen(k, i){
   const ko = c.ko.top[0]; if (k !== 'home' && c.cmp && ko) B.append(recEl('p', 'rp-p', `한국어로 물었을 때 1위: ${ko.name}`));
   const O = recEl('div', 'rp-o'), r = mulberry32((L.week || '').split('-').join('') * 7 + i * 131 + k.charCodeAt(0)), opts = L.top.slice(0, 4).map(x => [r(), x]).sort((a, b) => a[0] - b[0]).map(q => q[1]);
   opts.forEach((x, n) => { const b = recEl('button', 'rp-c'); b.append(recEl('i', '', String(n + 1)), recEl('b', '', x.name)); if (x.read) b.append(recEl('span', '', x.read)); b.onclick = () => recPick(k, i, x); O.append(b); });
-  B.append(O); if (L.q) B.append(recLink('rp-l', `AI에게 물은 말: “${L.q.text}”`, recUrl(k, 'q', L.q.slug))); recSource(k, L, c.key);
+  B.append(O); if (L.q) B.append(recLink('rp-l', `AI에게 물은 말 가운데 하나: “${L.q.text}”`, recUrl(k, 'q', L.q.slug))); recSource(k, L, c.key);
 }
 function recPick(k, i, x){
   const L = recList(k, i), key = k + ':' + REC.d.cats[i].key, ok = x.rank === 1; REC.got[key] = { w: L.week, ok: ok ? 1 : 0 }; if (ok) player.money += 300; sfx(ok ? 'cash' : 'pick'); for (const s of REC.signs) s.dirty = true;
@@ -212,7 +213,7 @@ function recList5(k, i){
   const c = REC.d.cats[i], L = recList(k, i);
   const O = recEl('ol', 'rp-r');
   for (const x of L.top.slice(0, 5)){ const li = recEl('li'), t = recEl('div'), nm = recLink('rp-n', x.name, recUrl(k, 'e', x.slug)); t.append(nm); const bits = [];
-    if (x.read) bits.push(x.read); if (x.of) bits.push(`답 ${x.of}개 중 ${x.n}개에 나옴`); if (x.was == null) bits.push('새로 들어옴'); else if (x.was !== x.rank) bits.push(`지난 측정 ${x.was}위`);
+    if (x.read) bits.push(x.read); if (x.of) bits.push(`답 ${x.of}개 중 ${x.n}개에 나옴`); if (x.was == null){ if (recHad(L)) bits.push('새로 들어옴'); } else if (x.was !== x.rank) bits.push(`지난 측정 ${x.was}위`);
     if (k !== 'home' && c.cmp && x.same.ko !== undefined) bits.push(x.same.ko ? `한국 ${x.same.ko}위` : `한국 ${c.ko.top.length}위 안에 없음`); t.append(recEl('span', '', bits.join(' · ')));
     const has = () => REC.memo.some(m => m.k === k && m.id === x.id), b = recEl('button', 'rp-m'), lab = () => { b.textContent = has() ? '담음' : '담기'; b.setAttribute('aria-pressed', has()); b.setAttribute('aria-label', `${x.name} 메모에 ${has() ? '담음' : '담기'}`); }; lab();
     b.onclick = () => { if (has()) REC.memo = REC.memo.filter(m => !(m.k === k && m.id === x.id)); else REC.memo.push({ k, id: x.id, key: c.key, cat: c.name, name: x.name, read: x.read || '', rank: x.rank, w: L.week, sample: !!REC.d.sample }); recMemoSave(); lab(); sfx('pick'); };
@@ -224,7 +225,7 @@ function recAnswer(k, i, pick){
   if (pick) B.append(recEl('p', 'rp-q ' + (pick.rank === 1 ? 'ok' : 'no'), pick.rank === 1 ? `맞혔어요! 상금 $300를 받았어요. 1위: ${one.name}` : `아쉬워요. 고른 이름은 ${pick.rank}위였어요. 1위: ${one.name}`));
   const fact = recFacts(k, c, L); if (fact) B.append(recEl('p', 'rp-p mark', fact));
   B.append(recList5(k, i)); if (one.by && one.by.length) B.append(recEl('p', 'rp-s', `1위 이름이 나온 답: ${one.by.map(q => `${q[0]} ${q[1]}/${q[2]}`).join(', ')}`));
-  if (L.q) B.append(recLink('rp-l', `AI에게 물은 말: “${L.q.text}”`, recUrl(k, 'q', L.q.slug)));
+  if (L.q) B.append(recLink('rp-l', `AI에게 물은 말 가운데 하나: “${L.q.text}”`, recUrl(k, 'q', L.q.slug)));
   const left = REC.d.cats.filter((q, n) => recList(k, n) && !recDone(k, n)).length, go = recEl('button', 'rp-go', left ? `다음 가게로 (${left}곳 남음)` : '다 봤어요. 결과 보기'); go.onclick = () => left ? closeUI() : recEnd(k); B.append(go); recSource(k, L, c.key);
 }
 function recEnd(k){
@@ -253,7 +254,7 @@ function recMemo(){
     if (navigator.share){ const s = recEl('button', 'rp-sub', '공유하기'); s.onclick = () => navigator.share({ title: '떠나기 전 메모', text: recMemoText() }).catch(() => {}); B.append(s); } B.append(say); }
   const x = recEl('button', 'rp-sub', '거리로 돌아가기'); x.onclick = () => closeUI(); B.append(x);
   if (REC.on){ const f = recEl('button', 'rp-sub', '도시를 자유롭게 돌아다니기'); f.onclick = () => { closeUI(); recStop(); }; B.append(f); }
-  $('recF').append(recLink('', '출처: GenRank.com', 'https://www.genrank.com'), recEl('span', '', 'AI 답에 많이 나온 순서이고, 품질을 보증하는 순위가 아니에요.'));
+  $('recF').append(recLink('', '출처: GenRank.com', 'https://www.genrank.com'), recEl('span', '', 'AI 답에 자주, 앞쪽에 나온 이름일수록 순위가 높아요. 품질을 보증하는 순위는 아니에요.'));
 }
 
 // ---------- 화면 아래 출처 줄, 시작 화면, 버튼 ----------

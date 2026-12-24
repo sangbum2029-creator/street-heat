@@ -112,7 +112,7 @@ function storyOnTravel(g){}
 function storyStart(fresh){
   if (fresh){ STORY.ch = 0; STORY.st = 0; STORY.unlocked = new Set([0]); STORY.done = false; storySave();
     if (player.inCar) playerExitCar(false);
-    player.pos.set(POI.hosp.x + 6, 0, POI.hosp.z); player.vx = player.vz = 0; W.heat = 0; W.stars = 0; }
+    player.pos.set(POI.hosp.x + 6, 0, POI.hosp.z + 4); player.yaw = cam.yaw = 0; player.vx = player.vz = 0; W.heat = 0; W.stars = 0; }
   if (NET.on) return notify('온라인 중에는 스토리 모드를 할 수 없어요', 2.5);
   STORY.on = true; if (MS.active) endMission(); MS.cool = 1e9;
   startGame(); setTimeout(() => storyRun(!fresh), 900);
@@ -237,7 +237,11 @@ function talkNext(){
 }
 // 대화 중에는 세상이 멈춘다
 const stepS0 = step;
-step = function(dt){ if (STORY.talk){ updateCamera(0); updateChunks(); return; } stepS0(dt); };
+// 대화 중에는 세상이 멈추지만 하늘과 햇빛은 따라오고, 먼 곳에서 막 옮겨 왔을 때를 위해 첫 장면에 도시와 지도를 바로 그려요
+step = function(dt){
+  const T = STORY.talk; if (!T) return stepS0(dt); const q = player.inCar ? player.car : player.pos;
+  updateCamera(0); updateChunks(!T.map); updateEnv(0); updateSun(q.x, q.z); if (!T.map){ T.map = 1; updateHUD(); drawRadar(); }
+};
 
 // ---------- 메뉴 ----------
 (() => {

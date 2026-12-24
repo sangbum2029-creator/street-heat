@@ -2,7 +2,7 @@
 const NET = { md: 'city', code: '', host: '', off: 0, tm: 0, full: 0, peace: false, protT: 0, rtt: 0, pingT: 0, pings: [], ws: null, on: false, want: false, id: null, ch: 1, name: '', outfit: 0, k: 0, peers: new Map(), sendT: 0, retryT: 0, tries: 0, lastBy: null, lastBoom: null, wasDead: false, typing: false, status: '' };
 const NET_DMG = .55, NET_DELAY = .12, CAR_KEYS = Object.keys(CAR_T);
 // 온라인이 되는 곳: 웹사이트에서는 게임 서버로 잇고, Claude 안에서는 이 게임을 함께 열어 둔 사람끼리 잇는다 (63_online.js)
-const LINK = { room: null, solo: false, alone: false, shift: 0 };   // solo: 서버에 닿지 않아서 잠깐 봇과 혼자 하는 중, alone: 봇과 연습하는 중, shift: 연습하는 판의 시계 (87_vote.js)
+const LINK = { room: null, solo: false, alone: false, old: false, shift: 0 };   // solo: 서버에 닿지 않아서 잠깐 봇과 혼자 하는 중, alone: 봇과 연습하는 중, old: 서버가 아직 대전을 모르는 옛 판, shift: 연습하는 판의 시계 (87_vote.js)
 const PAGE_SOLO = !!document.querySelector('meta[name="game:offline"]');
 const netWeb = () => !PAGE_SOLO && /^https?:$/.test(location.protocol) && !window.claude && location.hostname !== 'game.local' && !location.hostname.endsWith('github.io');
 const netAvail = () => !(LINK.alone && NET.md === 'arena') && ((netWeb() && !(NET.md === 'arena' && LINK.solo)) || !!LINK.room), netNow = () => Date.now() + NET.off, locNow = () => Date.now() + LINK.shift + (TEST ? window.__shift | 0 : 0), isBot = id => /^b\d$/.test(id);
@@ -22,7 +22,7 @@ function netConnect(){
   let ws; try { ws = netWeb() && netAvail() ? new WebSocket(url) : new RoomSock(NET.md + '-' + (NET.code ? 'r-' + NET.code.toLowerCase() : NET.ch), NET.name, NET.outfit | 0); } catch (e){ netRetry(); return; }
   NET.ws = ws;
   ws.onopen = () => { NET.tries = 0; };
-  ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (er){ return; } if (NET.ws === ws) netMsg(m); };
+  ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (er){ return; } if (NET.ws !== ws) return; if (m.t === 'welcome' && NET.md === 'arena' && m.md !== 'arena' && !(ws instanceof RoomSock)){ LINK.old = LINK.solo = true; return netConnect(); } netMsg(m); };
   ws.onclose = () => { if (NET.ws !== ws) return; NET.ws = null; NET.on = false; NET.id = null; clearPeers(); if (NET.want) netRetry(); updateNetUI(); };
 }
 function netRetry(){ NET.tries++; NET.retryT = Math.min(15, 1.5 * NET.tries); NET.status = '연결이 끊겨 다시 접속하는 중…'; updateNetUI(); }

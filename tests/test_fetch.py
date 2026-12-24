@@ -14,6 +14,7 @@ import mock_genrank as mock  # noqa: E402
 SRV, os.environ['GENRANK_BASE'] = mock.serve()
 os.environ['GENRANK_GAP'] = '0'
 import fetch_genrank as f  # noqa: E402
+import names  # noqa: E402
 
 
 def run(path, key='grk_test', *extra):
@@ -120,6 +121,17 @@ class Fetch(unittest.TestCase):
             self.assertEqual(f.kana_to_hangul(kana), hangul)
         for url, label in [('https://www.example.co.jp/', 'example'), ('shop.example.com', 'example'), ('https://www.instagram.com/abc', ''), ('', ''), ('https://ab.kr', '')]:
             self.assertEqual(f.site_label(url), label)
+
+
+class Names(unittest.TestCase):
+    def test_table_and_words(self):
+        """한국에서 부르는 이름이 있으면 그 이름을, 없으면 외래어를 우리말 표기로 바꿔 읽어요."""
+        self.assertEqual(f.reading('東横イン', []), '토요코인')
+        self.assertEqual(f.reading('ミナミホテル', []), '미나미호텔')
+        d = names.apply({'cats': [{'ja': {'top': [{'name': '吉野家', 'read': ''}, {'name': 'なぞの店', 'read': '나조노미세'}]}, 'ko': {'top': [{'name': '맘스터치', 'read': ''}]}}]})
+        a, b = d['cats'][0]['ja']['top']
+        self.assertEqual((a['read'], a['en'], b['read']), ('요시노야', 'Yoshinoya', '나조노미세'))
+        self.assertEqual(d['cats'][0]['ko']['top'][0]['en'], "Mom's Touch")
 
 
 if __name__ == '__main__':

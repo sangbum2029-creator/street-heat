@@ -10,7 +10,7 @@ function paintRank(q, W, H, k, i, tall){
   const c = REC.d.cats[i], L = recList(k, i); q.fillStyle = '#f5eedd'; q.fillRect(0, 0, W, H); q.textAlign = 'left';
   const m = W * .06, hd = tall ? H * .3 : H * .27; q.fillStyle = '#b8301a'; q.fillRect(0, 0, W, hd); q.fillStyle = '#fff8ea';
   if (tall){ artFit(q, `${REC_AT[k].ask}로 물으면 AI가`, m, H * .075, W * .88, H * .052); artFit(q, '추천하는 이름', m, H * .135, W * .88, H * .052); artFit(q, c.name, m, H * .225, W * .88, H * .1, true); }
-  else { artFit(q, `AI가 추천한 ${c.name}`, m, hd * .54, W * .6, hd * .52, true); q.textAlign = 'right'; artFit(q, `${REC_AT[k].at} ${REC_AT[k].ask} 순위`, W - m, hd * .56, W * .26, hd * .3); q.textAlign = 'left'; }
+  else { artFit(q, `AI가 추천한 ${c.name}`, m, hd * .54, W * .6, hd * .52, true); q.textAlign = 'right'; artFit(q, `${REC_AT[k].ask}로 물은 순위`, W - m, hd * .56, W * .26, hd * .3); q.textAlign = 'left'; }
   const y0 = hd + (H - hd) * (tall ? .14 : .2), dy = (H - hd) * (tall ? .25 : .25);
   L.top.slice(0, 3).forEach((x, n) => { const y = y0 + n * dy, s = Math.min(dy * .56, H * .13); q.fillStyle = n ? '#1c1a17' : '#b8301a'; q.textAlign = 'left'; artFit(q, String(n + 1), m, y, W * .1, s * 1.15, true); q.fillStyle = '#1c1a17'; artFit(q, x.name, m + W * (tall ? .13 : .07), y - (x.read && tall ? s * .22 : 0), W * (tall ? .76 : x.read ? .5 : .8), s * (n ? .86 : 1), !n);
     if (x.read){ q.fillStyle = '#645c4e'; if (tall) artFit(q, x.read, m + W * .13, y + s * .52, W * .76, s * .42); else { q.textAlign = 'right'; artFit(q, x.read, W - m, y, W * .3, s * .56); } } });
@@ -43,22 +43,22 @@ function rankFrame(dt){
 // ---------- 순위 자세히 보기, 순위 소식 ----------
 function rankOpen(k, i){
   const c = REC.d.cats[i], L = recList(k, i), B = recPanel(`${REC_AT[k].at}에서 ${REC_AT[k].ask}로 물었을 때`, `AI가 추천한 ${c.name}`, true); B.append(recList5(k, i)); const fact = recFacts(k, c, L); if (fact) B.append(recEl('p', 'rp-p mark', fact));
-  if (L.q) B.append(recLink('rp-l', `AI에게 물은 말: “${L.q.text}”`, recUrl(k, 'q', L.q.slug))); const g = recEl('button', 'rp-go', `${REC.sites[k] ? REC.sites[k].A.name : '우리나라'} 추천 거리로 가기`); g.onclick = () => { closeUI(); recStart(k); }; B.append(g); const x = recEl('button', 'rp-sub', '닫기'); x.onclick = () => closeUI(); B.append(x); recSource(k, L, c.key);
+  if (L.q) B.append(recLink('rp-l', `AI에게 물은 말 가운데 하나: “${L.q.text}”`, recUrl(k, 'q', L.q.slug))); const g = recEl('button', 'rp-go', `${REC.sites[k] ? REC.sites[k].A.name : '우리나라'} 추천 거리로 가기`); g.onclick = () => { closeUI(); recStart(k); }; B.append(g); const x = recEl('button', 'rp-sub', '닫기'); x.onclick = () => closeUI(); B.append(x); recSource(k, L, c.key);
 }
 // 지난 측정과 견주어 오르내린 이름. 많이 움직인 순서
 function rankMoves(){
-  const out = []; for (const k of ['home', 'jp', 'us']) for (const i of rankOk(k)) for (const x of recList(k, i).top.slice(0, 8)){ const up = x.was == null ? 0 : x.was - x.rank; if (x.was == null || up) out.push({ k, i, x, up, w: x.was == null ? 1.5 + (9 - x.rank) * .3 : Math.abs(up) + (9 - x.rank) * .2 }); }
+  const out = []; for (const k of ['home', 'jp', 'us']) for (const i of rankOk(k)) if (recHad(recList(k, i))) for (const x of recList(k, i).top.slice(0, 8)){ const up = x.was == null ? 0 : x.was - x.rank; if (x.was == null || up) out.push({ k, i, x, up, w: x.was == null ? 1.5 + (9 - x.rank) * .3 : Math.abs(up) + (9 - x.rank) * .2 }); }
   return out.sort((a, b) => b.w - a.w);
 }
 function rankNews(){
-  const M = rankMoves(), B = recPanel('이번 주와 지난 측정을 견줘 봤어요', '순위 소식'); if (!REC.d){ B.append(recEl('p', 'rp-p', recNote())); } else if (!M.length) B.append(recEl('p', 'rp-p', '지난 측정과 달라진 순위가 없어요.'));
+  const M = rankMoves(), B = recPanel('가장 최근 측정과 그 전 측정을 견줘 봤어요', '순위 소식'); if (!REC.d){ B.append(recEl('p', 'rp-p', recNote())); } else if (!M.length) B.append(recEl('p', 'rp-p', '지난 측정과 달라진 순위가 없어요.'));
   for (const k of ['home', 'jp', 'us']){ const L = M.filter(m => m.k === k).slice(0, 5); if (!L.length) continue; B.append(recEl('h3', 'rp-h3', `${REC_AT[k].at}에서 달라진 이름`)); const U = recEl('ul', 'rp-u');
     for (const m of L){ const li = recEl('li'), t = m.x.was == null ? `새로 ${m.x.rank}위` : `${m.x.was}위에서 ${m.x.rank}위로`; li.append(recEl('span', '', REC.d.cats[m.i].name), recLink('', m.x.name + (m.x.read ? ` (${m.x.read})` : ''), recUrl(k, 'e', m.x.slug)), recEl('b', m.x.was == null || m.up > 0 ? 'up' : 'dn', t)); U.append(li); } B.append(U); }
   const x = recEl('button', 'rp-go', '닫기'); x.onclick = () => closeUI(); B.append(x); const k = M.length ? M[0].k : null; recSource(k || 'home', k ? recList(k, M[0].i) : null);
 }
 // ---------- 항공권 한 줄, 텔레비전, 휴대폰 ----------
-function rankLine(key){ const L = rankOk(key); if (!L.length) return null; const s = uiEl('span', 'ai'); s.append(uiEl('i', '', `${REC.d.sample ? '예시 · ' : ''}AI 추천 1위`), L.slice(0, 2).map(i => `${REC.d.cats[i].name} ${recList(key, i).top[0].name}`).join(', ')); return s; }
-function rankSource(){ const ks = ['home', 'jp', 'us'].filter(k => rankOk(k).length); if (!ks.length) return null; const p = uiEl('p'), a = recLink('', '출처: GenRank.com', 'https://www.genrank.com'); p.append(a, ` ${ks.map(k => `${REC_AT[k].at} ${recWeek(recList(k, rankOk(k)[0]).week).slice(6)} 측정`).join(', ')}. AI 답에 많이 나온 순서예요.${REC.d.sample ? ' 지금은 예시 데이터예요.' : ''}`); return p; }
+function rankLine(key){ const L = rankOk(key); if (!L.length) return null; const s = uiEl('span', 'ai'); s.append(uiEl('i', '', `${REC.d.sample ? '예시 · ' : ''}AI 추천 1위`), L.slice(0, 2).map(i => { const x = recList(key, i).top[0]; return `${REC.d.cats[i].name} ${x.name}${x.read ? ` (${x.read})` : ''}`; }).join(', ')); return s; }
+function rankSource(){ const ks = ['home', 'jp', 'us'].filter(k => rankOk(k).length); if (!ks.length) return null; const p = uiEl('p'), a = recLink('', '출처: GenRank.com', 'https://www.genrank.com'); p.append(a, ` ${ks.map(k => `${REC_AT[k].at} ${recWeek(recList(k, rankOk(k)[0]).week).slice(6)} 측정`).join(', ')}. AI 답에 자주, 앞쪽에 나온 이름일수록 순위가 높아요.${REC.d.sample ? ' 지금은 예시 데이터예요.' : ''}`); return p; }
 const recRefreshRK = recRefresh;
 recRefresh = function(){ recRefreshRK(); };
 const extrasInitRK = extrasInit;

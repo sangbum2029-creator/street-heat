@@ -93,15 +93,15 @@ if (window.claude && typeof window.claude.use === 'function') window.claude.use(
 
 // ---------- 첫 화면의 로비: 바로 시작, 친구 방 만들기, 방 코드로 들어가기 ----------
 function lobbyLabel(){
-  const net = netAvail(), a = $('arN'), c = $('ciN'); if (!a) return; $('bCity').classList.toggle('hidden', !net); $('bNet').classList.toggle('hidden', !net); const C = ON.cnt, n = m => C ? C[m].reduce((s, v) => s + v, 0) : 0, na = n('arena'), nc = n('city');
-  a.textContent = na ? `지금 ${na}명이 겨루는 중` : net ? '4분마다 새 판' : '봇과 겨루기'; c.textContent = nc ? `지금 ${nc}명이 누비는 중` : '다 같이 누비기'; const L = $('lobN'), k = ON.md === 'arena' ? na : nc;
-  L.textContent = !net ? '이 주소에서는 온라인이 꺼져 있어서 봇과 겨뤄요.' : ON.md === 'arena' ? (k ? `지금 ${k}명이 겨루고 있어요. 자리가 비면 봇이 채워요.` : '지금은 아무도 없어요. 봇과 먼저 시작하면 다른 사람이 들어와요.') : k ? `지금 ${k}명이 도시에 있어요.` : '지금은 아무도 없어요. 친구를 불러 보세요.'; $('lobFr').classList.toggle('hidden', !net);
+  const net = netAvail(), bots = !net || LINK.old, a = $('arN'), c = $('ciN'); if (!a) return; $('bCity').classList.toggle('hidden', !net); $('bNet').classList.toggle('hidden', !net); const C = ON.cnt, n = m => C ? C[m].reduce((s, v) => s + v, 0) : 0, na = n('arena'), nc = n('city');
+  a.textContent = na ? `지금 ${na}명이 겨루는 중` : bots ? '봇과 겨루기' : '4분마다 새 판'; c.textContent = nc ? `지금 ${nc}명이 누비는 중` : '다 같이 누비기'; const L = $('lobN'), k = ON.md === 'arena' ? na : nc;
+  L.textContent = !net ? '이 주소에서는 온라인이 꺼져 있어서 봇과 겨뤄요.' : LINK.old && ON.md === 'arena' ? '대전 서버를 새 판으로 바꾸는 중이라 지금은 봇과 겨뤄요.' : ON.md === 'arena' ? (k ? `지금 ${k}명이 겨루고 있어요. 자리가 비면 봇이 채워요.` : '지금은 아무도 없어요. 봇과 먼저 시작하면 다른 사람이 들어와요.') : k ? `지금 ${k}명이 도시에 있어요.` : '지금은 아무도 없어요. 친구를 불러 보세요.'; $('lobFr').classList.toggle('hidden', bots);
 }
 function lobbyOpen(md){ ON.md = md; $('menu').classList.add('lobby'); $('lob').classList.remove('hidden'); $('lobT').textContent = md === 'arena' ? '실시간 대전' : '온라인 도시'; $('lobP').textContent = md === 'arena' ? '4분짜리 판이 쉬지 않고 열려요. 쉬는 동안 다음 판을 투표로 정해요.' : '열여섯 나라를 다른 사람과 함께 다녀요. 은행을 같이 털고, 서로 쫓고, 이야기할 수 있어요.'; $('mpName').value = NET.name; $('lobE').textContent = ''; lobbyLabel(); if (ON.load) ON.load(); if (!IS_TOUCH) $('bOnline').focus(); }
 function lobbyClose(){ $('menu').classList.remove('lobby'); $('lob').classList.add('hidden'); }
 function lobbyName(){ NET.name = nclean($('mpName').value, 12) || NET.name; try { localStorage.setItem('streetheat.name', NET.name); } catch (e){} }
 async function onlineGo(md, o = {}){
-  if (ON.wait || !player) return; LINK.solo = false; if (!o.prac){ arFree(); if (md === 'arena' && !netAvail() && !(TEST && window.__shift !== undefined)) return pracGo(-1); } ON.wait = true; try {
+  if (ON.wait || !player) return; LINK.solo = false; if (!o.prac){ arFree(); if (md === 'arena' && (LINK.old || !netAvail()) && !(TEST && window.__shift !== undefined)) return pracGo(-1); } ON.wait = true; try {
     NET.tries = 0; NET.md = md; NET.code = netAvail() ? o.code || '' : ''; NET.full = 0; if (o.ch) NET.ch = clamp(o.ch | 0, 1, 9); else if (!NET.code){ NET.ch = 1; if (netWeb() && !LINK.alone) try { const r = await fetch('/api/quick?m=' + md, { signal: AbortSignal.timeout(4000) }); NET.ch = clamp((await r.json()).ch | 0, 1, 9); } catch (e){} }
   } finally { ON.wait = false; }
   lobbyClose(); if (!COS.fit) wearOutfit(OUTFITS[NET.outfit] || OUTFITS[0]); if (md === 'arena') return arEnter(); if (AR.on) arLeave(true); NET.want = true; if (!started) $('bPlay').click(); netConnect();
@@ -115,7 +115,7 @@ function lobbyInit(){
   $('bArena').addEventListener('click', () => lobbyOpen('arena')); $('bCity').addEventListener('click', () => lobbyOpen('city')); $('lobX').addEventListener('click', lobbyClose);
   $('bOnline').addEventListener('click', () => { lobbyName(); onlineGo(ON.md); }); $('bRoomNew').addEventListener('click', () => { lobbyName(); onlineGo(ON.md, { code: newRoom() }).then(() => setTimeout(inviteCard, 1800)); });
   $('lobF').addEventListener('submit', e => { e.preventDefault(); const c = cleanCode($('lobC').value); if (!c){ $('lobE').textContent = '방 코드는 4글자예요. 친구 화면 위쪽에 있어요.'; return; } lobbyName(); onlineGo(ON.md, { code: c }); });
-  const load = () => { if (started || !netWeb()) return; fetch('/api/online').then(r => r.ok ? r.json() : null).then(d => { if (d && Array.isArray(d.city)){ ON.cnt = d; lobbyLabel(); } }).catch(() => {}); }; ON.load = load; load(); setInterval(load, 10000); lobbyLabel(); for (const b of ['bArena', 'bCity', 'bShop']) $(b).disabled = false; $('bShop').addEventListener('click', () => { if (player) openCos(); });
+  const load = () => { if (started || !netWeb()) return; fetch('/api/online').then(r => { const old = r.status === 404; if (old !== LINK.old){ LINK.old = old; lobbyLabel(); } return r.ok ? r.json() : null; }).then(d => { if (d && Array.isArray(d.city)){ ON.cnt = d; lobbyLabel(); } }).catch(() => {}); }; ON.load = load; load(); setInterval(load, 10000); lobbyLabel(); for (const b of ['bArena', 'bCity', 'bShop']) $(b).disabled = false; $('bShop').addEventListener('click', () => { if (player) openCos(); });
 }
 // ---------- 초대 ----------
 const inviteUrl = () => window.claude ? siteUrl() : linkTo({ m: NET.md === 'arena' ? 'arena' : '', r: NET.code, room: NET.code ? '' : NET.ch, with: NET.name, country: NET.md === 'arena' ? '' : LOOT.here || 'home' });
