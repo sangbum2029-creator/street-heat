@@ -5080,5 +5080,6 @@
 "소화전을 들이받아 물줄기 만들기": "Ram a hydrant and set off a water jet",
 "길가의 콘, 화분, 노점, 가로등은 차로 치면 날아가요. 2초 안에 이어서 치면 난장판 콤보로 돈이 쌓여요.": "Hit cones, planters, stalls and street lamps with a car and they go flying. Hit the next one within 2 seconds to build a Mayhem combo that pays cash.",
 "소화전을 들이받으면 물줄기가 솟아요. 몸에 붙은 불도 꺼져요.": "Ram a hydrant and water shoots up. It also puts out fire on you.",
-"대전 서버를 새 판으로 바꾸는 중이라 지금은 봇과 겨뤄요.": "The match server is being updated, so you'll play against bots for now."
+"먼저 시작하면 다른 사람이 들어와요. 자리가 비면 봇이 채워요.": "Start first and others will join. Bots fill the empty spots.",
+"대전방이 모두 꽉 차서 봇과 먼저 겨뤄요": "All match rooms are full, so you'll start against bots"
 }

@@ -2,10 +2,10 @@
 const NET = { md: 'city', code: '', host: '', off: 0, tm: 0, full: 0, peace: false, protT: 0, rtt: 0, pingT: 0, pings: [], ws: null, on: false, want: false, id: null, ch: 1, name: '', outfit: 0, k: 0, peers: new Map(), sendT: 0, retryT: 0, tries: 0, lastBy: null, lastBoom: null, wasDead: false, typing: false, status: '' };
 const NET_DMG = .55, NET_DELAY = .12, CAR_KEYS = Object.keys(CAR_T);
 // 온라인이 되는 곳: 웹사이트에서는 게임 서버로 잇고, Claude 안에서는 이 게임을 함께 열어 둔 사람끼리 잇는다 (63_online.js)
-const LINK = { room: null, solo: false, alone: false, old: false, shift: 0 };   // solo: 서버에 닿지 않아서 잠깐 봇과 혼자 하는 중, alone: 봇과 연습하는 중, old: 서버가 아직 대전을 모르는 옛 판, shift: 연습하는 판의 시계 (87_vote.js)
+const LINK = { room: null, solo: false, alone: false, old: false, shift: 0 };   // solo: 서버에 닿지 않아서 잠깐 봇과 혼자 하는 중, alone: 봇과 연습하는 중, old: 서버가 아직 새 놀이를 모르는 옛 판(63_online.js의 OLDROOM으로 잇는다), shift: 연습하는 판의 시계 (87_vote.js)
 const PAGE_SOLO = !!document.querySelector('meta[name="game:offline"]');
 const netWeb = () => !PAGE_SOLO && /^https?:$/.test(location.protocol) && !window.claude && location.hostname !== 'game.local' && !location.hostname.endsWith('github.io');
-const netAvail = () => !(LINK.alone && NET.md === 'arena') && ((netWeb() && !(NET.md === 'arena' && LINK.solo)) || !!LINK.room), netNow = () => Date.now() + NET.off, locNow = () => Date.now() + LINK.shift + (TEST ? window.__shift | 0 : 0), isBot = id => /^b\d$/.test(id);
+const netAvail = () => !(LINK.alone && NET.md === 'arena') && ((netWeb() && !(NET.md === 'arena' && LINK.solo)) || (!!LINK.room && !LINK.old)), netNow = () => Date.now() + NET.off, locNow = () => Date.now() + LINK.shift + (TEST ? window.__shift | 0 : 0), isBot = id => /^b\d$/.test(id);
 const nclean = (s, n) => String(s || '').replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, n);
 const r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000;
 const BADW = ['씨발', '시발', 'ㅅㅂ', 'ㅆㅂ', '병신', 'ㅂㅅ', '존나', 'ㅈㄴ', '좆', '개새', '새끼', '지랄', '미친놈', '닥쳐', 'fuck', 'shit', 'bitch', 'asshole'];
@@ -19,10 +19,10 @@ function netConnect(){
   if (!netAvail() && NET.md !== 'arena'){ notify('온라인은 웹사이트 주소로 열었을 때만 할 수 있어요', 4); NET.want = false; return; }
   netClose(); NET.want = true; NET.status = '접속 중…'; updateNetUI();
   const url = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws?m=' + NET.md + (NET.code ? '&r=' + NET.code : '&ch=' + NET.ch) + '&name=' + encodeURIComponent(NET.name) + '&o=' + (NET.outfit | 0);
-  let ws; try { ws = netWeb() && netAvail() ? new WebSocket(url) : new RoomSock(NET.md + '-' + (NET.code ? 'r-' + NET.code.toLowerCase() : NET.ch), NET.name, NET.outfit | 0); } catch (e){ netRetry(); return; }
+  let ws; try { ws = netWeb() && netAvail() && !LINK.old ? new WebSocket(url) : new RoomSock(NET.md + '-' + (NET.code ? 'r-' + NET.code.toLowerCase() : NET.ch), NET.name, NET.outfit | 0); } catch (e){ netRetry(); return; }
   NET.ws = ws;
   ws.onopen = () => { NET.tries = 0; };
-  ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (er){ return; } if (NET.ws !== ws) return; if (m.t === 'welcome' && NET.md === 'arena' && m.md !== 'arena' && !(ws instanceof RoomSock)){ LINK.old = LINK.solo = true; return netConnect(); } netMsg(m); };
+  ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (er){ return; } if (NET.ws !== ws) return; if (m.t === 'welcome' && !m.md && !(ws instanceof RoomSock)){ oldServer(true); return netConnect(); } netMsg(m); };
   ws.onclose = () => { if (NET.ws !== ws) return; NET.ws = null; NET.on = false; NET.id = null; clearPeers(); if (NET.want) netRetry(); updateNetUI(); };
 }
 function netRetry(){ NET.tries++; NET.retryT = Math.min(15, 1.5 * NET.tries); NET.status = '연결이 끊겨 다시 접속하는 중…'; updateNetUI(); }
@@ -32,7 +32,7 @@ function netMsg(m){
   const P = NET.peers;
   switch (m.t){
     case 'welcome': NET.on = true; NET.id = m.id; NET.status = ''; NET.k = NET.full = 0; if (m.now) NET.off = m.now - Date.now(); NET.host = m.host || NET.host; NET.tm = m.tm | 0; for (const p of m.players || []) addPeer(p); if (netAvail()) notify(`${netRoom()}에 들어왔어요 · ${(m.players || []).length + 1}명`, 3.5); updateNetUI(); break;
-    case 'full': if (NET.code || ++NET.full > 9){ NET.want = false; netClose(); NET.status = ''; notify(NET.code ? '친구 방이 꽉 찼어요. 자리가 나면 다시 들어와 주세요' : '지금은 모든 채널이 꽉 찼어요. 잠시 뒤에 다시 와 주세요', 5); updateNetUI(); break; } NET.ch = NET.ch % 9 + 1; notify(`채널이 꽉 차서 채널 ${NET.ch}로 옮길게요`, 3); setTimeout(netConnect, 300); break;
+    case 'full': if (NET.md === 'arena' && !NET.code && NET.full >= 9){ NET.full = 0; LINK.solo = true; notify('대전방이 모두 꽉 차서 봇과 먼저 겨뤄요', 4); setTimeout(netConnect, 300); break; } if (NET.code || ++NET.full > 9){ NET.want = false; netClose(); NET.status = ''; notify(NET.code ? '친구 방이 꽉 찼어요. 자리가 나면 다시 들어와 주세요' : '지금은 모든 채널이 꽉 찼어요. 잠시 뒤에 다시 와 주세요', 5); updateNetUI(); break; } NET.ch = NET.ch % 9 + 1; notify(`채널이 꽉 차서 채널 ${NET.ch}로 옮길게요`, 3); setTimeout(netConnect, 300); break;
     case 'host': NET.host = m.id; break;
     case 'join': addPeer(m); notify(`${nfilter(m.name)}님이 들어왔어요`, 2.5); tone(660, 880, .12, .05, 'sine'); tone(880, 1100, .12, .04, 'sine', .12); updateNetUI(); break;
     case 'leave': { const p = P.get(m.id); if (p){ notify(`${p.name}님이 나갔어요`, 2.5); tone(660, 440, .14, .04, 'sine'); removePeer(p); } updateNetUI(); break; }

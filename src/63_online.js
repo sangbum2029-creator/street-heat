@@ -10,7 +10,7 @@ class RoomSock {
     this.readyState = 0; this.room = ROOM_V + room.toLowerCase(); /* 규칙이 바뀐 옛 화면과 섞이지 않게 */ this.K = new Map(); this.ev = []; this.sq = 0; this.id = 'me'; this.h = ''; this.arena = room.startsWith('arena'); this.me = { n: name, o, f: '', g: '', d: '', c: [0, '', ''], a: 0, j: Date.now(), r: [arRound(locNow()), 0, 0], m: 0, k: 0 }; this.last = {}; this.vs = ''; this.hw = ''; this.lw = '';
     const go = R => { if (this.shut) return R && R.leave && R.leave(); this.R = R; this.readyState = 1; if (R && ROOM_OPEN.test(this.room)) roomAt(this.room); if (this.onopen) this.onopen(); if (R){ this.un = R.onPeers(c => this.peers(c), () => this.close()); this.put(this.me); } const t0 = Date.now(), wait = () => { if (this.shut) return; const me = R && R.peers().find(p => p.sameTab); if (me) this.id = me.peer; const w = Date.now() - t0; if (!R || (me && w > 900) || w > 6000) this.hello(); else setTimeout(wait, 150); }; setTimeout(wait, 60); this.iv = setInterval(() => this.tick(), 250); };
     // 여러 방으로 나눌 수 없는 곳에서는 모두가 모이는 방 하나를 쓰고, 방 이름이 같은 사람만 본다
-    if (!LINK.room || LINK.alone) setTimeout(() => go(null), 30); else LINK.room.join(this.room).then(go, e => { if (roomGone(e)) return go(null); this.me.x = this.room; go({ presence: p => LINK.room.presence(p), onPeers: (f, e) => LINK.room.onPeers(f, e), peers: () => LINK.room.peers(), leave: () => LINK.room.presence({ x: null, n: null }) }); });
+    if (!LINK.room || LINK.alone || (LINK.old && LINK.solo && this.arena)) setTimeout(() => go(null), 30); else LINK.room.join(this.room).then(go, e => { if (e && e.sock) return e.full ? this.emit({ t: 'full' }) : this.close(); if (roomGone(e)) return go(null); this.me.x = this.room; go({ presence: p => LINK.room.presence(p), onPeers: (f, e) => LINK.room.onPeers(f, e), peers: () => LINK.room.peers(), leave: () => LINK.room.presence({ x: null, n: null }) }); });
   }
   emit(m){ if (this.onmessage && !this.shut) this.onmessage({ data: JSON.stringify(m) }); }
   put(p){ if (this.R) try { const q = this.R.presence(p); if (q && q.catch) q.catch(() => {}); } catch (e){} }
@@ -58,7 +58,7 @@ class RoomSock {
       case 'outfit': M.o = m.o; M.f = ''; return this.put({ o: M.o, f: '' });
       case 'fit': M.f = m.f; return this.put({ f: m.f }); case 'tag': M.g = m.g; return this.put({ g: m.g }); case 'side': M.d = m.sd; return this.put({ d: m.sd }); case 'card': M.c = [m.lv, m.gs, m.kf, m.tt || '', m.cr | 0]; return this.put({ c: M.c }); case 'pass': return;
       case 'away': M.a = m.v ? 1 : 0; this.put({ a: M.a }); this.host(); return;
-      case 'bs': return this.put({ b: [++this.sq, m.b] });
+      case 'bs': return this.put({ b: [++this.sq, m.b] }); case 'wash': return this.R && this.R.raw && this.R.raw(m);
       case 'chat': this.say(m); return this.emit({ t: 'chat', id: this.id, name: M.n, m: nclean(m.m, 120) });
       case 'dead': { if (this.arena && arPlay(locNow())){ M.r[2]++; this.score(); } this.say(m); const q = this.K.get(m.by); return this.emit({ t: 'dead', id: this.id, name: M.n, by: m.by, byName: q ? q.n : '', k: q ? q.k + 1 : 0, rk: q ? q.r[1] + 1 : 0, rd: M.r[2] }); }
       case 'bdead': { this.say(m); const mine = m.by === this.id, q = this.K.get(m.by); if (mine && arPlay(locNow())){ M.r[1]++; this.score(); } return this.emit({ t: 'dead', id: m.b, name: '', by: m.by, byName: mine ? M.n : q ? q.n : '', k: 0, rk: mine ? M.r[1] : q ? q.r[1] + 1 : 0, rd: m.rd | 0 }); }
@@ -84,6 +84,34 @@ class RoomSock {
   }
   close(){ if (this.shut) return; this.shut = true; roomAt(null); this.readyState = 3; clearInterval(this.iv); if (this.un) this.un(); if (this.R) try { const q = this.R.leave(); if (q && q.catch) q.catch(() => {}); } catch (e){} if (this.onclose) setTimeout(() => this.onclose && this.onclose(), 0); }
 }
+// ---------- 서버가 아직 옛 판일 때: 옛 서버는 새 놀이를 모르지만 받은 글은 그대로 전해 준다. 그 위에서 위의 RoomSock을 돌려서 사람끼리 만난다 ----------
+// 도시는 1~5번, 친구 방은 6~7번, 대전은 8~9번 채널에 모이고 방 이름(rm)이 같은 사람만 본다. 한 번에 2000자, 1초에 위치 20번과 다른 글 30번까지 받아 준다
+const OLD_CH = r => { const m = ROOM_OPEN.exec(r); return !m ? [7, 6] : m[1] === 'arena' ? [9, 8] : [Math.min(5, +m[2])]; };
+const OLDROOM = {
+  presence(){}, onPeers: () => () => {}, peers: () => [],
+  join(room){ const L = OLD_CH(room), next = i => OLDROOM.dial(room, L[i]).catch(e => e.full && i + 1 < L.length ? next(i + 1) : Promise.reject(e)); return next(0); },
+  dial: (room, ch) => new Promise((ok, no) => {
+    const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?ch=${ch}&name=${encodeURIComponent(NET.name)}&o=${NET.outfit | 0}`), K = new Map(), me = {}, D = new Set(), sent = []; let id = '', cb = null, bad = null, last = 0, tm = 0, evs = [], top = 0, up = false;
+    const say = (t, u) => ws.send(JSON.stringify({ t, rm: room, u })), soon = () => { if (!tm) tm = setTimeout(flush, Math.max(0, 55 - (Date.now() - last))); };
+    function flush(){
+      tm = 0; if (ws.readyState !== 1 || (!D.size && !evs.length)) return; const now = Date.now(); while (sent.length && now - sent[0] > 1050) sent.shift(); if (sent.length > 24){ tm = setTimeout(flush, 80); return; } last = now; if (D.delete('s')) say('s', { s: me.s });
+      let u = {}, n = 0; const out = () => { if (n){ say('shot', u); sent.push(now); } u = {}; n = 0; }, room4 = z => { if (n + z > 1750) out(); n += z; };
+      for (const k of D){ const v = me[k] === undefined ? null : me[k]; room4(JSON.stringify(v).length + k.length + 4); u[k] = v; } for (const x of evs){ const z = JSON.stringify(x).length + 1; if (z > 1700) continue; room4(z); (u.e = u.e || []).push(x); } D.clear(); evs = []; out();
+    }
+    const R = { raw: m => { if (ws.readyState === 1) ws.send(JSON.stringify(m)); }, leave: () => ws.close(), peers: () => [{ peer: id, kind: 'viewer', sameTab: true, presence: me }, ...K.values()], onPeers(f, e){ cb = f; bad = e; return () => { cb = bad = null; }; },
+      presence(p){ for (const k in p) if (k !== 'e'){ if (p[k] === null) delete me[k]; else me[k] = p[k]; D.add(k); } else for (const x of p.e) if (x[0] > top){ top = x[0]; evs.push(x); } soon(); } };
+    ws.onmessage = ev => {
+      let m; try { m = JSON.parse(ev.data); } catch (e){ return; }
+      if (m.t === 'full'){ ws.close(); return no({ sock: true, full: true }); }
+      if (m.t === 'welcome'){ if (m.md){ oldServer(false); ws.close(); return no({ sock: true }); } id = m.id; up = true; return ok(R); }
+      if (m.t === 'join'){ for (const k in me) D.add(k); return soon(); }   // 새로 온 사람에게 내 것을 통째로 보여 준다
+      if (m.t === 'leave'){ const q = K.get(m.id); if (q && K.delete(m.id) && cb) cb({ joined: [], updated: [], left: [q] }); return; }
+      if (m.rm !== room || !m.u || typeof m.u !== 'object') return; let q = K.get(m.id); if (!q) K.set(m.id, q = { peer: m.id, kind: 'viewer', sameTab: false, presence: {} }); for (const k in m.u) if (/^[a-z]{1,2}$/.test(k)) q.presence[k] = m.u[k]; if (cb && q.presence.n) cb({ joined: [], updated: [q], left: [] });
+    };
+    ws.onclose = () => { clearTimeout(tm); if (!up) return no({ sock: true }); up = false; if (bad) bad(); };
+  }),
+};
+const oldServer = v => { if (LINK.old !== v){ LINK.old = v; LINK.room = v ? OLDROOM : null; lobbyLabel(); } };
 // Claude 안에서 열었을 때: 함께 열어 둔 사람과 이어지는 길이 있으면 켠다. 공개 링크로 온 사람처럼 이어질 수 없으면 혼자 하는 게임으로 남는다
 // 첫 화면에 지금 몇 명이 있는지 보여 주려고, 누구나 들어오는 방에 있는 사람만 어디 있는지 알린다. 친구 방은 알리지 않는다
 const ROOM_OPEN = new RegExp('^' + ROOM_V + '(city|arena)-([1-9])$'), roomAt = at => { if (LINK.room) try { const q = LINK.room.presence({ at }); if (q && q.catch) q.catch(() => {}); } catch (e){} };
@@ -93,16 +121,16 @@ if (window.claude && typeof window.claude.use === 'function') window.claude.use(
 
 // ---------- 첫 화면의 로비: 바로 시작, 친구 방 만들기, 방 코드로 들어가기 ----------
 function lobbyLabel(){
-  const net = netAvail(), bots = !net || LINK.old, a = $('arN'), c = $('ciN'); if (!a) return; $('bCity').classList.toggle('hidden', !net); $('bNet').classList.toggle('hidden', !net); const C = ON.cnt, n = m => C ? C[m].reduce((s, v) => s + v, 0) : 0, na = n('arena'), nc = n('city');
+  const net = netAvail(), bots = !net, a = $('arN'), c = $('ciN'); if (!a) return; $('bCity').classList.toggle('hidden', !net); $('bNet').classList.toggle('hidden', !net); const C = ON.cnt, n = m => C ? C[m].reduce((s, v) => s + v, 0) : 0, na = n('arena'), nc = n('city');
   a.textContent = na ? `지금 ${na}명이 겨루는 중` : bots ? '봇과 겨루기' : '4분마다 새 판'; c.textContent = nc ? `지금 ${nc}명이 누비는 중` : '다 같이 누비기'; const L = $('lobN'), k = ON.md === 'arena' ? na : nc;
-  L.textContent = !net ? '이 주소에서는 온라인이 꺼져 있어서 봇과 겨뤄요.' : LINK.old && ON.md === 'arena' ? '대전 서버를 새 판으로 바꾸는 중이라 지금은 봇과 겨뤄요.' : ON.md === 'arena' ? (k ? `지금 ${k}명이 겨루고 있어요. 자리가 비면 봇이 채워요.` : '지금은 아무도 없어요. 봇과 먼저 시작하면 다른 사람이 들어와요.') : k ? `지금 ${k}명이 도시에 있어요.` : '지금은 아무도 없어요. 친구를 불러 보세요.'; $('lobFr').classList.toggle('hidden', bots);
+  L.textContent = !net ? '이 주소에서는 온라인이 꺼져 있어서 봇과 겨뤄요.' : LINK.old && ON.md === 'arena' ? '먼저 시작하면 다른 사람이 들어와요. 자리가 비면 봇이 채워요.' : ON.md === 'arena' ? (k ? `지금 ${k}명이 겨루고 있어요. 자리가 비면 봇이 채워요.` : '지금은 아무도 없어요. 봇과 먼저 시작하면 다른 사람이 들어와요.') : k ? `지금 ${k}명이 도시에 있어요.` : '지금은 아무도 없어요. 친구를 불러 보세요.'; $('lobFr').classList.toggle('hidden', bots);
 }
 function lobbyOpen(md){ ON.md = md; $('menu').classList.add('lobby'); $('lob').classList.remove('hidden'); $('lobT').textContent = md === 'arena' ? '실시간 대전' : '온라인 도시'; $('lobP').textContent = md === 'arena' ? '4분짜리 판이 쉬지 않고 열려요. 쉬는 동안 다음 판을 투표로 정해요.' : '열여섯 나라를 다른 사람과 함께 다녀요. 은행을 같이 털고, 서로 쫓고, 이야기할 수 있어요.'; $('mpName').value = NET.name; $('lobE').textContent = ''; lobbyLabel(); if (ON.load) ON.load(); if (!IS_TOUCH) $('bOnline').focus(); }
 function lobbyClose(){ $('menu').classList.remove('lobby'); $('lob').classList.add('hidden'); }
 function lobbyName(){ NET.name = nclean($('mpName').value, 12) || NET.name; try { localStorage.setItem('streetheat.name', NET.name); } catch (e){} }
 async function onlineGo(md, o = {}){
-  if (ON.wait || !player) return; LINK.solo = false; if (!o.prac){ arFree(); if (md === 'arena' && (LINK.old || !netAvail()) && !(TEST && window.__shift !== undefined)) return pracGo(-1); } ON.wait = true; try {
-    NET.tries = 0; NET.md = md; NET.code = netAvail() ? o.code || '' : ''; NET.full = 0; if (o.ch) NET.ch = clamp(o.ch | 0, 1, 9); else if (!NET.code){ NET.ch = 1; if (netWeb() && !LINK.alone) try { const r = await fetch('/api/quick?m=' + md, { signal: AbortSignal.timeout(4000) }); NET.ch = clamp((await r.json()).ch | 0, 1, 9); } catch (e){} }
+  if (ON.wait || !player) return; LINK.solo = false; if (!o.prac){ arFree(); if (md === 'arena' && !netAvail() && !(TEST && window.__shift !== undefined)) return pracGo(-1); } ON.wait = true; try {
+    NET.tries = 0; NET.md = md; NET.code = netAvail() ? o.code || '' : ''; NET.full = 0; if (o.ch) NET.ch = clamp(o.ch | 0, 1, 9); else if (!NET.code){ NET.ch = 1; if (LINK.old){ const C = md === 'city' && ON.cnt ? ON.cnt.city : []; for (let i = 0, b = -1; i < 5; i++) if ((C[i] | 0) < 14 && (C[i] | 0) > b){ b = C[i] | 0; NET.ch = i + 1; } } else if (netWeb() && !LINK.alone) try { const r = await fetch('/api/quick?m=' + md, { signal: AbortSignal.timeout(4000) }); NET.ch = clamp((await r.json()).ch | 0, 1, 9); } catch (e){} }
   } finally { ON.wait = false; }
   lobbyClose(); if (!COS.fit) wearOutfit(OUTFITS[NET.outfit] || OUTFITS[0]); if (md === 'arena') return arEnter(); if (AR.on) arLeave(true); NET.want = true; if (!started) $('bPlay').click(); netConnect();
 }
@@ -115,7 +143,7 @@ function lobbyInit(){
   $('bArena').addEventListener('click', () => lobbyOpen('arena')); $('bCity').addEventListener('click', () => lobbyOpen('city')); $('lobX').addEventListener('click', lobbyClose);
   $('bOnline').addEventListener('click', () => { lobbyName(); onlineGo(ON.md); }); $('bRoomNew').addEventListener('click', () => { lobbyName(); onlineGo(ON.md, { code: newRoom() }).then(() => setTimeout(inviteCard, 1800)); });
   $('lobF').addEventListener('submit', e => { e.preventDefault(); const c = cleanCode($('lobC').value); if (!c){ $('lobE').textContent = '방 코드는 4글자예요. 친구 화면 위쪽에 있어요.'; return; } lobbyName(); onlineGo(ON.md, { code: c }); });
-  const load = () => { if (started || !netWeb()) return; fetch('/api/online').then(r => { const old = r.status === 404; if (old !== LINK.old){ LINK.old = old; lobbyLabel(); } return r.ok ? r.json() : null; }).then(d => { if (d && Array.isArray(d.city)){ ON.cnt = d; lobbyLabel(); } }).catch(() => {}); }; ON.load = load; load(); setInterval(load, 10000); lobbyLabel(); for (const b of ['bArena', 'bCity', 'bShop']) $(b).disabled = false; $('bShop').addEventListener('click', () => { if (player) openCos(); });
+  const load = () => { if (started || !netWeb()) return; if (LINK.old) return fetch('/api/count').then(r => r.json()).then(d => { if (Array.isArray(d)){ ON.cnt = { city: [0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => d[i] | 0), arena: Array(9).fill(0) }; lobbyLabel(); } }).catch(() => {}); fetch('/api/online').then(r => { if (r.status === 404){ oldServer(true); load(); } return r.ok ? r.json() : null; }).then(d => { if (d && Array.isArray(d.city)){ ON.cnt = d; lobbyLabel(); } }).catch(() => {}); }; ON.load = load; load(); setInterval(load, 10000); lobbyLabel(); for (const b of ['bArena', 'bCity', 'bShop']) $(b).disabled = false; $('bShop').addEventListener('click', () => { if (player) openCos(); });
 }
 // ---------- 초대 ----------
 const inviteUrl = () => window.claude ? siteUrl() : linkTo({ m: NET.md === 'arena' ? 'arena' : '', r: NET.code, room: NET.code ? '' : NET.ch, with: NET.name, country: NET.md === 'arena' ? '' : LOOT.here || 'home' });

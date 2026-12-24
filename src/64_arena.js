@@ -172,7 +172,7 @@ function arTurn(force){
 // 쉬는 동안 다음 대전장을 미리 지어 둔다. 판이 시작될 때 멈칫하지 않게
 function arAhead(){ if (AR.play || AR.pod || AR.next === AR.n + 1) return; AR.next = AR.n + 1; const M = arMapOf(AR.next); setTimeout(() => { if (!AR.on || M === AR.M) return; const was = M.done; arMapReady(M); if (!was) try { M.grp.visible = true; renderer.compile(M.grp, camera, scene); } catch (e){} M.grp.visible = M === AR.M; }, 500); }
 // 서버에 닿지 않아 혼자 하던 중이면 판이 끝날 때마다 다시 이어 본다
-function arBack(){ if (LINK.solo) fetch('/api/online').then(r => { if (r.ok && LINK.solo && AR.on){ LINK.solo = false; NET.tries = 0; netConnect(); } }, () => {}); }
+function arBack(){ if (LINK.solo) fetch('/api/online').then(r => { if ((r.ok || (LINK.old && r.status === 404)) && LINK.solo && AR.on){ LINK.solo = false; NET.tries = 0; netConnect(); } }, () => {}); }
 // 쉬는 시간에 들어왔거나 끝나기 직전에 들어온 사람에게는 결과 대신 다음 판을 보여 준다
 function arWait(){ const E = $('mtr'), nx = uiEl('p', 'mr-n'); E.innerHTML = ''; E.className = ''; AR.won = false; nx.id = 'mrN'; E.append(uiEl('b', 'mr-t', '곧 새 판이 시작돼요'), xpBar(0), kitBar(), voteBar(), nx); }
 function arOver(m){
