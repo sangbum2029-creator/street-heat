@@ -177,7 +177,7 @@ async function boot(saved){
   await at('길과 건물을 짓는 중 (2/5)'); buildCity(); lap('city'); facReady('home'); lap('walls');
   await at('하늘과 간판을 거는 중 (3/5)'); envInit(); lap('env'); buildMapCanvas(); lap('map');
   setParticleScale(); addEventListener('resize', setParticleScale);
-  player = makePlayer(POI.hosp.x + 6, POI.hosp.z);
+  player = makePlayer(POI.hosp.x + 6, POI.hosp.z + 4);   // 병원 처마 기둥이 카메라를 가리지 않는 자리
   let d = saved && 'money' in saved ? saved : null;
   if (!d){ try { d = JSON.parse(localStorage.getItem('streetheat.v1') || 'null'); } catch (e){ d = null; } }
   d = cleanSave(d);

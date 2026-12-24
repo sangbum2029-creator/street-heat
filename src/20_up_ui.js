@@ -107,7 +107,7 @@ applyCheat = function(code){
   if (code === '천둥'){ setWeather('storm', false); return '천둥번개가 쳐요'; }
   if (code === '맑음'){ setWeather('clear', false); UPW.snow = 0; return '날씨가 갰어요'; }
   if (code === '노스밸리') return tp(GB.RX[6] + 4, GB.RZ[7], '노스밸리로 순간이동');
-  if (code === '하버시티') return tp(POI.hosp.x + 6, POI.hosp.z, '하버시티로 순간이동');
+  if (code === '하버시티') return tp(POI.hosp.x + 6, POI.hosp.z + 4, '하버시티로 순간이동');
   if (code === '휴게소' && POI.rest) return tp(POI.rest.x + 10, POI.rest.z + 12, '휴게소로 순간이동');
   if (code === '대교') return tp(4, -760, '해안대교로 순간이동');
   return applyCheat0(code);
