@@ -10,10 +10,10 @@ async function at(name, vars, file, sk){
 }
 const SELL = { SELLER_NAME: '연습 상점 (홍길동)', SELLER_EMAIL: 'help@example.com', SELLER_PHONE: '070-0000-0000', SELLER_ADDRESS: '경기도', SELLER_BIZNO: '123-45-67890', GAME_RATING: '15세이용가', GAME_RATING_NO: 'CC-OM-000000-000' }, K = k => ({ TOSS_CLIENT_KEY: k + '_gck_mock', TOSS_SECRET_KEY: k + '_gsk_mock', TOSS_API: M });
 // 방식마다 막 시작한 때로 시계를 맞춘다
-const shift = m => { const t = Date.now(); let n = Math.floor(t / 260000); while (n % 5 !== m) n++; return { CLOCK_SHIFT: n * 260000 + 5000 - t }; };
+const shift = m => { const t = Date.now(); let n = Math.floor(t / 260000); while (n % 6 !== m) n++; return { CLOCK_SHIFT: n * 260000 + 5000 - t }; };
 let bad = 0; bad += await at('연습 상점', {}, ['demo.mjs']); bad += await at('시험 결제', K('test'), ['toss.mjs', 'test'], 'test_gsk_mock'); bad += await at('실제 판매', { ...K('live'), ...SELL, PAY_ON: '1' }, ['toss.mjs', 'live'], 'live_gsk_mock');
-for (const [m, n] of [[0, '개인전'], [1, '팀전'], [2, '협동전'], [3, '총 사다리'], [4, '얼음땡 눈싸움']]) bad += await at(n, shift(m), ['rooms.mjs']);
+for (const [m, n] of [[0, '개인전'], [1, '팀전'], [2, '협동전'], [3, '총 사다리'], [4, '얼음땡 눈싸움'], [5, '마지막 한 명']]) bad += await at(n, shift(m), ['rooms.mjs']);
 // 쉬는 시간이 막 시작된 때로 맞추고 투표를 시험한다. 다음 차례는 개인전이다
-bad += await at('다음 판 투표', (() => { const t = Date.now(); let n = Math.floor(t / 260000); while (n % 5 !== 4) n++; return { CLOCK_SHIFT: n * 260000 + 241000 - t }; })(), ['vote.mjs']);
+bad += await at('다음 판 투표', (() => { const t = Date.now(); let n = Math.floor(t / 260000); while (n % 6 !== 5) n++; return { CLOCK_SHIFT: n * 260000 + 241000 - t }; })(), ['vote.mjs']);
 bad += await at('세계의 열기와 전설', {}, ['world.mjs']); bad += await at('끊겼다 돌아오기와 같이 타기', {}, ['resume.mjs']);
 console.log(bad ? '\n실패한 시험이 있어요' : '\n모두 통과했어요'); process.exit(bad ? 1 : 0);

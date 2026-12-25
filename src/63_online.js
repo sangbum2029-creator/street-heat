@@ -36,7 +36,7 @@ class LiveSock {
 }
 // ---------- 서버 없이 잇기: 같은 방을 연 사람끼리 자기 상태와 최근 일을 서로 보여 준다. 방에 아무도 없으면 혼자서도 돌아간다 ----------
 // WebSocket처럼 생겨서 나머지 코드는 어디에 이어졌는지 몰라도 된다. 서버가 하던 일(방장, 편, 점수)은 모두가 같은 규칙으로 각자 계산한다
-const ROOM_V = 'v4-', byteLen = s => { let n = s.length; for (let i = 0; i < s.length; i++) if (s.charCodeAt(i) > 127) n += 2; return n; };
+const ROOM_V = 'v5-', byteLen = s => { let n = s.length; for (let i = 0; i < s.length; i++) if (s.charCodeAt(i) > 127) n += 2; return n; };
 class RoomSock {
   constructor(room, name, o){
     this.readyState = 0; this.room = ROOM_V + room.toLowerCase(); /* 규칙이 바뀐 옛 화면과 섞이지 않게 */ this.K = new Map(); this.ev = []; this.sq = 0; this.id = 'me'; this.h = ''; this.arena = room.startsWith('arena'); this.me = { n: name, o, f: '', g: '', d: '', c: [0, '', ''], a: 0, j: Date.now(), r: [arRound(locNow()), 0, 0], m: 0, k: 0 }; this.last = {}; this.vs = ''; this.hw = ''; this.lw = '';
@@ -79,6 +79,7 @@ class RoomSock {
     if (m.t === 'hit'){ const as = isBot(m.as) && boss ? m.as : id; if (m.to === this.id || (isBot(m.to) && this.host() === this.id)) this.emit({ ...m, id: as, as: undefined }); return; }
     if (m.t === 'chat') return this.emit({ t: 'chat', id, name: k.n, m: nclean(m.m, 120) });
     if (m.t === 'dead' || (m.t === 'bdead' && boss)){ const who = m.t === 'dead' ? id : m.b, mine = m.by === this.id, q = this.K.get(m.by); if (mine){ if (m.t === 'dead') this.me.k++; if (play && !(m.t === 'dead' && arMates(this.me.m, k.m))) this.me.r[1]++; this.score(); } return this.emit({ t: 'dead', id: who, name: m.t === 'dead' ? k.n : '', by: m.by, byName: mine ? this.me.n : q ? q.n : '', k: mine ? this.me.k : q ? q.k + 1 : 0, rk: mine ? this.me.r[1] : q ? q.r[1] + (play ? 1 : 0) : 0, rd: m.t === 'dead' ? k.r[2] : m.rd | 0 }); }
+    if (m.t === 'pt') return boss && this.arena && this.emit({ ...m, id });
     if (m.t === 'x'){ if (this.arena || typeof m.k !== 'string' || (m.to !== undefined && m.to !== this.id)) return; return this.emit({ ...m, id, name: k.n }); }
     if (['shot', 'rocket', 'gren', 'horn', 'ping', 'em', 'pk', 'loot', 'nab'].includes(m.t)) this.emit({ ...m, id, name: k.n, as: undefined });
   }
@@ -100,7 +101,7 @@ class RoomSock {
       // 세계의 열기와 어제의 전설: 저마다 자기 몫을 보여 주고, 모두의 것을 각자 더한다
       case 'ht': M.h = m.m && typeof m.m === 'object' ? m.m : {}; M.ha = Date.now(); this.put({ h: M.h }); return this.world();
       case 'lo': M.l = [m.k, m.r]; return this.put({ l: M.l });
-      case 'nab': case 'loot': case 'shot': case 'rocket': case 'gren': case 'horn': case 'ping': case 'em': case 'pk': case 'hit': return this.say(m);
+      case 'nab': case 'loot': case 'shot': case 'rocket': case 'gren': case 'horn': case 'ping': case 'em': case 'pk': case 'hit': case 'pt': return this.say(m);
     }
   }
   world(){

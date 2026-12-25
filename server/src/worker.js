@@ -14,7 +14,7 @@ const COUNTRY = new Set(['us', 'mx', 'pe', 'br', 'uk', 'eu', 'it', 'ru', 'cn', '
 // 유료 차 색은 색 값으로 오가므로 색에서 상품을 찾는다
 const PAINT = new Map(ITEMS.filter(i => i.v).map(i => [i.v, i.sku]));
 // 대전: 4분 싸우고 20초 쉰다. 모든 방의 시계가 같아서 언제 들어와도 바로 낄 수 있다. src/64_arena.js의 값과 같아야 한다
-const ROUND = 260e3, PLAY = 240e3, MODES = ['ffa', 'team', 'coop', 'gun', 'snow'], MN = MODES.length, teamy = m => m === 'team' || m === 'snow';
+const ROUND = 260e3, PLAY = 240e3, MODES = ['ffa', 'team', 'coop', 'gun', 'snow', 'last'], MN = MODES.length, teamy = m => m === 'team' || m === 'snow';
 // 함께하는 놀이: 폭탄 돌리기, 거래, 경주, 부활, 스프레이, 튕기기, 깃발, 속보. [횟수, 밀리초, 받는 사람과의 거리]
 const XK = { bt: [5, 2000, 0], tr: [5, 8000, 16], rc: [5, 6000, 90], rv: [2, 3000, 6], sp: [3, 4000, 0], bo: [12, 2000, 80], fl: [3, 5000, 0], nw: [2, 12000, 0], sm: [2, 6000, 0], cd: [8, 4000, 0], ch: [14, 1000, 90] }, XF = ['q', 'h', 'x', 'y', 'z', 'n', 'm', 'u', 'g', 'v', 'w', 'i', 'c', 'e', 'a'];
 const xval = v => typeof v === 'number' ? (Number.isFinite(v) ? num(v, -1e13, 1e13) : 0) : typeof v === 'string' ? clean(v, 24) : Array.isArray(v) ? v.slice(0, 6).map(q => Array.isArray(q) ? 0 : xval(q)) : undefined;
@@ -41,7 +41,7 @@ export class Room {
     // 잠깐 끊겼던 사람이 돌아오면 번호와 점수를 그대로 돌려준다. 다른 사람은 나갔다 온 줄 모른다
     if (was){
       if (held){ clearTimeout(held.tm); this.wait.delete(sid); } if (dup){ dup[1].left = true; dup[0].serializeAttachment(dup[1]); try { dup[0].close(4001, 'replaced'); } catch (e){} }
-      server.serializeAttachment({ ...was, left: undefined, aw: 0 }); if (md === 'arena') this.turn(); const me = server.deserializeAttachment(), h = this.host(); say({ t: 'back', id: me.id, players: seen(), now: this.now(), md, host: h, tm: me.tm, rk: me.rk, rd: me.rd }); this.send({ t: 'join', id: me.id, name: me.name, o: me.o, k: me.k, tm: me.tm, re: 1 }, server); return new Response(null, { status: 101, webSocket: client });
+      server.serializeAttachment({ ...was, left: undefined, aw: 0 }); if (md === 'arena') this.turn(); const me = server.deserializeAttachment(), h = this.host(); say({ t: 'back', id: me.id, players: seen(), now: this.now(), md, host: h, tm: me.tm, rk: me.rk, rd: me.rd, mn: MN }); this.send({ t: 'join', id: me.id, name: me.name, o: me.o, k: me.k, tm: me.tm, re: 1 }, server); return new Response(null, { status: 101, webSocket: client });
     }
     if (others.length + this.wait.size >= MAX[md]){ say({ t: 'full' }); server.close(4000, 'full'); return new Response(null, { status: 101, webSocket: client }); }
     const id = crypto.randomUUID().slice(0, 8), name = clean(q.get('name'), 12) || '플레이어', o = num(q.get('o'), 0, 7) | 0, now = Date.now();
@@ -49,7 +49,7 @@ export class Room {
     server.serializeAttachment({ id, sid, name, o, k: 0, sd: '', fit: '', tg: '', lv: 0, gs: '', kf: '', tt: '', cr: 0, it: [], md, room: key, j: now, aw: 0, n: roundAt(this.now()), rk: 0, rd: 0, tm });
     if (md === 'arena') this.turn();
     const me = server.deserializeAttachment(), players = seen(), h = this.host();
-    say({ t: 'welcome', id, name, players, now: this.now(), md, host: h, tm: me.tm, dr: [...this.drops], fl: this.fl, gm: md === 'arena' ? this.pick() : -1 }); if (md === 'arena' && !inPlay(this.now())) say({ t: 'vt', n: this.n + 1, V: this.votes(this.n + 1) }); this.send({ t: 'join', id, name, o, k: 0, tm: me.tm }, server); this.report(others.length + 1); if (md === 'city') this.ctx.waitUntil(this.world(server));
+    say({ t: 'welcome', id, name, players, now: this.now(), md, host: h, tm: me.tm, dr: [...this.drops], fl: this.fl, gm: md === 'arena' ? this.pick() : -1, mn: MN }); if (md === 'arena' && !inPlay(this.now())) say({ t: 'vt', n: this.n + 1, V: this.votes(this.n + 1) }); this.send({ t: 'join', id, name, o, k: 0, tm: me.tm }, server); this.report(others.length + 1); if (md === 'city') this.ctx.waitUntil(this.world(server));
     return new Response(null, { status: 101, webSocket: client });
   }
   // 세계의 열기와 어제의 전설: 들어올 때 한 번 알려 주고, 열기는 방에서 모은 것을 몇 초에 한 번씩만 기록판에 더한다
@@ -116,6 +116,8 @@ export class Room {
       // 보급 상자: 먼저 연 사람 한 명만 알린다
       case 'drop': { if (arena || !this.ok(a.id, 'drop', 2, 20000)) return; const n = num(m.n, 0, 1e9) | 0, k = clean(m.k, 12), q = n + ':' + k; if (this.drops.has(q) || Math.abs(n - Math.floor(this.now() / 300e3)) > 1) return; if (this.drops.size > 20) this.drops.clear(); this.drops.add(q); return this.send({ t: 'drop', id: a.id, n, k }, ws); }
       case 'bs': if (!arena || a.id !== this.host() || !Array.isArray(m.b) || !this.ok(a.id, 'bs', 14)) return; return this.send({ t: 'bs', b: m.b.slice(0, 10), T: Number.isFinite(m.T) ? m.T : undefined }, ws);
+      // 마지막 한 명: 방장이 센 점수와 순위. [번호, 점수, 이번 라운드 순위]
+      case 'pt': { if (!arena || a.id !== this.host() || !Array.isArray(m.L) || !this.ok(a.id, 'pt', 12, 3000)) return; return this.send({ t: 'pt', n: num(m.n, 0, 1e9) | 0, w: num(m.w, 0, 3) | 0, L: m.L.slice(0, 22).filter(Array.isArray).map(q => [clean(q[0], 8), num(q[1], 0, 999) | 0, num(q[2], 0, 22) | 0]) }, ws); }
       case 'bdead': { if (!arena || a.id !== this.host() || !isBot(m.b)) return; const w = !isBot(m.by) && this.sock(m.by); let rk = 0, byName = ''; if (w){ const [s, b] = w; if (inPlay(this.now())){ b.rk = (b.rk || 0) + 1; s.serializeAttachment(b); } rk = b.rk; byName = b.name; } return this.send({ t: 'dead', id: m.b, name: '', by: w || isBot(m.by) ? m.by : null, byName, k: 0, rk, rd: num(m.rd, 0, 999) | 0 }, null); }
     }
     if (m.t === 'shot' && m.tc && !has('tracer:' + clean(m.tc, 12))) delete m.tc;

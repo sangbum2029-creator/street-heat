@@ -140,6 +140,6 @@ function updateAimInfo(dt){
 // ---------- 화면 효과 ----------
 let lastFilter = '';
 function updateScreenFx(){
-  const P = player, f = P.dead && !SV.on ? 'grayscale(1) contrast(1.15) brightness(.9)' : P.hp < 25 ? 'saturate(.45)' : '';
+  const P = player, f = P.dead && !SV.on && !lsView() ? 'grayscale(1) contrast(1.15) brightness(.9)' : P.hp < 25 ? 'saturate(.45)' : '';
   if (f !== lastFilter){ canvas.style.filter = f; lastFilter = f; }
 }

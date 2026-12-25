@@ -1,9 +1,9 @@
 // =================== 판 고르기: 봇과 연습, 다음 판 투표 ===================
-const AR_HOW = { ffa: '모두가 상대', team: '파랑 대 빨강', coop: '다 함께 봇 잡기', gun: '총이 계속 바뀜', snow: '눈뭉치와 얼음땡' }, PRAC = { map: -1 }, VT = { n: 0, V: Array(AR_MN).fill(0), my: null };
+const AR_HOW = { ffa: '모두가 상대', team: '파랑 대 빨강', coop: '다 함께 봇 잡기', gun: '총이 계속 바뀜', snow: '눈뭉치와 얼음땡', last: '폭풍 속 생존' }, PRAC = { map: -1 }, VT = { n: 0, V: Array(AR_MN).fill(0), my: null };
 try { const v = localStorage.getItem('streetheat.pmap'); if (v !== null && AMAPS[+v]) PRAC.map = +v; } catch (e){}
 function voteIn(v, lo){ return Array.isArray(v) && Number.isInteger(v[0]) && Number.isInteger(v[1]) && v[1] >= lo && v[1] < AR_MN ? [v[0], v[1]] : null; }
 // 가장 많이 고른 방식. 표가 같으면 돌아올 차례이던 방식이 먼저고, 아무도 고르지 않았으면 -1. server/src/worker.js와 같아야 한다
-function voteWin(V, n){ const hi = Math.max(...V), d = ((n % AR_MN) + AR_MN) % AR_MN; return hi > 0 ? V[d] === hi ? d : V.indexOf(hi) : -1; }
+function voteWin(V, n){ const hi = Math.max(...V), d = ((n % arMN()) + arMN()) % arMN(); return hi > 0 ? V[d] === hi ? d : V.indexOf(hi) : -1; }
 function arFree(){ if (LINK.alone){ LINK.alone = false; LINK.shift = 0; NET.off = 0; } AR.sel = null; AR.GM.clear(); VT.my = null; }
 // ---------- 봇과 연습: 고른 방식으로 새 판을 처음부터 시작한다 ----------
 function pracGo(m, map = PRAC.map){
@@ -34,13 +34,13 @@ const arOverVT = arOver, arWaitVT = arWait;
 function mtrSplit(){ const E = $('mtr'); if (E.querySelector('.mc')) return; const a = uiEl('div', 'mc'), b = uiEl('div', 'mc'); for (const q of [...E.children]) (q.matches('.kits,.votes,.mr-n') ? b : a).append(q); E.append(a, b); }
 arOver = function(m){ arOverVT(m); mtrSplit(); }; arWait = function(){ arWaitVT(); mtrSplit(); };
 addEventListener('keydown', e => {
-  if (!AR.on || AR.play || AR.pod || paused || NET.typing || uiOpen || ON.emo || $('mtr').classList.contains('hidden')) return; const n = /^Digit([1-5])$/.exec(e.code), go = n ? () => vote(n[1] - 1) : e.code === 'Enter' && AR.sel ? pracNext : null; if (!go) return; e.stopImmediatePropagation(); e.preventDefault(); if (!e.repeat) go();
+  if (!AR.on || AR.play || AR.pod || paused || NET.typing || uiOpen || ON.emo || $('mtr').classList.contains('hidden')) return; const n = /^Digit([1-6])$/.exec(e.code), go = n ? () => vote(n[1] - 1) : e.code === 'Enter' && AR.sel ? pracNext : null; if (!go) return; e.stopImmediatePropagation(); e.preventDefault(); if (!e.repeat) go();
 }, true);
 // 정해진 방식을 받는다. 이미 시작한 판과 다르면 그 방식으로 다시 연다
 function gmSet(n, i){ const was = arModeAt(n); i >= 0 && i < AR_MN ? AR.GM.set(n, i) : AR.GM.delete(n); if (AR.on && n === AR.n && arModeAt(n) !== was){ arTurn(true); arSpawnMe(); } }
 const netMsgVT = netMsg, arTurnVT = arTurn;
 netMsg = function(m){
-  if (m.t === 'vt'){ if (!AR.on || !Array.isArray(m.V) || !Number.isInteger(m.n)) return; VT.n = m.n; VT.V = [0, 1, 2, 3].map(i => m.V[i] | 0); if (m.n > AR.n){ const w = voteWin(VT.V, m.n); w < 0 ? AR.GM.delete(m.n) : AR.GM.set(m.n, w); } return voteDraw(); }
+  if (m.t === 'vt'){ if (!AR.on || !Array.isArray(m.V) || !Number.isInteger(m.n)) return; VT.n = m.n; VT.V = AR_MODES.map((_, i) => m.V[i] | 0); if (m.n > AR.n){ const w = voteWin(VT.V, m.n); w < 0 ? AR.GM.delete(m.n) : AR.GM.set(m.n, w); } return voteDraw(); }
   if (m.t === 'gm') return gmSet(m.n, m.m); if (m.t === 'welcome' && AR.on && Number.isInteger(m.gm)){ const n = arRound(+m.now); m.gm >= 0 && m.gm < AR_MN ? AR.GM.set(n, m.gm) : AR.GM.delete(n); }
   netMsgVT(m); if (m.t === 'round' && AR.on && Number.isInteger(m.gm)) gmSet(m.n, m.gm);
 };
