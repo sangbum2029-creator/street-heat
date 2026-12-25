@@ -26,10 +26,7 @@ function nextRadio(){ RADIO.st = (RADIO.st + 1) % RADIO.names.length; notify(`�
 function radioTick(){
   if (!AU.ctx) return;
   const ctx = AU.ctx;
-  if (!RADIO.gain){ RADIO.gain = ctx.createGain(); RADIO.gain.gain.value = 0; RADIO.gain.connect(AU.out);
-    const s = ctx.createBufferSource(); s.buffer = AU.noise; s.loop = true; const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 2600; f.Q.value = .4;
-    RADIO.rainG = ctx.createGain(); RADIO.rainG.gain.value = 0; s.connect(f); f.connect(RADIO.rainG); RADIO.rainG.connect(AU.out); s.start(); }
-  RADIO.rainG.gain.setTargetAtTime(paused ? 0 : ENV.rain * .13 * (player && player.inCar ? .5 : 1), ctx.currentTime, .3);
+  if (!RADIO.gain){ RADIO.gain = ctx.createGain(); RADIO.gain.gain.value = 0; RADIO.gain.connect(AU.out); }
   const on = started && !paused && player && player.inCar && RADIO.st > 0;
   RADIO.gain.gain.setTargetAtTime(on ? .3 : 0, ctx.currentTime, .15);
   if (!on) return;
@@ -94,7 +91,7 @@ function applySettings(save){
   const ms = SET.q ? 2048 : 1024;
   if (sun.shadow.mapSize.x !== ms){ sun.shadow.mapSize.set(ms, ms); sun.shadow.map?.dispose(); sun.shadow.map = null; }
   FOV_BASE = [58, 66, 76][SET.fov]; SENS = [.6, 1, 1.5][SET.sens];
-  if (AU.out) AU.out.gain.value = AU.muted ? 0 : [0, .35, .7, 1][SET.vol];
+  if (AU.vol) AU.vol.gain.value = AU.muted ? 0 : AU_VOL[SET.vol] ?? .75;
   setOpt('bQual', '그래픽: ' + (SET.q ? '높음' : '낮음')); setOpt('bFov', '시야각: ' + ['좁게', '보통', '넓게'][SET.fov]);
   setOpt('bInv', (IS_TOUCH ? '위아래 시점 반전: ' : '마우스 Y 반전: ') + (SET.inv ? '켬' : '끔')); setOpt('bVol', '음량: ' + ['꺼짐', '작게', '보통', '크게'][SET.vol]);
   setOpt('bSens', '시점 감도: ' + ['낮음', '보통', '높음'][SET.sens]);

@@ -172,12 +172,6 @@ function updateDrive(dt){
         notify('경찰 무전: 전방에 바리케이드 설치!', 3); } } }
   if ((keys.KeyW || inp.my > .3) && Math.abs(c.vF) < c.t.vmax * .7 && rand() < .5 && Math.hypot(c.x - camera.position.x, c.z - camera.position.z) < 60){ const bx = c.x - Math.sin(c.yaw) * c.t.L * .5, bz = c.z - Math.cos(c.yaw) * c.t.L * .5; FXN.emit(bx, c.y + .35, bz, RR(-.3, .3), RR(.2, .6), RR(-.3, .3), RR(.4, .8), .12, c.t.bike ? .35 : .6, C_WSMOKE, .35, -.4, 1); }
 }
-function updateWind(){
-  if (!AU.ctx || AU.muted) return; const ctx = AU.ctx;
-  if (!UPP.wind){ const s = ctx.createBufferSource(); s.buffer = AU.noise; s.loop = true; const f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 800; const g = ctx.createGain(); g.gain.value = 0; s.connect(f); f.connect(g); g.connect(AU.out); s.start(); UPP.wind = g; }
-  const c = player.inCar ? player.car : null, v = c ? Math.abs(c.vF) : 0, k = clamp((v - 16) / 38, 0, 1) * (c && c.t.bike ? .1 : .05) * (paused ? 0 : 1);
-  UPP.wind.gain.setTargetAtTime(k, ctx.currentTime, .3);
-}
 // ---------- 주차된 차 (휴게소·노스밸리) ----------
 function updateParked(){
   const P = player, px = P.inCar ? P.car.x : P.pos.x, pz = P.inCar ? P.car.z : P.pos.z;
@@ -186,7 +180,7 @@ function updateParked(){
     for (const [dx, dz, t] of [[14, 14, 'pickup'], [20, 14, 'sedan'], [-22, 16, 'truck']]){ const c = createCar(t, POI.rest.x + dx, POI.rest.z + dz, Math.PI / 2); c.restLot = true; UPP.parked.push(c); } }
 }
 // ---------- 매 프레임 ----------
-function updateUpPlay(dt){ updateBarrels(dt); updateDrive(dt); updateWind(); updateAmb(dt); updateVig(dt); updatePkgs(dt); if (frameNo % 30 === 0) updateParked(); }
+function updateUpPlay(dt){ updateBarrels(dt); updateDrive(dt); updateAmb(dt); updateVig(dt); updatePkgs(dt); if (frameNo % 30 === 0) updateParked(); }
 function upPlayInit(){
   barrelsInit(); pkgInit();
   UPP.traps = [Math.floor(HW.n * .38), Math.floor(HW.n * .72)].map(i => { const p = HW.pts[i]; return { x: p.x, z: p.z }; }); UPP.trapBest = [0, 0];

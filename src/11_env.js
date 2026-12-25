@@ -82,17 +82,6 @@ function buildRain(){
     fragmentShader: `varying float vA; void main(){ gl_FragColor = vec4(.78, .84, .95, vA); }` }));
   rainMesh.frustumCulled = false; rainMesh.visible = false; scene.add(rainMesh);
 }
-// ---------- 바다 물결 ----------
-function buildWaterNormals(){
-  const S = 128, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'), img = g.createImageData(S, S);
-  const hgt = (x, y) => Math.sin(x * .18) * .6 + Math.sin(y * .23 + x * .07) * .5 + Math.sin((x + y) * .41) * .25 + Math.sin(x * .9 - y * .6) * .12;
-  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++){ const dx = hgt(x + 1, y) - hgt(x - 1, y), dy = hgt(x, y + 1) - hgt(x, y - 1), l = Math.hypot(dx, dy, 2);
-    const i = (y * S + x) * 4; img.data[i] = (-dx / l * .5 + .5) * 255; img.data[i + 1] = (-dy / l * .5 + .5) * 255; img.data[i + 2] = (2 / l * .5 + .5) * 255; img.data[i + 3] = 255; }
-  g.putImageData(img, 0, 0);
-  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(160, 160);
-  const w = CITY.water.material; w.normalMap = t; w.normalScale.set(.35, .35); w.needsUpdate = true;
-}
-
 // ---------- 신호등 ----------
 const TLS = [], TLMAP = new Map();
 let tlBulbs = null;
@@ -201,7 +190,7 @@ function buildProps2(){
 
 // ---------- 환경 갱신 ----------
 function envInit(){
-  buildEnvMaps(); buildLights(); buildRain(); buildWaterNormals(); buildTrafficLights(); buildProps2(); buildPOI2();
+  buildEnvMaps(); buildLights(); buildRain(); buildTrafficLights(); buildProps2(); buildPOI2();
   updateEnv(0, true);
 }
 const _sd2 = V3();
@@ -241,7 +230,6 @@ function updateEnv(dt, force){
   // 비 효과
   if (rainMesh){ rainMesh.visible = rain > .02; rainMesh.material.uniforms.uI.value = rain; rainMesh.material.uniforms.uT.value += dt; rainMesh.material.uniforms.uC.value.copy(camera.position); }
   if (CITY.ground){ CITY.ground.material.roughness = lerp(.95, .28, rain); CITY.ground.material.color.setScalar(lerp(1, .72, rain)); }
-  if (CITY.water){ const n = CITY.water.material.normalMap; if (n){ n.offset.x += dt * .006; n.offset.y += dt * .003; } }
   // 플레이어 차 전조등
   if (carSpot){ const on = player && player.inCar && ENV.nightish > .05 && !noLamp(player.car);
     carSpot.intensity = on ? 260 * ENV.nightish : 0;

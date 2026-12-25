@@ -58,7 +58,7 @@ const fxExplosionJU = fxExplosion;
 fxExplosion = function(x, y, z){ fxExplosionJU(x, y, z); if (player && Math.hypot(x - camera.position.x, z - camera.position.z) < 13) JU.deaf = 1; };
 function soundFrame(dt){
   if (!AU.ctx || !AU.mf) return; const t = AU.ctx.currentTime, inn = !!ROOM.cur; JU.deaf = Math.max(0, JU.deaf - dt * .8);
-  AU.mf.frequency.setTargetAtTime(JU.deaf > .05 ? 20000 * Math.pow(.022, JU.deaf) : 20000, t, .05); AU.ambF.frequency.setTargetAtTime(inn ? 105 : 320, t, .15); AU.ambG.gain.setTargetAtTime(inn ? .1 : .05, t, .15);
+  AU.mf.frequency.setTargetAtTime(JU.deaf > .05 ? 20000 * Math.pow(.022, JU.deaf) : 20000, t, .05);
   if (inn){ JU.carT -= dt; if (JU.carT <= 0){ JU.carT = RR(2.5, 7); if (!AU.muted){ noiseHit(RR(1.2, 2.2), 150, 'lowpass', .28); if (rand() < .4) tone(210, 205, .3, .03, 'sine', .4); } } }
 }
 // ---------- 엎드려 숨는 자세 ----------

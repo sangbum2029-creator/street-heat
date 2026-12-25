@@ -150,22 +150,11 @@ function updateCivLife(dt){
     const h = spawnHuman('civ', b.x + Math.sin(b.yaw) * .2, b.z + Math.cos(b.yaw) * .2, { route: false, yaw: b.yaw }); h.state = 'sit'; h.anim.sit = true; h.anim.hold = null; h.phone = false; b.occ = h; break; } }
 }
 // ---------- 발소리·주변 소리 ----------
-let lastStep = 0, amb = null;
-function updateSounds(dt){
-  const P = player;
-  if (!P.inCar && !P.dead && P.onGround && Math.hypot(P.vx, P.vz) > 1){ const st = Math.floor(P.anim.phase / Math.PI); if (st !== lastStep){ lastStep = st; sfx('step', P.pos.x, P.pos.z, Math.hypot(P.vx, P.vz) > 5 ? 1 : .6); } }
-  if (!AU.ctx || AU.muted) return;
-  const ctx = AU.ctx;
-  if (!amb){ amb = {}; const mk = (type, f, q) => { const s = ctx.createBufferSource(); s.buffer = AU.noise; s.loop = true; const fl = ctx.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = ctx.createGain(); g.gain.value = 0; s.connect(fl); fl.connect(g); g.connect(AU.out); s.start(0, rand()); return g; };
-    amb.waves = mk('lowpass', 420, .5); amb.city = mk('bandpass', 650, .6); }
-  const px = P.inCar ? P.car.x : P.pos.x, pz = P.inCar ? P.car.z : P.pos.z, shore = shoreDist(px, pz);
-  const t = ctx.currentTime, wv = clamp(1 - shore / 90, 0, 1) * (.1 + .05 * Math.sin(t * .6)), r0 = Math.min(Math.hypot(px, pz), Math.hypot(px - GB.cx, pz - GB.cz) * 1.15);
-  amb.waves.gain.setTargetAtTime(paused ? 0 : wv, t, .3);
-  amb.city.gain.setTargetAtTime(paused ? 0 : clamp(1 - r0 / 450, 0, 1) * .045 * (1 - ENV.night * .6), t, .5);
-  if (paused) return;
-  const gg = gridAt(px, pz), blk = gg ? gg.blockAt(gg.bix(px), gg.biz(pz)) : null, green = !gg ? 1 : blk && (blk.type === 'park' || blk.type === 'sub') ? 1 : .25;
-  if (ENV.rain < .3 && rand() < dt * 1.4 * green * (ENV.day + ENV.dusk * .6)){ const f = RR(2400, 4200); tone(f, f * RR(.7, 1.3), .09, .035, 'sine'); tone(f * 1.1, f * .9, .07, .03, 'sine', .11); }
-  if (ENV.rain < .3 && ENV.night > .5 && rand() < dt * 2.5 * green){ for (let k = 0; k < 3; k++) tone(4400, 4400, .035, .018, 'square', k * .07); }
+let lastStep = 0;
+// 새와 밤벌레 (발소리와 바탕 소리는 98h_sound.js)
+function chirps(dt){
+  if (!AU.ctx || AU.muted || paused || ROOM.cur || AR.on) return; const P = player, px = P.inCar ? P.car.x : P.pos.x, pz = P.inCar ? P.car.z : P.pos.z, gg = gridAt(px, pz), blk = gg ? gg.blockAt(gg.bix(px), gg.biz(pz)) : null, green = !gg ? 1 : blk && (blk.type === 'park' || blk.type === 'sub') ? 1 : .25;
+  if (ENV.rain < .3 && rand() < dt * 1.1 * green * (ENV.day + ENV.dusk * .6)){ const f = RR(2400, 4200), n = 1 + (rand() * 3 | 0); for (let k = 0; k < n; k++) tone(f * RR(.96, 1.04), f * RR(.7, 1.3), .08, .022, 'sine', k * RR(.09, .13)); }
 }
 // ---------- 치트 코드 ----------
 function applyCheat(code){

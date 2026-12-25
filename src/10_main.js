@@ -96,12 +96,10 @@ function step(dt){
     guard('카메라', () => updateCamera(dt));
     dmgFlash = Math.max(0, dmgFlash - dt * 1.4);
     hud.vig.style.opacity = Math.min(1, dmgFlash + (player.hp < 25 && !player.dead ? .35 + Math.sin(gameT * 6) * .15 : 0));
-    let sv = 0; for (const c of cars) if ((c.police || c.type === 'ambul') && (c.siren || c.ai?.mode === 'chase') && !c.dead){ const dd = Math.hypot(c.x - camera.position.x, c.z - camera.position.z); sv = Math.max(sv, clamp(1 - dd / 120, 0, 1)); }
-    audioTick(player.inCar ? clamp(Math.abs(player.car.vF) / player.car.t.vmax, 0, 1) : 0, player.inCar, sv, gameT, player.inCar ? (player.car.t.eng || 1) : 1);
     guard('화면', () => { updateHUD(); drawRadar(); });
     const fp = player.inCar ? player.car : player.pos; updateSun(fp.x, fp.z);
   } else if (!started){ menuCamera(dt); updateEnv(dt * .5); updateSun(0, 0); for (const c of cars) if (c.ai && c.ai.mode === 'traffic') trafficAI(c, dt); moveHumans(dt); }
-  updateFX(dt);
+  updateFX(dt); audioFrame(dt);
 }
 function updateWheelsMatrices(){ for (const c of cars) c.group.updateMatrixWorld(); }
 function render(){ updateWheelsMatrices(); updateWheels(); renderer.render(scene, camera); }

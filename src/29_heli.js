@@ -258,7 +258,7 @@ function landSkydive(f, vy){
   const P = player, open = CHUTE.open;
   endChute(); hud.hint.innerHTML = '';
   const water = !onLand(P.pos.x, P.pos.z) && f <= SEA_Y + .3;
-  if (water){
+  if (water){ sfx('splash', P.pos.x, P.pos.z, 1.4);
     for (let k = 0; k < 14; k++) FXN.emit(P.pos.x + RR(-1, 1), SEA_Y + .3, P.pos.z + RR(-1, 1), RR(-2, 2), RR(2, 5), RR(-2, 2), RR(.6, 1.1), .6, 2, C_WSMOKE, .6, 6, .5);
     const p = { x: P.pos.x, z: P.pos.z }; landClamp(p, 1.2); const d = Math.hypot(p.x - P.pos.x, p.z - P.pos.z);
     P.pos.set(p.x, groundY(p.x, p.z), p.z); P.vx = P.vz = P.vy = 0; P.onGround = true; camSm = null;

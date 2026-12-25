@@ -75,9 +75,6 @@ function snowFrame(dt){
   if (P.inCar && !P.car.air && !P.car.t.fly && !P.car.t.boat && Math.abs(P.car.vF) > 9 && P.car.y < groundY(px, pz) + .6 && (SNO.spr -= dt) < 0){ SNO.spr = LOW ? .07 : .035; const q = P.car, s = Math.sin(q.yaw), o = Math.cos(q.yaw), k = (rand() < .5 ? -1 : 1) * (q.t.W / 2 - .2) * (q.t.bike ? 0 : 1); FXN.emit(q.x - s * q.t.L * .42 + o * k, q.y + .15, q.z - o * q.t.L * .42 - s * k, q.vx * .25 + RR(-.8, .8), RR(.6, 1.9), q.vz * .25 + RR(-.8, .8), RR(.35, .7), .16, .75, C_SNOWP, .5 * SNO.k, 2.5, 1.5); }
   if (!P.inCar && !P.dead && (SNO.br -= dt) < 0 && !AR.on){ SNO.br = Math.hypot(P.vx, P.vz) > 3 ? .8 : 2.4; const s = Math.sin(P.yaw), o = Math.cos(P.yaw), y = P.pos.y + 1.62 * (P.scale || 1); for (let i = 0; i < 3; i++) FXN.emit(P.pos.x + s * (.18 + i * .05), y, P.pos.z + o * (.18 + i * .05), P.vx * .6 + s * .35, .16, P.vz * .6 + o * .35, .8, .05, .2, C_BREATH, .2, -.1, 1.4); for (const h of humans){ const g = h.group.position, d = Math.hypot(g.x - P.pos.x, g.z - P.pos.z); if (d < 9 && !h.dead && h.group.visible && rand() < .5){ const a = Math.sin(h.yaw), b = Math.cos(h.yaw); FXN.emit(g.x + a * .2, g.y + 1.6 * (h.scale || 1), g.z + b * .2, a * .3, .16, b * .3, .8, .05, .2, C_BREATH, .2, -.1, 1.4); } } }
 }
-// 눈 밟는 소리
-const sfxSN = sfx;
-sfx = function(type, x, z, v){ if (type === 'step' && SNO.k > .28 && player && !ROOM.cur && !player.inCar && player.pos.y - groundY(player.pos.x, player.pos.z) < .4){ const q = v ?? 1; noiseHit(.07, 1900 + rand() * 500, 'bandpass', .12 * q, 1.1); noiseHit(.05, 3300 + rand() * 700, 'bandpass', .075 * q, 1.4, .045); return; } return sfxSN(type, x, z, v); };
 const extrasInitSN = extrasInit, updateExtrasSN = updateExtras;
 extrasInit = function(d){ extrasInitSN(d); guard('눈 준비', snowBoot); };
 updateExtras = function(dt){ updateExtrasSN(dt); guard('눈', () => snowFrame(dt)); };

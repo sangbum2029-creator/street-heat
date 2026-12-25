@@ -95,7 +95,7 @@ const FXN = { emit(x, y, z, vx, vy, vz, life, s0, s1, c, a0 = 1, grav = 0, drag 
   const m = Math.max(s0, s1), snow = typeof C_SNOWP !== 'undefined' && c === C_SNOWP; if (c === C_BLOOD) return FX.put(FXC.splash, x, y, z, vx, vy, vz, life, s0 * 1.6, s1 * 1.6, c, a0, grav, drag);
   if (snow) return FX.put(m < .13 ? FXC.glow : FXC.powder, x, y, z, vx, vy, vz, life, s0 * (m < .13 ? 1.1 : 1.9), s1 * (m < .13 ? 1.1 : 1.9), c, a0, grav, drag, m < .13 ? { em: .9 } : undefined); if (typeof C_WATER !== 'undefined' && c === C_WATER) return FX.put(FXC.splash, x, y, z, vx, vy, vz, life, s0 * 2, s1 * 2.4, c, a0, grav, drag, { st: .05 });
   if (m < .3 && grav >= 1) return FX.put(FXC.chip, x, y, z, vx, vy, vz, life, s0, s1, c, a0, grav, drag, { rv: RR(-14, 14), em: c === C_GLASS ? 5 : 0 });
-  if (c === C_WSMOKE && grav >= 3) return rand() < .45 ? FX.put(FXC.splash, x, y, z, vx, vy, vz, life, s0 * 1.6, s1 * 1.7, C_WHITE, Math.min(1, a0 * 1.5), grav, drag, { st: .04 }) : FX.put(pick4(0), x, y, z, vx, vy * .7, vz, life * 1.3, s0 * 1.2, s1 * 2, C_WHITE, a0 * .5, grav * .5, drag + .8);
+  if (c === C_WSMOKE && grav >= 3) return rand() < .72 ? FX.put(FXC.splash, x, y, z, vx, vy * 1.15, vz, life, s0 * 1.5, s1 * 1.45, C_WHITE, Math.min(1, a0 * 1.5), grav, drag, { st: .04 }) : FX.put(FXC.powder, x, y, z, vx, vy * .7, vz, life * 1.1, s0 * 1.2, s1 * 1.7, C_WHITE, a0 * .42, grav * .5, drag + .8);
   FX.put(pick4(FXC.smoke), x, y, z, vx, vy, vz, life, s0 * 1.25, s1 * 1.3, c, Math.min(1, a0 * 1.15), grav, drag);
 }, get n(){ return FX.n; }, pts: FX.pts };
 function setParticleScale(){}
