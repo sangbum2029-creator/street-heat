@@ -34,9 +34,9 @@ function netMsg(m){
     case 'welcome': clearPeers(); NET.on = true; NET.id = m.id; NET.status = ''; NET.k = NET.full = 0; if (m.now) NET.off = m.now - Date.now(); NET.host = m.host || NET.host; NET.tm = m.tm | 0; for (const p of m.players || []) addPeer(p); if (netAvail()) notify(`${netRoom()}에 들어왔어요 · ${(m.players || []).length + 1}명`, 3.5); updateNetUI(); break;
     case 'full': if (NET.md === 'arena' && !NET.code && NET.full >= 9){ NET.full = 0; LINK.solo = true; notify('대전방이 모두 꽉 차서 봇과 먼저 겨뤄요', 4); setTimeout(netConnect, 300); break; } if (NET.code || ++NET.full > 9){ NET.want = false; netClose(); NET.status = ''; notify(NET.code ? '친구 방이 꽉 찼어요. 자리가 나면 다시 들어와 주세요' : '지금은 모든 채널이 꽉 찼어요. 잠시 뒤에 다시 와 주세요', 5); updateNetUI(); break; } NET.ch = NET.ch % 9 + 1; notify(`채널이 꽉 차서 채널 ${NET.ch}로 옮길게요`, 3); setTimeout(netConnect, 300); break;
     // 잠깐 끊겼다가 같은 사람으로 돌아왔다: 그사이 나간 사람만 지우고 온 사람만 더한다
-    case 'back': { const S = new Set((m.players || []).map(q => q.id)); for (const p of [...P.values()]) if (!p.bot && !S.has(p.id)) removePeer(p); for (const q of m.players || []) addPeer(q); NET.status = ''; NET.host = m.host || NET.host; NET.sendT = 0; updateNetUI(); break; }
+    case 'back': { const S = new Set((m.players || []).map(q => q.id)); for (const p of [...P.values()]) if (!p.bot && !S.has(p.id)) removePeer(p); for (const q of m.players || []) addPeer(q); NET.status = ''; NET.host = m.host || NET.host; NET.farT = NET.sendT = 0; updateNetUI(); break; }
     case 'host': NET.host = m.id; break;
-    case 'join': if (P.has(m.id)) break; addPeer(m); if (!m.re) notify(`${nfilter(m.name)}님이 들어왔어요`, 2.5); tone(660, 880, .12, .05, 'sine'); tone(880, 1100, .12, .04, 'sine', .12); updateNetUI(); break;
+    case 'join': if (P.has(m.id)) break; addPeer(m); NET.farT = NET.sendT = 0; if (!m.re) notify(`${nfilter(m.name)}님이 들어왔어요`, 2.5); tone(660, 880, .12, .05, 'sine'); tone(880, 1100, .12, .04, 'sine', .12); updateNetUI(); break;
     case 'leave': { const p = P.get(m.id); if (p){ notify(`${p.name}님이 나갔어요`, 2.5); tone(660, 440, .14, .04, 'sine'); removePeer(p); } updateNetUI(); break; }
     case 's': { const p = P.get(m.id); if (p) pushState(p, m); break; }
     case 'shot': { if (!P.get(m.id) || !Array.isArray(m.f) || !Array.isArray(m.to)) break; const f = V3(+m.f[0], +m.f[1], +m.f[2]), to = V3(+m.to[0], +m.to[1], +m.to[2]); fxTracer(f, to); fxMuzzle(f, false); const w = WEAPONS[m.w]; if (w) sfx(w.snd, f.x, f.z, .8); if (m.k === 'bld') fxImpact(to.x, to.y, to.z, 'bld'); else if (m.k === 'flesh') fxImpact(to.x, to.y, to.z, 'flesh'); break; }
@@ -151,8 +151,10 @@ function netTryHit(o, d, r, w, wname, muzzle, first){
   if (pr.head && !pr.car) popText(pr.x, pr.y + .4, pr.z, '헤드샷!', '#ff5a3c');
   return true;
 }
-function netShot(muzzle, pt, wname, kind){ if (NET.on) netSend({ t: 'shot', f: [r2(muzzle.x), r2(muzzle.y), r2(muzzle.z)], to: [r2(pt.x), r2(pt.y), r2(pt.z)], w: wname, k: kind, tc: COS.tracer || undefined }); }
+function netShot(muzzle, pt, wname, kind){ if (NET.on && !netAlone()) netSend({ t: 'shot', f: [r2(muzzle.x), r2(muzzle.y), r2(muzzle.z)], to: [r2(pt.x), r2(pt.y), r2(pt.z)], w: wname, k: kind, tc: COS.tracer || undefined }); }
 function netOutfit(o){ const i = OUTFITS.indexOf(o); if (i < 0) return; NET.outfit = i; try { localStorage.setItem('streetheat.outfit', i); } catch (e){} netSend({ t: 'outfit', o: i }); }
+// 서버가 하루에 받아 주는 글에는 한도가 있다. 볼 사람이 없으면 2초에 한 번, 보이지 않을 만큼 멀면 1초에 세 번만 알린다
+const netFar = () => { let d = 1e9; const w = nowPos(); for (const p of NET.peers.values()) if (!p.bot) d = Math.min(d, p.buf.length ? Math.hypot(p.x - w.x, p.z - w.z) : 0); return d; }, netAlone = () => { for (const p of NET.peers.values()) if (!p.bot) return false; return true; };
 let netMore = () => {};   // 같이 탄 차에 관한 소식 (98e_pal.js)
 function netTick(dt){
   updatePings(dt);
@@ -166,7 +168,7 @@ function netTick(dt){
   NET.pingT -= dt; if (NET.pingT <= 0){ NET.pingT = 4; netSend({ t: 'pi', c: Math.round(performance.now()) }); }
   const c = P.inCar ? P.car : null, aim = typeof isAiming === 'function' && isAiming(), moving = c ? Math.abs(c.vF) > .3 : Math.hypot(P.vx, P.vz) > .2, sig = (dead ? 1 : 0) | (aim ? 2 : 0) | (c ? 4 : 0) | (moving ? 8 : 0) | (NET.pal ? 16 : 0);
   // 움직이기 시작하거나 멈추거나 차에 타고 내리는 순간은 기다리지 않고 바로 알린다
-  NET.sendT -= dt; NET.gapT = (NET.gapT || 0) + dt; if (sig !== NET.sig && NET.gapT > .045) NET.sendT = 0; if (NET.sendT > 0) return; NET.sig = sig; NET.gapT = 0; NET.sendT = c && moving ? NET.fast ? .062 : .08 : moving || aim ? .095 : .4;
+  NET.sendT -= dt; NET.gapT = (NET.gapT || 0) + dt; NET.farT = (NET.farT || 0) - dt; if (NET.farT <= 0){ NET.farT = .4; const f = netFar(); if (f < 320 && NET.far >= 320) NET.sendT = 0; NET.far = f; } if (sig !== NET.sig && NET.gapT > .045 && NET.far < 1e9) NET.sendT = 0; if (NET.sendT > 0) return; NET.sig = sig; NET.gapT = 0; NET.sendT = NET.far >= 1e9 ? 2 : NET.far > 320 ? .35 : c && moving ? NET.fast ? .062 : .08 : moving || aim ? .095 : .4;
   const m = { t: 's', T: Math.round(performance.now()), p: c ? [r2(c.x), r2(c.y), r2(c.z)] : [r2(P.pos.x), r2(P.pos.y), r2(P.pos.z)], y: r3(c ? c.yaw : P.yaw), w: Math.max(0, WORDER.indexOf(P.cur || 'fists')), f: (dead ? 1 : 0) | (aim ? 2 : 0) | (c ? 4 : 0) | (NET.peace || SZ.in || (AR.on && gameT < NET.protT) ? 8 : 0) | netFlags(), hp: Math.round(P.hp), pi: r3(cam.pitch), ws: W.stars };
   if (c) m.c = [CAR_KEYS.indexOf(c.type), c.paint, r2(c.vF), r3(c.steer), r3(c.slope || 0)]; netMore(m, c);
   NET.ls = m; netSend(m);
