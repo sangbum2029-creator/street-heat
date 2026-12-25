@@ -1,5 +1,5 @@
 // =================== 새로 나온 것: 첫 화면에서 골라 바로 해 본다 ===================
-const NEWS_V = '2026-12-24a', NW2 = { b: uiEl('button', 'mn-new hidden'), hold: 0 }, showBannerNW = showBanner;
+const NEWS_V = '2026-12-26a', NW2 = { b: uiEl('button', 'mn-new hidden'), hold: 0 }, showBannerNW = showBanner;
 // 막 시작한 동안에는 고른 것의 이름만 크게 보인다. 다른 알림은 작게 옮긴다
 showBanner = function(a, b, c){ if (performance.now() < NW2.hold && a !== NW2.title) return notify(b ? `${a} · ${b}` : a, 4); showBannerNW(a, b, c); };
 function newsSeen(set){ try { if (set) localStorage.setItem('streetheat.news', NEWS_V); return localStorage.getItem('streetheat.news') === NEWS_V; } catch (e){ return true; } }
@@ -29,7 +29,18 @@ function newsAtm(){ let b = null, bd = 1e9; for (const q of blocks) if (q.g === 
 // 새로 지은 명소: 누를 때마다 다음 나라로. [나라, 선 자리, 바라볼 곳, 시각]
 const NEWS_LM = [['ru', 30, 62, 0, 0, 11], ['eg', 222, 78, 172, 30, 17.4], ['it', 44, 106, 0, 0, 10], ['jp', -66, 7, -14, 0, 18], ['in', 28, 92, 0, 0, 16.6], ['cn', 3, -40, 0, -104, 9], ['eu', 60, 96, 0, 0, 18.2], ['mx', 34, 78, 0, 0, 16], ['us', 34, 78, 0, 0, 17]];
 function newsMark(){ const [k, a, b, c, d, h] = NEWS_LM[(NW2.lm = (NW2.lm ?? -1) + 1) % NEWS_LM.length], L = ABROAD.find(q => q.key === k).lm; newsGo(() => [L.x + a, L.z + b, L.x + c, L.z + d], h, L.name, '분홍 고리에서 찍으면 명소 엽서가 나와요'); }
-// 이번에 나온 것: 겨울 놀이
+// 이번에 나온 것
+const newsCar = c => { c.everPlayer = true; enterVehicle(c); cam.yaw = c.yaw; camSm = null; };
+function newsSea(){ let x = 300; while (x < 900 && onLand(x, -40)) x += 6; NW2.sea = x; return [x - 14, -40, x + 30, -40]; }
+const NEWS_N = [
+  ['마지막 한 명', '폭풍이 좁혀 오는 1분 라운드가 네 번이에요. 끝까지 남으면 이겨요', '해 보기', () => { closeUI(); pracGo(5); }],
+  ['영화 같은 대화', '한탕과 스토리에서 인물이 눈앞에 서서 말해요. 여섯 편 가운데 골라요', '고르기', () => { closeUI(); HOOK.first = false; startGame(); STORY.on = false; TUT.on = false; setTimeout(openRelays, 400); }],
+  ['둘이서', '친구 차에 같이 타고 콤비 점수를 쌓아요. 현금 수송차도 함께 털어요', '온라인 도시', () => { closeUI(); lobbyOpen('city'); }],
+  ['새 폭발과 소리', '불꽃과 연기, 총과 엔진 소리를 모두 새로 만들었어요. 로켓으로 빈 차를 날려 보세요', '해 보기', () => newsGo(() => [2, 246, 2, 200], 17.6, '새 폭발과 소리', '앞에 선 빈 차들을 맞혀 보세요', () => { const P = player; P.weapons.rpg = { clip: 1, ammo: Math.max(6, P.weapons.rpg ? P.weapons.rpg.ammo : 0) }; swapWeapon('rpg'); updateHUD(true); ['sedan', 'taxi', 'pickup', 'van', 'sports', 'suv'].forEach((k, i) => { if (CAR_T[k]) createCar(k, -4 + i % 3 * 5.4, 212 - Math.floor(i / 3) * 9, i * .7, {}); }); })],
+  ['새 바다', '물결에 하늘이 비치고, 배가 지나간 자리에 물살이 남아요', '타 보기', () => newsGo(newsSea, 17.2, '새 바다', '해안을 따라 달려 보세요', () => newsCar(createCar('jetski', NW2.sea + 34, -40, 0, {})))],
+  ['새로 꾸민 실내', '방마다 불빛이 번지고, 창밖에는 그 나라 하늘이 보여요', '가 보기', () => newsGo(() => { const s = SITES.find(q => q.A.key === 'cn' && (q.ik === 'arcade' || q.fk === 'arcade')), o = DOOR_OF.arcade; return s ? [s.x + o[0], s.z + o[1] + 1, s.x + o[0], s.z] : null; }, 19.5, '게임센터', '밖으로 나가면 밤거리예요', () => { const i = nearInter(); if (i) i.act(); })],
+];
+// 겨울 놀이: 2월 말까지
 const newsStreet = (z = 236) => [9.5, z, 9.5, z - 20], NEWS_W = [
   ['겨울 축제', '광장에 스케이트장, 간식 수레, 하늘 썰매가 섰어요. 도장 열두 개를 모으면 겨울옷이 열려요', '가 보기', () => newsGo(() => [FEST.x - 5, FEST.z + 18, FEST.x - 4, FEST.z], 19.4, '겨울 축제', '얼음 위로 걸어 들어가면 바로 스케이트를 타요')],
   ['하늘 썰매', '루돌프가 끄는 썰매로 지붕마다 선물을 떨어뜨려요', '타 보기', () => newsGo(() => [FEST.pad[0] + 1, FEST.pad[1] + 2.5, FEST.pad[0], FEST.pad[1]], 18.1, '하늘 썰매', IS_TOUCH ? '상승 버튼으로 떠올라요' : 'Space로 떠올라요', giftStart)],
@@ -53,7 +64,7 @@ const NEWS_L = [
 function newsRoad(G, curb){ for (let i = 0; i < 60; i++){ const q = randomRoadSpot(0, 150, G.cx, G.cz, curb); if (q && !q.hw && gridAt(q.x, q.z, 0) && hasLOS(q.x, 1.5, q.z, q.x + Math.sin(q.yaw) * 70, 1.5, q.z + Math.cos(q.yaw) * 70)) return q; } return null; }
 function newsLegend(){ delete LGD.beat.home; lgEnd(false); const r = NW2.road = newsRoad(CITIES[0]); return r ? [r.x, r.z, r.x + Math.sin(r.yaw), r.z + Math.cos(r.yaw)] : null; }
 function openNews(){
-  if (!player) return; newsSeen(true); NW2.b.classList.remove('dot'); const L = uiSheet('svc', '새로 나온 것'); $('shopMoney').textContent = '누르면 바로 해 볼 수 있어요'; for (const [n, d, r, f] of NEWS_W) L.append(uiRow(n, d, r, false, f));
+  if (!player) return; newsSeen(true); NW2.b.classList.remove('dot'); const L = uiSheet('svc', '새로 나온 것'); $('shopMoney').textContent = '누르면 바로 해 볼 수 있어요'; for (const [n, d, r, f] of NEWS_N) L.append(uiRow(n, d, r, false, f)); if (SEA.k === 'winter') L.append(uiEl('h3', '', '겨울 놀이 · 2월 말까지'), ...NEWS_W.map(([n, d, r, f]) => uiRow(n, d, r, false, f)));
   L.append(uiEl('h3', '', '지난번에 나온 것'), ...NEWS_L.map(([n, d, r, f]) => uiRow(n, d, r, false, f)), uiRow('산 오르기', '눈 덮인 산을 걸어서 꼭대기까지. 깃발에 닿으면 $3,000', '가 보기', false, () => newsGo(() => newsPeak('fuji'), 9.4, '산 오르기', '붉은 빛기둥이 선 꼭대기까지 걸어 올라가요')),
     uiRow('총 사다리', '대전에서 쓰러뜨릴 때마다 다음 총으로 바뀌어요', '해 보기', false, () => { closeUI(); pracGo(3); }),
     uiRow('봇과 연습', '방식과 대전장을 골라 4분짜리 새 판부터 시작해요', '고르기', false, () => { closeUI(); lobbyOpen('arena'); }),
