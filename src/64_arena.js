@@ -127,9 +127,9 @@ function botStep(dt){
   for (let i = 0; i < AR.bots.length; i++) for (let j = i + 1; j < AR.bots.length; j++){ const a = AR.bots[i], b = AR.bots[j], dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz); if (a.dead || b.dead || d > .8 || d < 1e-4) continue; const k = (.8 - d) / d * .5; a.x -= dx * k; a.z -= dz * k; b.x += dx * k; b.z += dz * k; }
 }
 function arBotHit(b, T, dmg){ if (T.bot) return botHurt(T.id, dmg, b.id); if (T.id === NET.id){ if (player.dead || gameT < NET.protT) return; NET.lastBy = { id: b.id, t: gameT }; damagePlayer(dmg, { x: b.x, z: b.z }); return; } const k = b.id + T.id, a = AR.acc.get(k) || { to: T.id, as: b.id, dmg: 0, w: b.w }; a.dmg += dmg; AR.acc.set(k, a); }
-function botSend(){ const L = AR.bots.map(b => [b.i, r2(b.x), r2(b.z), r2(b.yaw), Math.max(0, Math.round(b.hp)), (b.dead ? 1 : 0) | (b.fire || b.tgt ? 2 : 0) | (b.fire ? 16 : 0) | (b.safe > 0 ? 8 : 0), WORDER.indexOf(b.w), b.rk, b.rd, b.tm, b.fire ? r2(b.fire[0]) : 0, b.fire ? r2(b.fire[1]) : 0, r2(b.y), b.fire ? r2(b.fire[2]) : 0]); netSend({ t: 'bs', b: L }); botRecv(L); for (const a of AR.acc.values()) netSend({ t: 'hit', to: a.to, as: a.as, dmg: a.dmg, w: a.w }); AR.acc.clear(); }
-function botRecv(L){
-  if (!AR.on || !Array.isArray(L)) return; const seen = new Set(); for (const q of L){ if (!Array.isArray(q) || !(q[0] >= 0 && q[0] < 10) || !q.slice(0, 12).every(Number.isFinite)) continue; const id = 'b' + q[0], p = NET.peers.get(id) || addPeer({ id, name: BOT_N[q[0]], o: (q[0] * 3 + 1) % 8, bot: 1 }); if (!p) continue; seen.add(id); p.tm = q[9] ? 1 : 0; p.rk = q[7]; p.rd = q[8]; p.shoot = (q[5] & 16) ? [q[10], q[11], Number.isFinite(q[13]) ? q[13] : AR.y] : null; pushState(p, { p: [q[1], Number.isFinite(q[12]) ? q[12] : AR.y, q[2]], y: q[3], w: clamp(q[6], 0, WORDER.length - 1), f: q[5] & 11, hp: q[4], pi: 0 }); }
+function botSend(){ const L = AR.bots.map(b => [b.i, r2(b.x), r2(b.z), r2(b.yaw), Math.max(0, Math.round(b.hp)), (b.dead ? 1 : 0) | (b.fire || b.tgt ? 2 : 0) | (b.fire ? 16 : 0) | (b.safe > 0 ? 8 : 0), WORDER.indexOf(b.w), b.rk, b.rd, b.tm, b.fire ? r2(b.fire[0]) : 0, b.fire ? r2(b.fire[1]) : 0, r2(b.y), b.fire ? r2(b.fire[2]) : 0]); const T = Math.round(performance.now()); netSend({ t: 'bs', b: L, T }); botRecv(L, T); for (const a of AR.acc.values()) netSend({ t: 'hit', to: a.to, as: a.as, dmg: a.dmg, w: a.w }); AR.acc.clear(); }
+function botRecv(L, T){
+  if (!AR.on || !Array.isArray(L)) return; const seen = new Set(); for (const q of L){ if (!Array.isArray(q) || !(q[0] >= 0 && q[0] < 10) || !q.slice(0, 12).every(Number.isFinite)) continue; const id = 'b' + q[0], p = NET.peers.get(id) || addPeer({ id, name: BOT_N[q[0]], o: (q[0] * 3 + 1) % 8, bot: 1 }); if (!p) continue; seen.add(id); p.tm = q[9] ? 1 : 0; p.rk = q[7]; p.rd = q[8]; p.shoot = (q[5] & 16) ? [q[10], q[11], Number.isFinite(q[13]) ? q[13] : AR.y] : null; pushState(p, { T, p: [q[1], Number.isFinite(q[12]) ? q[12] : AR.y, q[2]], y: q[3], w: clamp(q[6], 0, WORDER.length - 1), f: q[5] & 11, hp: q[4], pi: 0 }); }
   for (const p of [...NET.peers.values()]) if (p.bot && !seen.has(p.id)) removePeer(p);
 }
 // ---------- 받은 소식 ----------
@@ -137,7 +137,7 @@ const netMsgAR = netMsg;
 netMsg = function(m){
   if (!AR.on){ if (m.t === 'bs' || m.t === 'round' || m.t === 'tm' || m.t === 'sc' || m.t === 'pk') return; return netMsgAR(m); } const P = NET.peers;
   switch (m.t){
-    case 'bs': if (NET.host !== NET.id) botRecv(m.b); return;
+    case 'bs': if (NET.host !== NET.id) botRecv(m.b, m.T); return;
     case 'round': for (const [id, tm] of m.P || []){ if (id === NET.id) NET.tm = tm ? 1 : 0; else { const p = P.get(id); if (p) p.tm = tm ? 1 : 0; } } return;
     case 'sc': { const p = P.get(m.id); if (p){ p.tm = m.tm; const ok = m.n === arRound(netNow()); p.rk = ok ? m.rk : 0; p.rd = ok ? m.rd : 0; } return; }
     case 'pk': { const q = AR.pick[m.i | 0]; if (q) q.until = gameT + 20; return; }
@@ -263,7 +263,7 @@ openUI = function(kind){ if (AR.on && (kind === 'phone' || kind === 'map')) retu
 const notifyAR = notify;
 notify = function(msg, dur){ if (AR.on && /휴대폰을 열면|오늘의 도전|your phone has|daily c/i.test(msg)) return; notifyAR(msg, dur); };
 // 화면을 내리거나 창을 열어 두면 방장 자리를 넘기고, 그동안은 맞지 않는다
-setInterval(() => { const v = paused || document.hidden || !started ? 1 : 0; if (!NET.on){ ON.aw = -1; return; } if (v === ON.aw) return; ON.aw = v; netSend({ t: 'away', v }); if (v && NET.ls) netSend({ ...NET.ls, f: NET.ls.f | 8 }); }, 400);
+const awayTick = () => { const v = paused || document.hidden || !started ? 1 : 0; if (!NET.on){ ON.aw = -1; return; } if (v === ON.aw) return; ON.aw = v; netSend({ t: 'away', v }); if (v && NET.ls) netSend({ ...NET.ls, T: Math.round(performance.now()), f: NET.ls.f | 8 }); }; setInterval(awayTick, 400); document.addEventListener('visibilitychange', awayTick);   // 화면을 내리는 순간에 바로 알린다
 const extrasInitAR = extrasInit;
 extrasInit = function(d){ extrasInitAR(d); buildArena(); arScreen(); $('mt').addEventListener('click', e => { e.stopPropagation(); $('netpill').click(); }); };
 GUIDE.splice(1, 0, ['실시간 대전', '4분 동안 겨루고 20초 쉬어요. 쉬는 동안 다음 판의 방식을 투표로 정해요. 개인전, 팀전, 협동전, 총 사다리, 얼음땡 눈싸움이 있어요. 총 사다리에서는 쓰러뜨릴 때마다 다음 무기로 바뀌고, 얼음땡에서는 눈뭉치에 세 번 맞으면 눈사람이 됐다가 우리 편이 닿으면 풀려나요. 사람이 모자라면 봇이 채우고, 이기면 $3,000을 받아요. 혼자 할 때는 봇과 연습에서 방식과 대전장을 골라 새 판부터 시작해요.'], ['대전에서 이기는 법', '돌격, 돌파, 소총, 저격 가운데 하나를 골라 시작하고, 쓰러지면 다시 고를 수 있어요. 노란 발판을 밟으면 높은 곳으로 날아가요. 3명, 5명, 8명을 이어서 쓰러뜨리면 보상을 받아요. 쓰러지면 누가 쏘았는지 다시 보여 주고, 그 상대를 바로 쓰러뜨리면 $100을 더 받아요.']);

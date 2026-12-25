@@ -72,7 +72,7 @@ function raycastWorld(o, d, maxT, ignore){
     if (Math.abs((p.x - o.x) * d.z - (p.z - o.z) * d.x) > 2) continue;
     const r = rayHuman(o, d, h); if (r.t > 0 && r.t < best.t) best = { t: r.t, type: 'human', obj: h, head: r.head }; }
   if (ignore !== player && !player.dead && !player.inCar){ const r = rayHuman(o, d, player); if (r.t > 0 && r.t < best.t) best = { t: r.t, type: 'player', obj: player, head: r.head }; }
-  for (const c of cars){ if (c.driver === 'player' && ignore === player) continue; if (d2(c.x, c.z, o.x, o.z) > (maxT + 5) ** 2) continue;
+  for (const c of cars){ if ((c.driver === 'player' || c === HID.c) && ignore === player) continue; if (d2(c.x, c.z, o.x, o.z) > (maxT + 5) ** 2) continue;
     const t = rayCar(o, d, c); if (t > 0 && t < best.t) best = { t, type: 'car', obj: c, head: false }; }
   for (const hc of helis){ if (hc.dead) continue; const t = raySphere(o, d, hc.pos.x, hc.pos.y, hc.pos.z, 2.6); if (t > 0 && t < best.t) best = { t, type: 'heli', obj: hc }; }
   best.point = o.clone().addScaledVector(d, Math.min(best.t, maxT));

@@ -32,7 +32,7 @@ function tooMany(req, kind, max){ const k = kind + (req.headers.get('cf-connecti
 
 // ---------- 서명한 이용권: 온라인에서 유료 꾸미기를 쓸 때 방 서버가 확인한다 ----------
 const enc = new TextEncoder(), b64 = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), un64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
-const store = env => env.LEDGER.get(env.LEDGER.idFromName('main'));
+const store = env => env.LEDGER.get(env.LEDGER.idFromName('main'), { locationHint: 'apac-ne' });
 const ask = async (env, path, body) => (await store(env).fetch('https://ledger' + path, { method: 'POST', body: JSON.stringify(body || {}) })).json();
 let hkey = null;
 async function signer(env){ if (!hkey){ const s = await (await store(env).fetch('https://ledger/secret')).text(); hkey = await crypto.subtle.importKey('raw', enc.encode(s), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']); } return hkey; }

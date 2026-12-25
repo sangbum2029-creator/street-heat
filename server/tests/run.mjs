@@ -15,5 +15,5 @@ let bad = 0; bad += await at('연습 상점', {}, ['demo.mjs']); bad += await at
 for (const [m, n] of [[0, '개인전'], [1, '팀전'], [2, '협동전'], [3, '총 사다리'], [4, '얼음땡 눈싸움']]) bad += await at(n, shift(m), ['rooms.mjs']);
 // 쉬는 시간이 막 시작된 때로 맞추고 투표를 시험한다. 다음 차례는 개인전이다
 bad += await at('다음 판 투표', (() => { const t = Date.now(); let n = Math.floor(t / 260000); while (n % 5 !== 4) n++; return { CLOCK_SHIFT: n * 260000 + 241000 - t }; })(), ['vote.mjs']);
-bad += await at('세계의 열기와 전설', {}, ['world.mjs']);
+bad += await at('세계의 열기와 전설', {}, ['world.mjs']); bad += await at('끊겼다 돌아오기와 같이 타기', {}, ['resume.mjs']);
 console.log(bad ? '\n실패한 시험이 있어요' : '\n모두 통과했어요'); process.exit(bad ? 1 : 0);

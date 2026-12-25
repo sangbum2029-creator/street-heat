@@ -218,7 +218,7 @@ function borderFrame(px, pz){
     const d = Math.hypot(px - b.x, pz - b.z); if (!b.open && d < 16 && !HID.k && performance.now() - BC.warnT > 5000){ BC.warnT = performance.now(); notify(W.stars > 0 ? '국경수비대: 수배자는 통과할 수 없어요!' : '국경수비대: 멈추세요! 입국 심사를 먼저 받으세요', 2.6); } }
   if (ROOM.cur) return; const A = abroadAt(px, pz); if (!A) return;
   if (BC.last && BC.last !== A.key && Math.hypot(px - BC.lx, pz - BC.lz) < 2500){ const b = BORDERS.find(q => (q.a === BC.last && q.b === A.key) || (q.b === BC.last && q.a === A.key));
-    if (b && HID.k === 'trunk') trunkCross(b, A.key); else if (b && !BORDER_OK.has(b.name)){ addHeat(12, 2); showBanner('불법 입국!', `${J(b.name, '을')} 허가 없이 넘었어요 · 국경수비대가 쫓아와요`, ''); stampBlack(A.key, '국경을 몰래 넘었어요'); } }
+    if (b && HID.k === 'trunk') trunkCross(b, A.key); else if (b && HID.k !== 'pal' && !BORDER_OK.has(b.name)){ addHeat(12, 2); showBanner('불법 입국!', `${J(b.name, '을')} 허가 없이 넘었어요 · 국경수비대가 쫓아와요`, ''); stampBlack(A.key, '국경을 몰래 넘었어요'); } }
   BC.last = A.key; BC.lx = px; BC.lz = pz;
 }
 // ---------- 매 프레임 · 저장 ----------

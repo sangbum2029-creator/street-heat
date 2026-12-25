@@ -2,6 +2,38 @@
 const CODE_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', cleanCode = s => { const c = String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); return c.length >= 4 ? c : ''; };
 const ON = { md: 'arena', cnt: null, sky: -1, skyT: 0, heists: 0, emo: false, wait: false };
 
+// ---------- 잘 끊기지 않는 선: 살아 있는지 스스로 살피고, 끊기면 게임에는 알리지 않고 바로 다시 잇는다 ----------
+const newKey = n => [...crypto.getRandomValues(new Uint8Array(n))].map(v => 'abcdefghjkmnpqrstuvwxyz23456789'[v % 31]).join(''), WIRES = new Set();
+const NET_KEY = newKey(18), NET_PID = newKey(8);   // NET_KEY: 새 서버가 돌아온 사람을 알아보는 열쇠(남에게 알리지 않는다), NET_PID: 옛 서버에서 쓰는 내 번호
+class Wire {
+  constructor(url, on){ this.url = url; this.on = on; this.live = this.ever = this.shut = false; this.n = 0; this.rtt = 0; this.pt = 0; this.since = performance.now(); WIRES.add(this); this.dial(); this.iv = setInterval(() => this.beat(), 500); }
+  dial(){
+    clearTimeout(this.tm); if (this.shut || (this.ever && document.hidden)) return; /* 내려 둔 화면은 다시 볼 때 잇는다 */ let ws; this.at = this.heard = performance.now(); try { ws = this.ws = new WebSocket(this.url); } catch (e){ this.ws = null; return this.lost(); }
+    ws.onmessage = e => { if (ws !== this.ws) return; this.heard = performance.now(); let m; try { m = JSON.parse(e.data); } catch (er){ return; } if (m.t === 'po' && Number.isFinite(m.c)) this.rtt = Math.round(this.heard - m.c); this.on.msg(m); };
+    ws.onclose = () => { if (ws === this.ws) this.lost(); };
+  }
+  up(){ this.live = this.ever = true; this.n = 0; }
+  // 답이 없는 선은 닫힐 때까지 기다리지 않고 버린다. 오래 이어지지 않으면 그때 게임에 알린다
+  lost(){ this.drop(); if (this.shut) return; const now = performance.now(); if (this.live){ this.live = false; this.since = now; if (this.on.down) this.on.down(); } if (now - this.since > (this.ever ? 25000 : 9000)) return this.end(); this.tm = setTimeout(() => this.dial(), Math.min(2500, 120 + 380 * this.n++)); }
+  drop(code){ const ws = this.ws; this.ws = null; if (ws){ ws.onmessage = ws.onclose = null; try { code ? ws.close(code) : ws.close(); } catch (e){} } }
+  end(){ if (this.shut) return; this.close(); if (this.on.end) this.on.end(); }
+  close(){ this.shut = true; this.live = false; WIRES.delete(this); clearInterval(this.iv); clearTimeout(this.tm); this.drop(1000); }
+  raw(m){ if (this.ws && this.ws.readyState === 1) try { this.ws.send(typeof m === 'string' ? m : JSON.stringify(m)); return true; } catch (e){} return false; }
+  beat(){
+    const now = performance.now(), ws = this.ws; if (!ws) return; if (ws.readyState > 1) return this.lost(); /* 닫히는 중인 선은 끝까지 기다리지 않는다 */ if (ws.readyState === 0 || !this.live){ if (now - this.at > 7000) this.lost(); return; } if (document.hidden){ this.heard = now; return; }
+    if (now - this.pt > (now - this.heard > 1400 ? 1400 : 4000)){ this.pt = now; this.raw({ t: 'pi', c: Math.round(now) }); } if (now - this.heard > 5000) this.lost();
+  }
+  poke(){ const now = performance.now(); if (!this.ws){ this.n = 0; return this.dial(); } this.pt = 0; this.heard = Math.min(this.heard, now - 2200); this.beat(); }
+}
+const wiresUp = () => { for (const w of [...WIRES]) w.poke(); if (NET.want && !NET.ws) NET.retryT = 0; };
+addEventListener('pagehide', () => { netClose(); NET.retryT = 0; }); addEventListener('online', wiresUp); document.addEventListener('visibilitychange', () => { if (!document.hidden) wiresUp(); });
+// 새 서버로 가는 길: WebSocket처럼 생겼지만 끊겨도 같은 사람으로 돌아온다. 끊긴 동안의 채팅과 처치 소식은 모아 두었다가 보낸다
+class LiveSock {
+  constructor(url){ this.readyState = 0; this.q = []; this.w = new Wire(url + '&s=' + NET_KEY, { msg: m => this.msg(m), down: () => { NET.status = '다시 잇는 중…'; updateNetUI(); }, end: () => { this.readyState = 3; if (this.onclose) this.onclose(); } }); }
+  msg(m){ const hi = m.t === 'welcome' || m.t === 'back'; if (m.t === 'full') this.w.close(); if (hi){ this.w.up(); this.readyState = 1; if (this.onopen) this.onopen(); } if (this.onmessage) this.onmessage({ m }); if (hi) for (const s of this.q.splice(0)) this.w.raw(s); }
+  send(s){ if (this.w.live) return this.w.raw(s); if (!/^\{"t":"(s|pi|bs|shot|away)"/.test(s) && this.q.length < 40) this.q.push(s); }
+  close(){ this.readyState = 3; this.w.close(); }
+}
 // ---------- 서버 없이 잇기: 같은 방을 연 사람끼리 자기 상태와 최근 일을 서로 보여 준다. 방에 아무도 없으면 혼자서도 돌아간다 ----------
 // WebSocket처럼 생겨서 나머지 코드는 어디에 이어졌는지 몰라도 된다. 서버가 하던 일(방장, 편, 점수)은 모두가 같은 규칙으로 각자 계산한다
 const ROOM_V = 'v4-', byteLen = s => { let n = s.length; for (let i = 0; i < s.length; i++) if (s.charCodeAt(i) > 127) n += 2; return n; };
@@ -39,7 +71,7 @@ class RoomSock {
     const s = q.s; if (s && typeof s === 'object' && s.q !== k.sq){ k.sq = s.q; k.s = { ...s, t: 's', id }; if (this.said) this.emit(k.s); }
     if (this.arena){ this.tally(); const c = arRound(locNow()); if (k.z && k.z[0] === c && k.z[1] >= 0 && this.h === id && this.said && this.gmTold !== c + ':' + k.z[1]){ this.gmTold = c + ':' + k.z[1]; if (!this.me.z || this.me.z[0] !== c || this.me.z[1] !== k.z[1]){ this.me.z = k.z; this.put({ z: k.z }); } this.emit({ t: 'gm', n: c, m: k.z[1] }); } }
     for (const x of ev) if (Array.isArray(x) && x[0] > k.e){ k.e = x[0]; if (this.said && x[1] && typeof x[1].t === 'string') this.hear(id, k, x[1]); }
-    if (this.said && q.b && Array.isArray(q.b[1]) && q.b[0] !== k.bq){ k.bq = q.b[0]; if (this.host() === id) this.emit({ t: 'bs', b: q.b[1] }); }
+    if (this.said && q.b && Array.isArray(q.b[1]) && q.b[0] !== k.bq){ k.bq = q.b[0]; if (this.host() === id) this.emit({ t: 'bs', b: q.b[1], T: q.b[2] }); }
   }
   // 다른 사람이 알린 일: 서버 대신 여기서 고른다
   hear(id, k, m){
@@ -54,11 +86,11 @@ class RoomSock {
     let m; try { m = JSON.parse(str); } catch (e){ return; } const M = this.me;
     switch (m.t){
       case 's': m.q = ++this.sq; delete m.t; M.s = m; return this.put({ s: m });
-      case 'pi': return setTimeout(() => this.emit({ t: 'po', c: m.c, now: locNow(), loc: 1 }), 0);
+      case 'pi': return setTimeout(() => this.emit({ t: 'po', c: m.c, now: locNow(), loc: 1, rtt: this.R && this.R.rtt }), 0);
       case 'outfit': M.o = m.o; M.f = ''; return this.put({ o: M.o, f: '' });
       case 'fit': M.f = m.f; return this.put({ f: m.f }); case 'tag': M.g = m.g; return this.put({ g: m.g }); case 'side': M.d = m.sd; return this.put({ d: m.sd }); case 'card': M.c = [m.lv, m.gs, m.kf, m.tt || '', m.cr | 0]; return this.put({ c: M.c }); case 'pass': return;
       case 'away': M.a = m.v ? 1 : 0; this.put({ a: M.a }); this.host(); return;
-      case 'bs': return this.put({ b: [++this.sq, m.b] }); case 'wash': return this.R && this.R.raw && this.R.raw(m);
+      case 'bs': return this.put({ b: [++this.sq, m.b, m.T] }); case 'wash': return this.R && this.R.raw && this.R.raw(m);
       case 'chat': this.say(m); return this.emit({ t: 'chat', id: this.id, name: M.n, m: nclean(m.m, 120) });
       case 'dead': { if (this.arena && arPlay(locNow())){ M.r[2]++; this.score(); } this.say(m); const q = this.K.get(m.by); return this.emit({ t: 'dead', id: this.id, name: M.n, by: m.by, byName: q ? q.n : '', k: q ? q.k + 1 : 0, rk: q ? q.r[1] + 1 : 0, rd: M.r[2] }); }
       case 'bdead': { this.say(m); const mine = m.by === this.id, q = this.K.get(m.by); if (mine && arPlay(locNow())){ M.r[1]++; this.score(); } return this.emit({ t: 'dead', id: m.b, name: '', by: m.by, byName: mine ? M.n : q ? q.n : '', k: 0, rk: mine ? M.r[1] : q ? q.r[1] + 1 : 0, rd: m.rd | 0 }); }
@@ -86,29 +118,34 @@ class RoomSock {
 }
 // ---------- 서버가 아직 옛 판일 때: 옛 서버는 새 놀이를 모르지만 받은 글은 그대로 전해 준다. 그 위에서 위의 RoomSock을 돌려서 사람끼리 만난다 ----------
 // 도시는 1~5번, 친구 방은 6~7번, 대전은 8~9번 채널에 모이고 방 이름(rm)이 같은 사람만 본다. 한 번에 2000자, 1초에 위치 20번과 다른 글 30번까지 받아 준다
-const OLD_CH = r => { const m = ROOM_OPEN.exec(r); return !m ? [7, 6] : m[1] === 'arena' ? [9, 8] : [Math.min(5, +m[2])]; };
+// 서버는 처음 연 사람 가까이에 방을 두고 옮기지 않는다. 9번과 7번은 먼 나라에 열려 있어서 8번과 6번을 먼저 쓴다
+const OLD_CH = r => { const m = ROOM_OPEN.exec(r); return !m ? [6, 7] : m[1] === 'arena' ? [8, 9] : [Math.min(5, +m[2])]; };
 const OLDROOM = {
   presence(){}, onPeers: () => () => {}, peers: () => [],
   join(room){ const L = OLD_CH(room), next = i => OLDROOM.dial(room, L[i]).catch(e => e.full && i + 1 < L.length ? next(i + 1) : Promise.reject(e)); return next(0); },
+  // 사람은 서버가 준 번호가 아니라 저마다 정한 번호(y)로 알아본다. 그래서 잠깐 끊겼다 돌아와도 같은 사람이다
   dial: (room, ch) => new Promise((ok, no) => {
-    const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?ch=${ch}&name=${encodeURIComponent(NET.name)}&o=${NET.outfit | 0}`), K = new Map(), me = {}, D = new Set(), sent = []; let id = '', cb = null, bad = null, last = 0, tm = 0, evs = [], top = 0, up = false;
-    const say = (t, u) => ws.send(JSON.stringify({ t, rm: room, u })), soon = () => { if (!tm) tm = setTimeout(flush, Math.max(0, 55 - (Date.now() - last))); };
+    const K = new Map(), S = new Map(), me = {}, D = new Set(), sent = []; let cb = null, bad = null, last = 0, tm = 0, evs = [], top = 0, said = false;
+    const say = (t, u) => W.raw({ t, rm: room, y: NET_PID, u }), soon = () => { if (!tm) tm = setTimeout(flush, Math.max(0, 50 - (Date.now() - last))); }, whole = () => { for (const k in me) D.add(k); soon(); }, tell = (q, gone) => { if (cb && q.presence.n) cb(gone ? { joined: [], updated: [], left: [q] } : { joined: [], updated: [q], left: [] }); };
     function flush(){
-      tm = 0; if (ws.readyState !== 1 || (!D.size && !evs.length)) return; const now = Date.now(); while (sent.length && now - sent[0] > 1050) sent.shift(); if (sent.length > 24){ tm = setTimeout(flush, 80); return; } last = now; if (D.delete('s')) say('s', { s: me.s });
-      let u = {}, n = 0; const out = () => { if (n){ say('shot', u); sent.push(now); } u = {}; n = 0; }, room4 = z => { if (n + z > 1750) out(); n += z; };
-      for (const k of D){ const v = me[k] === undefined ? null : me[k]; room4(JSON.stringify(v).length + k.length + 4); u[k] = v; } for (const x of evs){ const z = JSON.stringify(x).length + 1; if (z > 1700) continue; room4(z); (u.e = u.e || []).push(x); } D.clear(); evs = []; out();
+      tm = 0; if (!W.live || (!D.size && !evs.length)) return; const now = Date.now(); while (sent.length && now - sent[0] > 1050) sent.shift(); if (sent.length > 24){ tm = setTimeout(flush, 80); return; } last = now; if (D.delete('s')) say('s', { s: me.s });
+      let u = {}, n = 0; const out = () => { if (n){ say('shot', u); sent.push(now); } u = {}; n = 0; }, room4 = z => { if (n + z > 1700) out(); n += z; };
+      for (const k of D){ const v = me[k] === undefined ? null : me[k]; room4(JSON.stringify(v).length + k.length + 4); u[k] = v; } for (const x of evs){ const z = JSON.stringify(x).length + 1; if (z > 1650) continue; room4(z); (u.e = u.e || []).push(x); } D.clear(); evs = []; out();
     }
-    const R = { raw: m => { if (ws.readyState === 1) ws.send(JSON.stringify(m)); }, leave: () => ws.close(), peers: () => [{ peer: id, kind: 'viewer', sameTab: true, presence: me }, ...K.values()], onPeers(f, e){ cb = f; bad = e; return () => { cb = bad = null; }; },
+    // 나갔다는 소식이 와도 잠깐 기다린다. 그동안은 자리를 비운 것으로 본다
+    const away = q => { if (q.t) return; q.presence.a = 1; tell(q); q.t = setTimeout(() => { if (K.get(q.peer) === q){ K.delete(q.peer); tell(q, true); } }, 12000); }, here = q => { if (q.t){ clearTimeout(q.t); q.t = 0; q.presence.a = 0; } };
+    const R = { raw: m => W.raw(m), get rtt(){ return W.rtt; }, leave: () => { clearTimeout(tm); for (const q of K.values()) clearTimeout(q.t); W.raw({ t: 'shot', rm: room, y: NET_PID, u: {}, bye: 1 }); W.close(); }, peers: () => [{ peer: NET_PID, kind: 'viewer', sameTab: true, presence: me }, ...K.values()], onPeers(f, e){ cb = f; bad = e; return () => { cb = bad = null; }; },
       presence(p){ for (const k in p) if (k !== 'e'){ if (p[k] === null) delete me[k]; else me[k] = p[k]; D.add(k); } else for (const x of p.e) if (x[0] > top){ top = x[0]; evs.push(x); } soon(); } };
-    ws.onmessage = ev => {
-      let m; try { m = JSON.parse(ev.data); } catch (e){ return; }
-      if (m.t === 'full'){ ws.close(); return no({ sock: true, full: true }); }
-      if (m.t === 'welcome'){ if (m.md){ oldServer(false); ws.close(); return no({ sock: true }); } id = m.id; up = true; return ok(R); }
-      if (m.t === 'join'){ for (const k in me) D.add(k); return soon(); }   // 새로 온 사람에게 내 것을 통째로 보여 준다
-      if (m.t === 'leave'){ const q = K.get(m.id); if (q && K.delete(m.id) && cb) cb({ joined: [], updated: [], left: [q] }); return; }
-      if (m.rm !== room || !m.u || typeof m.u !== 'object') return; let q = K.get(m.id); if (!q) K.set(m.id, q = { peer: m.id, kind: 'viewer', sameTab: false, presence: {} }); for (const k in m.u) if (/^[a-z]{1,2}$/.test(k)) q.presence[k] = m.u[k]; if (cb && q.presence.n) cb({ joined: [], updated: [q], left: [] });
-    };
-    ws.onclose = () => { clearTimeout(tm); if (!up) return no({ sock: true }); up = false; if (bad) bad(); };
+    const W = new Wire(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?ch=${ch}&name=${encodeURIComponent(NET.name)}&o=${NET.outfit | 0}`, { msg(m){
+      if (m.t === 'full'){ if (said) return; W.close(); return no({ sock: true, full: true }); }
+      if (m.t === 'welcome'){
+        if (m.md){ oldServer(false); W.close(); if (said){ if (bad) bad(); } else no({ sock: true }); return; } W.up(); evs = evs.slice(-20); if (!said){ said = true; return ok(R); }
+        const L = new Set((m.players || []).map(q => q.id)); NET.status = ''; updateNetUI(); S.clear(); for (const q of K.values()) if (!L.has(q.srv)) away(q); else S.set(q.srv, q.peer); return whole();
+      }
+      if (m.t === 'join') return whole();   // 새로 온 사람에게 내 것을 통째로 보여 준다
+      if (m.t === 'leave'){ const q = K.get(S.get(m.id)); S.delete(m.id); if (q && q.srv === m.id) away(q); return; }
+      if (m.rm !== room || !m.u || typeof m.u !== 'object') return; const y = /^[a-z0-9]{8}$/.test(m.y) ? m.y : m.id; if (y === NET_PID) return; let q = K.get(y); if (m.bye){ if (q){ clearTimeout(q.t); K.delete(y); tell(q, true); } return; } if (!q) K.set(y, q = { peer: y, srv: m.id, t: 0, kind: 'viewer', sameTab: false, presence: {} }); if (q.srv !== m.id || !S.has(m.id)){ q.srv = m.id; S.set(m.id, y); } here(q); for (const k in m.u) if (/^[a-z]{1,2}$/.test(k)) q.presence[k] = m.u[k]; tell(q);
+    }, down(){ NET.status = '다시 잇는 중…'; updateNetUI(); }, end(){ clearTimeout(tm); if (!said) no({ sock: true }); else if (bad) bad(); } });
   }),
 };
 const oldServer = v => { if (LINK.old !== v){ LINK.old = v; LINK.room = v ? OLDROOM : null; lobbyLabel(); } };
@@ -125,7 +162,7 @@ function lobbyLabel(){
   a.textContent = na ? `지금 ${na}명이 겨루는 중` : bots ? '봇과 겨루기' : '4분마다 새 판'; c.textContent = nc ? `지금 ${nc}명이 누비는 중` : '다 같이 누비기'; const L = $('lobN'), k = ON.md === 'arena' ? na : nc;
   L.textContent = !net ? '이 주소에서는 온라인이 꺼져 있어서 봇과 겨뤄요.' : LINK.old && ON.md === 'arena' ? '먼저 시작하면 다른 사람이 들어와요. 자리가 비면 봇이 채워요.' : ON.md === 'arena' ? (k ? `지금 ${k}명이 겨루고 있어요. 자리가 비면 봇이 채워요.` : '지금은 아무도 없어요. 봇과 먼저 시작하면 다른 사람이 들어와요.') : k ? `지금 ${k}명이 도시에 있어요.` : '지금은 아무도 없어요. 친구를 불러 보세요.'; $('lobFr').classList.toggle('hidden', bots);
 }
-function lobbyOpen(md){ ON.md = md; $('menu').classList.add('lobby'); $('lob').classList.remove('hidden'); $('lobT').textContent = md === 'arena' ? '실시간 대전' : '온라인 도시'; $('lobP').textContent = md === 'arena' ? '4분짜리 판이 쉬지 않고 열려요. 쉬는 동안 다음 판을 투표로 정해요.' : '열여섯 나라를 다른 사람과 함께 다녀요. 은행을 같이 털고, 서로 쫓고, 이야기할 수 있어요.'; $('mpName').value = NET.name; $('lobE').textContent = ''; lobbyLabel(); if (ON.load) ON.load(); if (!IS_TOUCH) $('bOnline').focus(); }
+function lobbyOpen(md){ ON.md = md; $('menu').classList.add('lobby'); $('lob').classList.remove('hidden'); $('lobT').textContent = md === 'arena' ? '실시간 대전' : '온라인 도시'; $('lobP').textContent = md === 'arena' ? '4분짜리 판이 쉬지 않고 열려요. 쉬는 동안 다음 판을 투표로 정해요.' : '열여섯 나라를 다른 사람과 함께 다녀요. 친구 차에 같이 타고, 은행을 같이 털고, 이야기할 수 있어요.'; $('mpName').value = NET.name; $('lobE').textContent = ''; lobbyLabel(); if (ON.load) ON.load(); if (!IS_TOUCH) $('bOnline').focus(); }
 function lobbyClose(){ $('menu').classList.remove('lobby'); $('lob').classList.add('hidden'); }
 function lobbyName(){ NET.name = nclean($('mpName').value, 12) || NET.name; try { localStorage.setItem('streetheat.name', NET.name); } catch (e){} }
 async function onlineGo(md, o = {}){
@@ -217,4 +254,4 @@ updateExtras = function(dt){ updateExtrasON(dt); guard('함께', () => { skySync
 const phoneAppsON = phoneApps;
 phoneApps = function(){ return [...phoneAppsON(), ['추천', '실시간 대전', () => { closeUI(); setTimeout(() => arAsk(), 60); }], ['수첩', '이모트', () => { closeUI(); setTimeout(() => emoShow(true), 60); }]]; };
 KEYS.splice(KEYS.length - 1, 0, ...(IS_TOUCH ? [['말풍선 단추', '온라인에서 빠른 말, 몸짓, 글 쓰기']] : [['휠 누르기', '보고 있는 곳을 다른 사람에게 알리기'], ['Z', '이모트 고르기']]));
-GUIDE.splice(1, 0, ['온라인', '첫 화면의 온라인 도시와 실시간 대전에서 바로 시작을 누르면 사람이 가장 많은 방으로 가요. 친구 방을 만들면 네 글자 코드와 초대 링크가 나와요. 온라인 도시에서는 시계와 날씨가 모두에게 같고, 은행을 함께 털면 60m 안의 사람도 절반을 받아요. 말풍선 단추로 보내는 빠른 말은 받는 사람의 언어로 보여요.']);
+GUIDE.splice(1, 0, ['온라인', '첫 화면의 온라인 도시와 실시간 대전에서 바로 시작을 누르면 사람이 가장 많은 방으로 가요. 친구 방을 만들면 네 글자 코드와 초대 링크가 나와요. 온라인 도시에서는 친구 차 옆에서 탑승을 누르면 같이 타요. 창밖으로 쏠 수 있고, 친구가 내리면 운전대를 이어받아요. 시계와 날씨는 모두에게 같고, 은행을 함께 털면 60m 안의 사람도 절반을 받아요. 말풍선 단추로 보내는 빠른 말은 받는 사람의 언어로 보여요.']);

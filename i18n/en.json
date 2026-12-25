@@ -5081,5 +5081,22 @@
 "길가의 콘, 화분, 노점, 가로등은 차로 치면 날아가요. 2초 안에 이어서 치면 난장판 콤보로 돈이 쌓여요.": "Hit cones, planters, stalls and street lamps with a car and they go flying. Hit the next one within 2 seconds to build a Mayhem combo that pays cash.",
 "소화전을 들이받으면 물줄기가 솟아요. 몸에 붙은 불도 꺼져요.": "Ram a hydrant and water shoots up. It also puts out fire on you.",
 "먼저 시작하면 다른 사람이 들어와요. 자리가 비면 봇이 채워요.": "Start first and others will join. Bots fill the empty spots.",
-"대전방이 모두 꽉 차서 봇과 먼저 겨뤄요": "All match rooms are full, so you'll start against bots"
+"대전방이 모두 꽉 차서 봇과 먼저 겨뤄요": "All match rooms are full, so you'll start against bots",
+"다시 잇는 중…": "Reconnecting…",
+"열여섯 나라를 다른 사람과 함께 다녀요. 친구 차에 같이 타고, 은행을 같이 털고, 이야기할 수 있어요.": "Travel sixteen countries with other players. Ride in a friend's car, rob banks together and chat.",
+"첫 화면의 온라인 도시와 실시간 대전에서 바로 시작을 누르면 사람이 가장 많은 방으로 가요. 친구 방을 만들면 네 글자 코드와 초대 링크가 나와요. 온라인 도시에서는 친구 차 옆에서 탑승을 누르면 같이 타요. 창밖으로 쏠 수 있고, 친구가 내리면 운전대를 이어받아요. 시계와 날씨는 모두에게 같고, 은행을 함께 털면 60m 안의 사람도 절반을 받아요. 말풍선 단추로 보내는 빠른 말은 받는 사람의 언어로 보여요.": "On the title screen, open Online city or Live match and press Quick start to join the busiest room. A friend room gives you a four-character code and an invite link. In the online city, stand next to a friend's car and get in to ride along. You can shoot out of the window, and you take the wheel when your friend gets out. Everyone shares the same clock and weather, and players within 60m get half when you rob a bank. Quick phrases sent with the speech button show up in the reader's language.",
+"{0}님 차에 같이 타기": "Ride with {0}",
+"{0}님 차 (자리가 없어요)": "{0}'s car (no free seat)",
+"자리가 없어요": "No free seat",
+"{0}님 차에 탔어요. 창밖으로 쏠 수도 있어요": "You're riding with {0}. You can shoot out of the window",
+"친구가 내리면 운전대를 이어받아요": "If your friend gets out, you take the wheel",
+"{0} 내려서 이제 내가 운전해요": "{0} got out, so you're driving now",
+"이제 내가 운전해요": "You're driving now",
+"차 안에서는 쏘는 총만 쓸 수 있어요": "Only guns work from inside a car",
+"{0}님을 다시 잇는 중이에요": "Reconnecting {0}",
+"하차를 누르면 내려요": "Press Get out to leave the car",
+"<kbd>F</kbd> 내리기": "<kbd>F</kbd> Get out",
+"{0} 내 차에 탔어요": "{0} got in your car",
+"친구가 탔어요. 내가 내리면 친구가 운전대를 이어받아요": "Your friend is on board. If you get out, they take the wheel",
+"함께 보는 길": "Shared road"
 }

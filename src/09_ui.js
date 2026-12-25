@@ -60,7 +60,7 @@ function updateHUD(force){
   $('clock').textContent = clockText();
   if (P.inCar){ $('nbar').firstChild.style.width = P.nitro * 100 + '%'; $('cbar').firstChild.style.width = Math.max(0, P.car.hp / P.car.maxHp * 100) + '%'; }
   let hint = '';
-  if (!P.inCar && !P.dead){ const shop = nearShop() || nearClothes(), c = shop ? null : nearCar(); if (shop) hint = (IS_TOUCH ? '' : '<kbd>F</kbd> ') + (nearShop() ? '총포상 들어가기' : '옷가게 들어가기'); else if (nearInter()){ const it = nearInter(); hint = (IS_TOUCH ? '' : '<kbd>F</kbd> ') + (typeof it.label === 'function' ? it.label() : it.label); } else if (c) hint = (IS_TOUCH ? '' : '<kbd>F</kbd> ') + `${c.t.name} ${c.ai || c.occupants ? '빼앗기' : '타기'}`; tb.car.classList.toggle('lit', !!c || shop); if (IS_TOUCH) tbSet(tb.car, shop ? '상점' : '탑승'); }
+  if (!P.inCar && !P.dead){ const shop = nearShop() || nearClothes(), c = shop ? null : nearCar(); if (shop) hint = (IS_TOUCH ? '' : '<kbd>F</kbd> ') + (nearShop() ? '총포상 들어가기' : '옷가게 들어가기'); else if (nearInter()){ const it = nearInter(); hint = (IS_TOUCH ? '' : '<kbd>F</kbd> ') + (typeof it.label === 'function' ? it.label() : it.label); } else if (c) hint = (IS_TOUCH ? '' : '<kbd>F</kbd> ') + (c.remote && c.peer ? palHint(c) : `${c.t.name} ${c.ai || c.occupants ? '빼앗기' : '타기'}`); tb.car.classList.toggle('lit', !!c || shop); if (IS_TOUCH) tbSet(tb.car, shop ? '상점' : '탑승'); }
   const tap = IS_TOUCH && !!hint; if (frameNo - HOVER.f < 3) hint = HOVER.t; else if (!hint && frameNo - HOVER.sf < 3) hint = HOVER.st; hud.hint.classList.toggle('tap', tap); if (hint !== hud.hint.innerHTML) hud.hint.innerHTML = hint;
   hud.speedo.classList.toggle('hidden', !P.inCar);
   if (P.inCar) hud.speedo.firstChild.nodeValue = Math.round(Math.abs(P.car.vF) * 3.6);
