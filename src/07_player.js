@@ -69,8 +69,7 @@ function updatePlayerCar(dt){
   const P = player, c = P.car, mv = moveInput();
   const hb = !!(keys.Space || inp.brake);
   const boost = !!(keys.ShiftLeft || keys.ShiftRight || inp.nitro) && P.nitro > .02 && mv.y > .1 && !c.dead;
-  if (boost){ if (!P.boosting) sfx('nitro'); P.nitro = Math.max(0, P.nitro - dt * .32); const bx = c.x - Math.sin(c.yaw) * c.t.L * .5, bz = c.z - Math.cos(c.yaw) * c.t.L * .5;
-    for (let k = 0; k < 3; k++) FXA.emit(bx + RR(-.3, .3), c.y + .4, bz + RR(-.3, .3), -Math.sin(c.yaw) * 6 + RR(-1, 1), RR(0, 1), -Math.cos(c.yaw) * 6 + RR(-1, 1), RR(.12, .25), .55, .1, rand() < .5 ? C_FIRE : col(0x5ab4ff), 1); }
+  if (boost){ if (!P.boosting) sfx('nitro'); P.nitro = Math.max(0, P.nitro - dt * .32); fxNitro(c, dt); }
   else P.nitro = Math.min(1, P.nitro + dt * .07);
   P.boosting = boost;
   const tq = touchDrive(mv); carPhysics(c, dt, tq.y, tq.x, hb, boost);

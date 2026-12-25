@@ -285,9 +285,9 @@ function updateCars(dt, t){
     if (!c.dead){
       const hpR = c.hp / c.maxHp;
       if (hpR < .4 && dd < 120 && rand() < (hpR < .2 ? .5 : .2)) FXN.emit(c.x + Math.sin(c.yaw) * c.t.L * .35, c.y + c.t.h1, c.z + Math.cos(c.yaw) * c.t.L * .35, RR(-.4, .4), RR(1.5, 2.5), RR(-.4, .4), RR(1, 2), .6, 2.4, hpR < .2 ? C_SMOKE : C_WSMOKE, .55, -.5, 1);
-      if (c.fireT > 0){ c.fireT -= dt; if (dd < 150) for (let k = 0; k < 2; k++) FXA.emit(c.x + Math.sin(c.yaw) * c.t.L * .35 + RR(-.3, .3), c.y + c.t.h1 + .1, c.z + Math.cos(c.yaw) * c.t.L * .35 + RR(-.3, .3), RR(-.3, .3), RR(1.5, 3), RR(-.3, .3), RR(.3, .6), .6, .2, C_FIRE, 1, -1, 1);
+      if (c.fireT > 0){ c.fireT -= dt; if (dd < 150 && rand() < dt * 48) FXA.emit(c.x + Math.sin(c.yaw) * c.t.L * .32 + RR(-.45, .45), c.y + c.t.h1 - .05, c.z + Math.cos(c.yaw) * c.t.L * .32 + RR(-.45, .45), c.vx * .5 + RR(-.3, .3), RR(1.8, 3.6), c.vz * .5 + RR(-.3, .3), RR(.35, .7), RR(.6, 1), .25, C_FIRE, 1, -1, 1);
         if (c.fireT <= 0) explodeCar(c, c.lastHit); }
-    } else { c.deadT += dt; if (c.deadT < 12 && dd < 150 && rand() < .5) FXN.emit(c.x, c.y + 1, c.z, RR(-.5, .5), RR(2, 3), RR(-.5, .5), RR(2, 3.5), 1, 4, C_SMOKE, .6, -.3, 1); }
+    } else { c.deadT += dt; if (c.deadT < 14 && dd < 170){ if (rand() < dt * 12) FXN.emit(c.x + RR(-.6, .6), c.y + 1.2, c.z + RR(-.6, .6), RR(-.4, .4), RR(2, 3.2), RR(-.4, .4), RR(2.2, 3.8), .9, 4, C_SMOKE, .8, -.3, .8); if (c.deadT < 9 && rand() < dt * 34 && !c.wet && !c.t.boat){ const a = rand() * 6.283, q = RR(.2, 1.5); FXA.emit(c.x + Math.sin(a) * q, c.y + RR(.3, 1), c.z + Math.cos(a) * q, RR(-.2, .2), RR(1.4, 3.4), RR(-.2, .2), RR(.4, .9), RR(.6, 1.2) * (1 - c.deadT / 14), .2, C_FIRE, 1, -1, .8); } } }
   }
   // 차끼리 충돌
   for (let i = 0; i < cars.length; i++){ const a = cars[i];

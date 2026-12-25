@@ -16,7 +16,7 @@ const PAINT = ['#b8261b', '#22313f', '#e8ecee', '#7f8c8d', '#1f6fb2', '#138a72',
 const CAR_MAT = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .4, metalness: .18, clearcoat: 1, clearcoatRoughness: .06, envMapIntensity: 1.25 });
 const GLASS_MAT = new THREE.MeshStandardMaterial({ color: 0x101820, roughness: .03, metalness: .55, transparent: true, opacity: .74, envMapIntensity: 1.7 });
 const DRIVER_GEO = (() => { const g = new GeoBuilder(); for (const x of [.4, -.4]){ g.add(sphG(.13, 10, 8), M4(x, 1.2, 0), col(x > 0 ? 0xd9a066 : 0xe8b88f)); g.add(boxG(.42, .5, .3), M4(x, .9, -.05), col(x > 0 ? 0x3a3f4a : 0x22324f)); } return g.build(); })();
-const BURNT_MAT = new THREE.MeshStandardMaterial({ color: 0x1b1a19, roughness: .95 });
+const BURNT_MAT = new THREE.MeshStandardMaterial({ color: 0x24201d, roughness: .95 }), BURNT_RIM = col(0x1c1a18);
 const LIGHT_MAT = new THREE.MeshBasicMaterial({ vertexColors: true });
 const BRAKE_MAT = new THREE.MeshBasicMaterial({ color: 0xff2020 });
 const BAR_R = new THREE.MeshBasicMaterial({ color: 0xff1a1a }), BAR_B = new THREE.MeshBasicMaterial({ color: 0x1a4dff }), BAR_OFF = new THREE.MeshBasicMaterial({ color: 0x222233 });
@@ -145,7 +145,7 @@ function carDamage(c, dmg, src){
 function explodeCar(c, src){
   if (c.dead || c.remote) return;
   c.dead = true; c.hp = 0; c.fireT = -1; c.deadT = 0;
-  c.body.material = BURNT_MAT; c.lights.visible = false; c.brake.visible = false; if (c.bars) for (const b of c.bars) b.visible = false;
+  c.body.material = BURNT_MAT; c._rimC = BURNT_RIM; c.lights.visible = false; c.brake.visible = false; if (c.bars) for (const b of c.bars) b.visible = false;
   c.vx += RR(-2, 2); c.vz += RR(-2, 2);
   fxExplosion(c.x, c.y, c.z); sfx('boom', c.x, c.z); scorchMark(c.x, c.z); c.glass.visible = false; c.drv.visible = false; c.head.visible = false; if (src === 'player') onEvent('boom');
   explosionDamage(c.x, c.z, c.t.ev ? 5.5 : 10, src, c);   // 전기차는 덜 터지고, 기름을 싣고 다니는 차는 더 크게 터진다

@@ -36,7 +36,7 @@ function bulletDecal(x, y, z){
     if (!best) return; _dn.set(...best);
   }
   _dq.setFromUnitVectors(_Z, _dn); _dp.set(x, y, z).addScaledVector(_dn, .02);
-  holes.add(_dp, _dq, .2, .2);
+  holes.add(_dp, _dq, .24, .24); return true;
 }
 function skidMark(x, z, yaw, len){ if (!skids) return; _dq.setFromEuler(new THREE.Euler(-Math.PI / 2, 0, yaw, 'YXZ')); _dp.set(x, .035, z); skids.add(_dp, _dq, .26, len); }
 function scorchMark(x, z){ if (!scorches) return; _dq.copy(FLAT); _dp.set(x, .04, z); const s = RR(5, 7); scorches.add(_dp, _dq, s, s); }
