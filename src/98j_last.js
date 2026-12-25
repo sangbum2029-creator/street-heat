@@ -74,8 +74,11 @@ const botStepLS = botStep; botStep = function(dt){
 const arBotHitLS = arBotHit; arBotHit = function(b, T, dmg){ if (lastM() && LSM.R) dmg *= (T.bot ? [.16, .24, .4, .6, .9, 1, 1] : [.5, .6, .8, .95, 1, 1, 1])[LSM.R.st]; return arBotHitLS(b, T, dmg); };
 // ---------- 한 화면마다 ----------
 const arFrameLS = arFrame; arFrame = function(dt){ arFrameLS(dt); guard('마지막 한 명', () => lsFrame(dt)); };
+// 라운드가 아닐 때, 대전장을 나왔을 때: 벽과 안개와 글을 모두 치운다
+function lsOff(){ if (LSM.w < 0 && !(LSM.fog > 0)) return; LSM.w = -1; LSM.R = null; LSM.fog = 0; LSM.out = false; if (LSM.wall){ LSM.wall.visible = false; for (const l of LSM.line) l.visible = false; LSM.hud.classList.add('hidden'); LSM.sp.classList.add('hidden'); LSM.ov.style.opacity = 0; } if (LSM.snd) LSM.snd.set(0); document.body.classList.remove('lst'); }
+const arLeaveLS = arLeave; arLeave = function(q){ arLeaveLS(q); guard('마지막 한 명', lsOff); };
 function lsFrame(dt){
-  const on = lastM() && AR.play, P = player; if (!on){ if (LSM.w >= 0 || LSM.fog > 0){ LSM.w = -1; LSM.R = null; LSM.fog = 0; LSM.out = false; if (LSM.wall){ LSM.wall.visible = false; for (const l of LSM.line) l.visible = false; LSM.hud.classList.add('hidden'); LSM.sp.classList.add('hidden'); LSM.ov.style.opacity = 0; } if (LSM.snd) LSM.snd.set(0); document.body.classList.remove('lst'); } return; }
+  const on = lastM() && AR.play, P = player; if (!on) return lsOff();
   if (!LSM.wall) lsMake(); document.body.classList.add('lst'); if (LSM.n !== AR.n){ LSM.n = AR.n; LSM.pt.clear(); LSM.pl.clear(); LSM.w = -1; } const T = lsClock(), w = Math.min(LS_N - 1, Math.floor(T / LS_T)), t = T - w * LS_T; const R = LSM.R = lsRing(AR.n, w, t); if (w !== LSM.w) lsStart(w, t, LSM.w < 0 && t > 33, R); const col0 = LS_C[AR.M.id] || 0xcfdbe8; LSM.c.set(col0).multiplyScalar(.35 + .65 * (1 - ENV.night)); if (NET.host === NET.id) lsHost(t);
   // 벽과 선
   const vis = R.st > 0 && R.r > .05; LSM.wall.visible = vis; if (vis){ const u = LSM.wall.material.uniforms; LSM.wall.position.set(R.x, AR.y - .5, R.z); LSM.wall.scale.set(R.r, 13, R.r); u.uT.value += dt; u.uR.value = R.r; u.uA.value = .92; } LSM.line[0].visible = R.nr > .1; if (R.nr > .1) lsLine(LSM.line[0], R.nx, R.nz, R.nr, .16); LSM.line[1].visible = vis; if (vis) lsLine(LSM.line[1], R.x, R.z, R.r, .22);
