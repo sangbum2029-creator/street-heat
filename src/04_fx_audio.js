@@ -32,14 +32,14 @@ for (const e of ['pointerdown', 'touchend', 'keydown']) addEventListener(e, () =
 document.addEventListener('visibilitychange', () => { if (!AU.ctx) return; if (document.hidden) AU.ctx.suspend().catch(() => {}); else AU.ctx.resume().catch(() => {}); });
 function distVol(x, z){ if (x === undefined) return 1; const d = Math.hypot(camera.position.x - x, camera.position.z - z); return clamp(1 - d / 140, 0, 1) ** 2; }
 function noiseHit(dur, f, type = 'lowpass', vol = 1, q = .7, delay = 0){
-  const ctx = AU.ctx; if (!ctx) return; const t = ctx.currentTime + delay;
+  const ctx = AU.ctx; if (!ctx || !(vol > .0002)) return; const t = ctx.currentTime + delay;
   const s = ctx.createBufferSource(); s.buffer = AU.noise; s.playbackRate.value = RR(.9, 1.1);
   const fl = ctx.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q;
   const g = ctx.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
   s.connect(fl); fl.connect(g); g.connect(AU.fx); s.start(t, rand() * 1.5); s.stop(t + dur + .05);
 }
 function tone(f0, f1, dur, vol = .3, type = 'sine', delay = 0){
-  const ctx = AU.ctx; if (!ctx) return; const t = ctx.currentTime + delay, o = ctx.createOscillator(), g = ctx.createGain();
+  const ctx = AU.ctx; if (!ctx || !(vol > .0002)) return; const t = ctx.currentTime + delay, o = ctx.createOscillator(), g = ctx.createGain();
   o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(f1, 1), t + dur);
   g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .004); g.gain.exponentialRampToValueAtTime(.001, t + dur);
   o.connect(g); g.connect(AU.fx); o.start(t); o.stop(t + dur + .02);
