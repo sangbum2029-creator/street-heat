@@ -13,7 +13,7 @@ function duoPush(soft){ if (soft && gameT - DUO.pt < .4) return; DUO.pt = gameT;
 function duoPop(k, v, swap){ const e = DUO.el; if (e){ e.classList.remove('hit'); void e.offsetWidth; e.classList.add('hit'); } tone(560 + DUO.m * 130, 760 + DUO.m * 170, .1, .06, 'triangle'); if (swap) tone(1100 + DUO.m * 90, 1500 + DUO.m * 90, .12, .05, 'triangle', .07); }
 function duoCash(v){
   DUO.t = 0; DUO.p = 0; DUO.m = 1; DUO.who = ''; if (v < 60) return; player.money += v; addXp(Math.min(40, Math.round(v / 60)), true); stats.duo = (stats.duo || 0) + 1; const best = v > (stats.duoBest || 0); stats.duoBest = Math.max(stats.duoBest || 0, v); achieve('duo1'); if (v >= 2000) achieve('duo2'); sfx('cash');
-  if (v >= 700) showBanner(`콤비 +${won(v)}`, best ? '지금까지 가장 좋은 기록이에요' : '둘 다 똑같이 받았어요', 'streak'); else notify(`콤비 점수로 둘 다 ${won(v)}을 받았어요`, 2.4); updateHUD(true); saveLocal();
+  if (v >= 700) showBanner(`콤비 +${won(v)}`, best ? '지금까지 가장 좋은 기록이에요' : '둘 다 똑같이 받았어요', 'streak'); else notify(`콤비 점수로 둘 다 ${won(v)} 받았어요`, 2.4); updateHUD(true); saveLocal();
 }
 // ---------- 콤비로 치는 일: 스치기, 역주행, 드리프트, 점프, 전속력은 운전, 쏘아 맞힌 것은 옆자리 ----------
 function duoWatch(dt){

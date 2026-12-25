@@ -12,6 +12,7 @@ function seaTex(){
 }
 function seaMake(){
   const U = sky.material.uniforms, N = SEAW.n, u = { tN: { value: seaTex() }, uT: { value: 0 }, uR: { value: [...Array(N)].map(() => new THREE.Vector4(0, 0, -1e5, -1e5)) }, uDeep: { value: col(0x0b3a52) }, uShal: { value: col(0x3f9d9c) }, uSun: { value: new THREE.Color() }, uSD: { value: LIGHT_DIR }, uAmb: { value: 1 }, uFog: { value: new THREE.Color() }, uFR: { value: new THREE.Vector2(70, 380) }, uE: { value: new THREE.Vector4(0, 0, 0, 0) }, uW: { value: 1 } }; for (const k of ['uZen', 'uMid', 'uHor', 'uInI', 'uOutI', 'uExpo', 'uNight', 'uCloud', 'uTime', 'moonDir']) u[k] = U[k];
+  // 계산 순서: 큰 너울·가운데 물결·잔물결을 더하고(멀수록 잔물결은 사라지고 반짝임만 남는다), 하늘을 비추고, 물가까지 거리로 얕은 곳은 옥빛, 햇빛과 달빛 조각, 물가의 거품 띠와 흰 물마루를 얹는다
   return new THREE.ShaderMaterial({ uniforms: u, fog: false,
     vertexShader: `varying vec3 vP; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: `#define NR ${N}
@@ -24,7 +25,6 @@ function seaMake(){
       void main(){
         vec3 E = vP - cameraPosition; float dist = length(E); vec3 V = E / dist; vec2 p = vP.xz; float t = uT;
         float far = smoothstep(30., 260., dist);
-        // 물결: 큰 너울, 가운데 물결, 잔물결. 멀수록 잔물결은 사라지고 반짝임만 남는다
         vec2 s = vec2(cos(p.x * .115 + p.y * .062 + t * .9) * .115 + cos(p.x * .063 - p.y * .031 + t * .55) * .063, cos(p.x * .115 + p.y * .062 + t * .9) * .062 + cos(p.y * .17 + p.x * .041 + t * 1.1) * .1) * .42;
         vec3 a = nm(p * .021 + vec2(t * .011, t * .007)), b = nm(vec2(p.y, -p.x) * .047 + vec2(-t * .019, t * .013)); s += a.xy * .2 + b.xy * .17;
         vec3 c = nm(p * .163 + vec2(t * .043, -t * .031)); s += c.xy * .15 * (1. - far * .8);
@@ -40,14 +40,11 @@ function seaMake(){
         { vec2 q = R.xz / (h + .14) * .042 + vec2(uTime * .0003); float cl = texture2D(tN, q).z * .5 + texture2D(tN, q * 2.7 + .3).z * .3 + .1; sk = mix(sk, mix(vec3(1.), uHor * 1.05 + .12, .5) * (1. - uNight * .85), smoothstep(.62 - uCloud * .3, .86 - uCloud * .3, cl) * .5); }
         #endif
         sk = invAces(sk);
-        // 물가까지 거리: 얕은 곳은 옥빛으로 비치고, 거품 띠가 밀려온다
         float d = 1e5; for (int i = 0; i < NR; i++){ vec2 q = abs(p - uR[i].xy) - uR[i].zw; d = min(d, length(max(q, 0.)) + min(max(q.x, q.y), 0.)); } if (uE.z > 0.) d = min(d, (length((p - uE.xy) / uE.zw) - 1.) * uE.w);
         float sh = exp(-max(d, 0.) / 17.); vec3 lit = uSun * (.32 + .5 * max(uSD.y, 0.)) + uAmb;
         vec3 body = mix(uDeep, uShal, clamp(sh * .85 + hgt * .1 + .04, 0., 1.)) * lit; body += uShal * uSun * pow(max(dot(V, -normalize(vec3(uSD.x, .12, uSD.z)) * -1.), 0.), 3.) * max(hgt + .25, 0.) * .32;
         vec3 o = mix(body, sk, clamp(F, 0., 1.));
-        // 햇빛과 달빛 조각
         float rl = max(dot(R, uSD), 0.), gl = pow(rl, mix(520., 90., far)) * mix(9., 2.2, far) + pow(rl, 26.) * .14; float spk = smoothstep(.2, .75, c.z + b.z * .5 + a.z * .3); o += uSun * gl * mix(1., spk * 1.7, .7) * smoothstep(-.02, .1, uSD.y);
-        // 거품: 물가의 띠와 바람에 부서지는 흰 물마루
         float fn = nm(p * .31 + vec2(t * .02, 0.)).z * .5 + nm(p * .083 - vec2(0., t * .01)).z * .35 + .5, wv = d * .42 + t * .62 + a.z * 1.6; float ln = pow(.5 + .5 * sin(wv), 7.) * exp(-max(d, 0.) / 9.) + exp(-max(d, 0.) / 2.2) * .95; float cap = smoothstep(.62, .9, hgt * uW + c.z * .22) * .55 * (1. - far * .5);
         float fo = clamp(smoothstep(.95 - ln * .75, 1.2 - ln * .55, fn + .28) * step(.02, ln) + cap * smoothstep(.45, .8, fn), 0., 1.); if (d < 900.) o = mix(o, vec3(.9) * lit * .62, fo * .85); else o = mix(o, vec3(.9) * lit * .62, cap * smoothstep(.45, .8, fn) * .8);
         o = mix(o, uFog, smoothstep(uFR.x, uFR.y, dist)); gl_FragColor = vec4(o, 1.);
@@ -65,7 +62,7 @@ function oceanFrame(dt){
   Q.sort((a, b) => a[0] - b[0]); u.uR.value.forEach((v, i) => { const q = Q[i]; if (q) v.set(q[1], q[2], q[3], q[4]); else v.set(0, 0, -1e5, -1e5); });
   let key = 'home', bd = 2500; for (const A of ABROAD){ const L = A.land, d = Math.hypot(Math.max(L.x0 - C.x, C.x - L.x1, 0), Math.max(L.z0 - C.z, C.z - L.z1, 0)); if (d < bd){ bd = d; key = A.key; } } const T = SEA_TONE[AR.on && AR.M ? { ice: 'aq', ruin: 'eg' }[AR.M.id] || 'home' : key] || SEA_TONE.home; seaTone.d.set(T[0]); seaTone.s.set(T[1]); if (key !== SEAW.key){ SEAW.key = key; u.uDeep.value.copy(seaTone.d); u.uShal.value.copy(seaTone.s); }
 }
-const updateEnvSE = updateEnv; updateEnv = function(dt, force){ updateEnvSE(dt, force); if (SNO.k > .05){ const k = lerp(1, .1, SNO.k); for (const m of [HEAD_MAT, HEAD_MAT1]){ m.uniforms.uM.value *= k; m.uniforms.uA.value *= lerp(1, .85, SNO.k); } if (carSpot && player && player.inCar) carSpot.intensity *= lerp(1, .08, SNO.k); } /* 하얀 눈 위에서는 전조등이 번쩍이지 않게 줄인다 */ guard('바다', () => oceanFrame(force ? .016 : dt)); };
+const updateEnvSE = updateEnv; updateEnv = function(dt, force){ updateEnvSE(dt, force); if (SNO.k > .05){ const k = lerp(1, .1, SNO.k); for (const m of [HEAD_MAT, HEAD_MAT1]){ m.uniforms.uM.value *= k; m.uniforms.uA.value *= lerp(1, .85, SNO.k); } if (carSpot && player && player.inCar) carSpot.intensity *= lerp(1, .3, SNO.k); } /* 하얀 눈 위에서는 전조등이 번쩍이지 않게 줄인다 */ guard('바다', () => oceanFrame(force ? .016 : dt)); };
 // ---------- 바닷가: 자로 그은 듯하던 풀밭 끝과 물가를 구불구불하게, 젖은 모래 위로 물결이 오르내린다 ----------
 const SHORE_T = { value: 0 }, SHORE_FN = `
 varying vec3 vShP; uniform vec4 uLd; uniform float uShT; uniform vec3 uSandC, uWatC; float shWet = 0.;

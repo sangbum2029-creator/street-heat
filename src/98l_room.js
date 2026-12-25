@@ -4,22 +4,19 @@ const RLK_FN = `
 varying vec3 vRP, vRN; uniform vec4 uRc; uniform float uRh, uRg, uRw, uRn, uRa, uRt, uRs, uRi; uniform vec3 uRz, uRq, uRe, uWs, uWg; float rlGl = 0., rlLamp = 0.; vec3 rlE = vec3(0.);
 float rlH(vec2 p){ p = fract(p * vec2(.1031, .1137)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 float rlN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(rlH(i), rlH(i + vec2(1., 0.)), f.x), mix(rlH(i + vec2(0., 1.)), rlH(i + vec2(1., 1.)), f.x), f.y); }`;
+// 계산 순서: 결(나무는 길게, 돌은 얼룩덜룩하게, 벽은 고운 회칠처럼), 구석 그늘, 천장 등 여섯 개가 비추는 곳, 바닥에 비친 등,
+// 창밖(그 나라 지금 시각의 하늘, 구름, 언덕, 내리는 눈), 오락실(저마다 돌아가는 화면, 기계 앞에 번지는 색)
 const RLK_FS = `
 { vec3 rn = normalize(vRN), an = abs(rn), rp = vRP; vec2 rq = rp.xz - uRc.xy, wd = uRc.zw - abs(rq); float up = uRh - rp.y; if (wd.x > -.3 && wd.y > -.3 && rp.y < uRh + .2){
-  // 결: 나무는 길게, 돌은 얼룩덜룩하게, 벽은 고운 회칠처럼
   float flo = step(.9, rn.y) * step(rp.y, .035); if (flo > .5){ float g = uRw > .5 ? rlN(vec2(rp.x * 26., rp.z * 1.7)) * .6 + rlN(vec2(rp.x * 7., rp.z * .5)) * .4 : rlN(rp.xz * 2.3) * .5 + rlN(rp.xz * 9.) * .3 + rlN(rp.xz * 31.) * .2; diffuseColor.rgb *= .87 + .26 * g; } else { vec2 v = an.x > .5 ? rp.zy : an.y > .5 ? rp.xz : rp.xy; diffuseColor.rgb *= .955 + .07 * rlN(v * 5.) + .03 * rlN(v * 23.); }
-  // 구석 그늘
   float ao = (1. - .44 * exp(-max(wd.x, 0.) / .6) * (1. - an.x)) * (1. - .44 * exp(-max(wd.y, 0.) / .6) * (1. - an.z)) * (1. - .46 * exp(-max(rp.y, 0.) / .34) * (1. - an.y)) * (1. - .3 * exp(-max(up, 0.) / .5) * (1. - an.y));
-  // 천장 등 여섯 개가 비추는 곳
   float L = 0.; vec3 V = normalize(rp - cameraPosition), R = reflect(V, vec3(0., 1., 0.)); float T = (uRh - .1 - rp.y) / max(R.y, .03); vec2 hp = rp.xz + R.xz * T; float bl = .16 + T * .055; for (int i = 0; i < 6; i++){ vec2 c = uRc.xy + vec2(mod(float(i), 2.) < .5 ? -.5 : .5, (floor(float(i) * .5) - 1.) * .625) * uRc.zw; vec3 D = vec3(c.x, uRh - .1, c.y) - rp; float r2 = dot(D, D); L += (max(dot(rn, D) / sqrt(r2), 0.) * .82 + .18) * (.35 + .65 * clamp(D.y / sqrt(r2), 0., 1.)) / (1. + r2 * .15); vec2 e = abs(hp - c) - vec2(.85, .22); rlGl += smoothstep(bl, -bl * .8, e.x) * smoothstep(bl * 2.6, -bl * .8, e.y); }
   float lamp = step(up, .16) * step(rn.y, -.5) * step(.96, vColor.r) * step(.9, vColor.g); rlLamp = lamp; diffuseColor.rgb *= mix((.5 + 1.28 * min(L, .9)) * ao, 1., lamp); diffuseColor.rgb *= mix(vec3(1.), vec3(1.06, 1., .92), clamp(L * 1.4, 0., 1.) * .6); if (up < .02 && lamp < .5) diffuseColor.rgb *= 1. - .62 * exp(-dot(rq, rq) / 7.);
   rlGl *= flo * (.1 + .8 * pow(1. - clamp(-V.y, 0., 1.), 3.)) * uRg * (.75 + .25 * rlN(rp.xz * 6.));
-  // 창밖: 그 나라 지금 시각의 하늘, 구름, 언덕, 내리는 눈
   float ws = step(distance(vColor.rgb, uWs), .03), wg = step(distance(vColor.rgb, uWg), .03); if (ws + wg > .5){ float al = an.x > .5 ? rp.z : rp.x; vec2 w = vec2(al + V.x * 2. + V.z * 2., rp.y); float k = clamp((rp.y - 1.2) / 2.2, 0., 1.); rlE = mix(uRq, uRz, k * k * (3. - 2. * k)); rlE = mix(rlE, mix(uRq, vec3(1.), .5) * (.25 + .75 * uRi), smoothstep(.52, .8, rlN(vec2(w.x * .55 + uRt * .015, w.y * 1.5)) * .65 + rlN(vec2(w.x * 1.7 + uRt * .03, w.y * 4.)) * .35) * .55 * k);
     float hl = 1.42 + .2 * rlN(vec2(w.x * .5, 3.)) + .07 * rlN(vec2(w.x * 2.6, 7.)); rlE = mix(mix(uRe * 1.05, uRq, .35), rlE, smoothstep(hl - .015, hl + .015, rp.y)); rlE = mix(uRe * (.82 + .3 * rlN(w * vec2(3., 9.))), rlE, smoothstep(-.02, .02, rp.y - 1.24 - .1 * rlN(vec2(w.x * .9, 1.))));
     if (uRs > .02) for (float q = 1.; q < 3.5; q += 1.){ vec2 f = vec2(w.x * q * 3.2 + sin(uRt * .7 + q) * .3, w.y * q * 3.2 + uRt * (1.5 + q * .4)), c = floor(f), d = fract(f) - .5 - (vec2(rlH(c + q), rlH(c + q + 9.)) - .5) * .6; rlE += smoothstep(.13, .05, length(d)) * step(rlH(c * 1.7 + q), uRs * .5) * (.12 + .5 * uRi); }
     diffuseColor.rgb = vec3(0.); }
-  // 오락실: 화면이 저마다 돌아가고, 기계 앞 바닥과 벽에 색이 번진다
   if (uRa > .5){ float sc = step(1.3, dot(vColor.rgb, vec3(1.))) * (1. - lamp); if (sc > .5){ rlE = vColor.rgb * (.75 + .2 * sin(uRt * 2.6 + floor(rp.z * .55) * 2.4)); if (abs(rq.x) > 5.5 && rp.y > 1.05 && rp.y < 1.8){ vec2 c = floor(vec2(rp.z, rp.y) * 16.); float h = rlH(c + floor(uRt * 2.4 + floor(rp.z / 1.8)) * 7.), g = rlH(floor(vec2(rp.z / 1.8, 4.))); rlE *= mix(.22, 1.35, step(.62 - .1 * g, h)) * (.86 + .14 * step(.5, fract(rp.y * 48.))); } diffuseColor.rgb *= .25; }
     vec3 nb = mix(vec3(1., .2, .12), vec3(.08, .75, .68), .5 + .5 * sin(rp.z * 1.75 + sign(rq.x) * 1.2)); rlE += flo * nb * exp(-abs(wd.x - 2.1) / .75) * .16 * (.85 + .15 * sin(uRt * 2.6 + rp.z)); if (an.x > .5 && wd.x < .16) rlE += vec3(1., .72, .32) * exp(-abs(rp.y - 2.7) * 2.6) * .2; } } }`;
 function roomLook(){

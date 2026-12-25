@@ -81,7 +81,7 @@ function createCar(type, x, z, yaw, opts = {}){
   const lights = new THREE.Mesh(geo.lights, LIGHT_MAT), brake = new THREE.Mesh(geo.brake, BRAKE_MAT); brake.visible = false;
   const drv = new THREE.Mesh(t.bike ? new THREE.BufferGeometry() : DRIVER_GEO, HUMAN_MAT); drv.position.set(0, t.h1 - .9, t.cabO + (type === 'van' || type === 'swat' ? t.cabL / 2 - 1.1 : .1)); drv.visible = false;
   chassis.add(body, glass, lights, brake, drv);
-  const head = new THREE.Mesh(HEAD_GEO, t.bike ? HEAD_MAT1 : HEAD_MAT); head.position.set(0, .1, t.L / 2 + (t.bike ? 6.6 : 9.3)); head.renderOrder = 3; if (t.bike) head.scale.set(.62, 1, .7); head.visible = false; group.add(head);
+  const head = new THREE.Mesh(HEAD_GEO, t.bike ? HEAD_MAT1 : HEAD_MAT); head.position.set(0, .1, t.L / 2 + (t.bike ? 9.2 : 13.2)); head.renderOrder = 3; if (t.bike) head.scale.set(.62, 1, .7); head.visible = false; group.add(head);
   let bars = null;
   if (type === 'police' || type === 'swat'){ bars = [new THREE.Mesh(barGeo, BAR_R), new THREE.Mesh(barGeo, BAR_B)]; bars[0].position.set(.28, t.h2 + .1, t.cabO + (type === 'swat' ? 1.6 : 0)); bars[1].position.set(-.28, t.h2 + .1, t.cabO + (type === 'swat' ? 1.6 : 0)); chassis.add(...bars); }
   scene.add(group);

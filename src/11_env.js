@@ -53,21 +53,21 @@ const noLamp = c => !!(c.t.animal || c.t.barr || c.type === 'rick');   // 동물
 function headTex(two){
   const n = 128, h = 192, c = document.createElement('canvas'); c.width = n; c.height = h; const g = c.getContext('2d'), im = g.createImageData(n, h), D = im.data;
   for (let y = 0; y < h; y++) for (let x = 0; x < n; x++){ const v = 1 - (y + .5) / h, u = (x + .5) / n * 2 - 1; let a = 0;
-    for (const s of two ? [-.155, .155] : [0]){ const q = (u - s * (1 + v * .5)) / (.075 + .4 * v); a += Math.exp(-q * q) * (two ? .62 : .9); }
-    const e = 1 - Math.pow(Math.abs(u), 4); a *= Math.min(1, v / .1) * Math.pow(Math.max(0, 1 - v), 1.5) * (.55 + .75 * Math.exp(-Math.pow((v - .22) / .2, 2))) * Math.max(0, e); a = Math.min(1, a); const i = (y * n + x) * 4; D[i] = 255 * a; D[i + 1] = 240 * a; D[i + 2] = 206 * a; D[i + 3] = 255; }
+    for (const s of two ? [-.13, .13] : [0]){ const q = (u - s * (1 + v * 1.1)) / (.07 + .42 * v); a += Math.exp(-q * q) * (two ? .72 : 1); }
+    const e = 1 - Math.pow(Math.abs(u), 4); const r = Math.min(1, v / .34); a *= (.05 + .95 * r * r * (3 - 2 * r)) * Math.pow(Math.max(0, 1 - v), 1.35) * 1.55 * Math.max(0, e); a = Math.min(1, a); const i = (y * n + x) * 4; D[i] = 255 * a; D[i + 1] = 240 * a; D[i + 2] = 206 * a; D[i + 3] = 255; }
   g.putImageData(im, 0, 0); return new THREE.CanvasTexture(c);
 }
 // 결과 = 더하는 빛 + 원래 색 × (1 + 곱). 곱은 실수 화면에서만 되고, 아니면 더하는 빛만 남는다
 const headMat = two => new THREE.ShaderMaterial({ uniforms: { map: { value: headTex(two) }, uA: { value: 0 }, uM: { value: 0 } }, transparent: true, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.SrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8,
   vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'uniform sampler2D map; uniform float uA, uM; varying vec2 vU; void main(){ vec3 t = texture2D(map, vU).rgb; gl_FragColor = vec4(t * uA, 1. + t.r * uM); }' });
-const HEAD_GEO = new THREE.PlaneGeometry(9, 19).rotateX(-Math.PI / 2).rotateY(Math.PI);
+const HEAD_GEO = new THREE.PlaneGeometry(11, 27).rotateX(-Math.PI / 2).rotateY(Math.PI);
 const HEAD_MAT = headMat(true), HEAD_MAT1 = headMat(false);   // 등이 하나인 두 바퀴용
 function buildLights(){
   const L = CITY.lamps, m = new THREE.Matrix4(), g = new THREE.PlaneGeometry(9, 9).rotateX(-Math.PI / 2);
   lampPools = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ map: radialTex('rgba(255,214,150,.75)', 'rgba(255,214,150,0)'), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }), L.length);
   L.forEach(([x, z, r], i) => { m.makeTranslation(x + Math.sin(r) * 2, .2, z + Math.cos(r) * 2); lampPools.setMatrixAt(i, m); });
   lampPools.renderOrder = 2; scene.add(lampPools);
-  carSpot = new THREE.SpotLight(0xfff1d6, 0, 55, .55, .55, 1.4); scene.add(carSpot, carSpot.target);
+  carSpot = new THREE.SpotLight(0xfff1d6, 0, 60, .55, .6, .3); scene.add(carSpot, carSpot.target);
 }
 // ---------- 비 ----------
 function buildRain(){
@@ -232,7 +232,7 @@ function updateEnv(dt, force){
   if (CITY.ground){ CITY.ground.material.roughness = lerp(.95, .28, rain); CITY.ground.material.color.setScalar(lerp(1, .72, rain)); }
   // 플레이어 차 전조등
   if (carSpot){ const on = player && player.inCar && ENV.nightish > .05 && !noLamp(player.car);
-    carSpot.intensity = on ? 260 * ENV.nightish : 0;
+    carSpot.intensity = on ? 11 * ENV.nightish : 0;
     if (on){ const c = player.car, fx = Math.sin(c.yaw), fz = Math.cos(c.yaw); carSpot.position.set(c.x + fx * c.t.L * .5, c.y + .9, c.z + fz * c.t.L * .5); carSpot.target.position.set(c.x + fx * 22, 0, c.z + fz * 22); } }
   updateTrafficLights(); updateChunks();
 }

@@ -9,7 +9,7 @@ function lampLook(){
 function lampSpot(dt){
   const L = LAMPL, n = ENV.nightish, P = player, S = carSpot; if (!S || !P) return; const drive = P.inCar && !noLamp(P.car);
   if (lampPools && L.mul){ const hdr = typeof ppActive === 'function' && ppActive(), M = hdr ? L.mul : L.add; if (lampPools.material !== M) lampPools.material = M; if (hdr) M.color.setRGB(4.3 * n, 3.15 * n, 1.8 * n); else M.opacity = .5 * n; }
-  if (drive || n < .05 || ROOM.cur){ L.k = 0; L.i = null; if (S.angle !== .55){ S.angle = .55; S.penumbra = .55; S.distance = 55; S.decay = 1.4; S.color.setHex(0xfff1d6); } return; }
+  if (drive || n < .05 || ROOM.cur){ L.k = 0; L.i = null; if (S.angle !== .55){ S.angle = .55; S.penumbra = .6; S.distance = 60; S.decay = .3; S.color.setHex(0xfff1d6); } return; }
   L.t -= dt; const p = nowPos(); if (L.t <= 0){ L.t = .3; let b = null, bd = 17 * 17; for (const c of chunks){ if (p.x < c.x0 - 9 || p.x > c.x1 + 9 || p.z < c.z0 - 9 || p.z > c.z1 + 9) continue; for (const q of c.lamps){ if (q.off) continue; const dx = q[0] + Math.sin(q[2]) * 2 - p.x, dz = q[1] + Math.cos(q[2]) * 2 - p.z, d = dx * dx + dz * dz - (q === L.i ? 14 : 0); if (d < bd){ bd = d; b = q; } } } L.w = b; }
   if (L.w !== L.i){ L.k -= dt * 5; if (L.k <= 0){ L.k = 0; L.i = L.w; } } else if (L.i) L.k = Math.min(1, L.k + dt * 4); if (!L.i) return; const q = L.i, x = q[0] + Math.sin(q[2]) * 2, z = q[1] + Math.cos(q[2]) * 2;
   S.angle = 1.12; S.penumbra = 1; S.distance = 16; S.decay = 1.1; S.color.setHex(0xffd9a0); S.position.set(x, 6.7, z); S.target.position.set(x, 0, z); S.intensity = 24 * L.k * n;
