@@ -5,7 +5,7 @@ const SHR = { on: false, t: 0, at: 0, n: 0, G: new Map(), H: new Map(), ht: 0 },
 const shrMine = c => c.t.boat || c.t.fly || c.t.plane || c.t.rail || c.t.barr || c.type === 'sleigh', shrKeep = c => c.remote || c.nid || c.everPlayer || c.special || c.story || c.race || c.legend || c.bt || c.held || c.rope || c.towBy || c === MS.car || c === player.car || shrMine(c), r1 = v => Math.round(v * 10) / 10;
 function shrSend(dt){
   SHR.t -= dt; const p = player.inCar && player.car; if (SHR.t > 0 || !MATE.mine || !p || !shrNet()) return; SHR.t = .15; const L = [], fx = Math.sin(p.yaw), fz = Math.cos(p.yaw);
-  for (const c of cars){ if (c.remote || c === p || c.held || shrMine(c)) continue; const dx = c.x - p.x, dz = c.z - p.z, d = Math.hypot(dx, dz); if (d < 150) L.push([d - (c.ai && c.ai.mode === 'chase' ? 70 : 0) - clamp((dx * fx + dz * fz) * .35, 0, 30), c]); }
+  for (const c of cars){ if (c.remote || c === p || c.held || shrMine(c)) continue; const dx = c.x - p.x, dz = c.z - p.z, d = Math.hypot(dx, dz); if (d < 150 || c.duo) L.push([(c.duo ? -999 : 0) + d - (c.ai && c.ai.mode === 'chase' ? 70 : 0) - clamp((dx * fx + dz * fz) * .35, 0, 30), c]); }
   netSend({ t: 'tf', T: Math.round(performance.now()), L: L.sort((a, b) => a[0] - b[0]).slice(0, 20).map(([, c]) => [c.tfi || (c.tfi = ++SHR.n), CAR_KEYS.indexOf(c.type), c.paint, r1(c.x), r1(c.y), r1(c.z), r2(c.yaw), r1(c.vF), (c.ai || c.occupants > 0 ? 1 : 0) | (c.siren || (c.ai && c.ai.mode === 'chase') ? 2 : 0) | (c.dead ? 4 : 0)]) });
 }
 function shrGet(m){

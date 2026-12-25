@@ -65,7 +65,7 @@ function oceanFrame(dt){
   Q.sort((a, b) => a[0] - b[0]); u.uR.value.forEach((v, i) => { const q = Q[i]; if (q) v.set(q[1], q[2], q[3], q[4]); else v.set(0, 0, -1e5, -1e5); });
   let key = 'home', bd = 2500; for (const A of ABROAD){ const L = A.land, d = Math.hypot(Math.max(L.x0 - C.x, C.x - L.x1, 0), Math.max(L.z0 - C.z, C.z - L.z1, 0)); if (d < bd){ bd = d; key = A.key; } } const T = SEA_TONE[AR.on && AR.M ? { ice: 'aq', ruin: 'eg' }[AR.M.id] || 'home' : key] || SEA_TONE.home; seaTone.d.set(T[0]); seaTone.s.set(T[1]); if (key !== SEAW.key){ SEAW.key = key; u.uDeep.value.copy(seaTone.d); u.uShal.value.copy(seaTone.s); }
 }
-const updateEnvSE = updateEnv; updateEnv = function(dt, force){ updateEnvSE(dt, force); guard('바다', () => oceanFrame(force ? .016 : dt)); };
+const updateEnvSE = updateEnv; updateEnv = function(dt, force){ updateEnvSE(dt, force); if (SNO.k > .05){ const k = lerp(1, .1, SNO.k); for (const m of [HEAD_MAT, HEAD_MAT1]){ m.uniforms.uM.value *= k; m.uniforms.uA.value *= lerp(1, .85, SNO.k); } if (carSpot && player && player.inCar) carSpot.intensity *= lerp(1, .08, SNO.k); } /* 하얀 눈 위에서는 전조등이 번쩍이지 않게 줄인다 */ guard('바다', () => oceanFrame(force ? .016 : dt)); };
 // ---------- 바닷가: 자로 그은 듯하던 풀밭 끝과 물가를 구불구불하게, 젖은 모래 위로 물결이 오르내린다 ----------
 const SHORE_T = { value: 0 }, SHORE_FN = `
 varying vec3 vShP; uniform vec4 uLd; uniform float uShT; uniform vec3 uSandC, uWatC; float shWet = 0.;

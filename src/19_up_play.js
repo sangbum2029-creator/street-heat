@@ -192,15 +192,15 @@ function intercitySpot(x, z){ const g = (gridAt(x, z, 400) || GA) === GB ? GA : 
 function speech(h){ const p = h.group.position; popText(p.x, p.y + 2.3, p.z, pick(['으악!', '살려주세요!', '도망쳐!', '경찰 불러요!', '어머나!', '저리 가!']), '#ffffff'); }
 // 빛기둥: 비스듬히 볼수록, 카메라에 가까울수록 옅어진다. 안에 들어가도 각진 모서리가 보이지 않는다
 const SL_MAT = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
-  vertexShader: 'varying vec3 vN, vV; void main(){ vec4 m = modelViewMatrix * vec4(position, 1.); vN = normalMatrix * normal; vV = m.xyz; gl_Position = projectionMatrix * m; }',
-  fragmentShader: 'varying vec3 vN, vV; void main(){ float d = length(vV), f = abs(dot(normalize(vN), vV / d)); gl_FragColor = vec4(vec3(1., .94, .76) * .34 * f * f * smoothstep(7., 26., d), 1.); }' });
+  uniforms: { uT: { value: 0 } }, vertexShader: 'varying vec3 vN, vV; varying float vY; varying vec2 vQ; void main(){ vec4 m = modelViewMatrix * vec4(position, 1.); vN = normalMatrix * normal; vV = m.xyz; vY = -position.y; vQ = position.xz; gl_Position = projectionMatrix * m; }',
+  fragmentShader: 'uniform float uT; varying vec3 vN, vV; varying float vY; varying vec2 vQ; void main(){ float d = length(vV), f = abs(dot(normalize(vN), vV / d)), e = pow(f, 3.2), k = pow(clamp(1. - vY, 0., 1.), 1.15) * .9 + .1, w = .86 + .14 * sin(vQ.x * 1.7 + vY * 9. - uT * 1.1) * sin(vQ.y * 1.3 - vY * 7. + uT * .8); gl_FragColor = vec4(vec3(1., .95, .82) * .13 * e * k * w * smoothstep(9., 34., d) * smoothstep(0., .03, vY), 1.); }' });
 // 바닥에 떨어진 둥근 빛
-const SL_SPOT = new THREE.CircleGeometry(7.5, 32).rotateX(-Math.PI / 2), SL_SPOT_MAT = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
+const SL_SPOT = new THREE.CircleGeometry(7.5, 48).rotateX(-Math.PI / 2), SL_SPOT_MAT = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.SrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, uniforms: { uM: { value: 1.4 } }, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
   vertexShader: 'varying vec2 vP; void main(){ vP = position.xz / 7.5; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-  fragmentShader: 'varying vec2 vP; void main(){ float r = length(vP); gl_FragColor = vec4(vec3(1., .94, .76) * .2 * (1. - smoothstep(.55, 1., r)), 1.); }' });
-const SL_GEO = new THREE.ConeGeometry(7, 1, 20, 1, true); SL_GEO.translate(0, -.5, 0);
+  fragmentShader: 'uniform float uM; varying vec2 vP; void main(){ float r = length(vP), a = exp(-r * r * 2.6) * (1. - smoothstep(.72, 1., r)); gl_FragColor = vec4(vec3(1., .94, .78) * .035 * a, 1. + a * uM); }' });
+const SL_GEO = new THREE.ConeGeometry(6.4, 1, 48, 1, true); SL_GEO.translate(0, -.5, 0);
 function updateHeliLights(){
-  const night = ENV.nightish > .3, P = player, tx = P.inCar ? P.car.x : P.pos.x, tz = P.inCar ? P.car.z : P.pos.z;
+  SL_MAT.uniforms.uT.value = gameT; SL_SPOT_MAT.uniforms.uM.value = lerp(3.2, .85, SNO.k); const night = ENV.nightish > .3, P = player, tx = P.inCar ? P.car.x : P.pos.x, tz = P.inCar ? P.car.z : P.pos.z;
   for (const hc of helis){
     if (!hc.sl){ hc.sl = new THREE.Mesh(SL_GEO, SL_MAT); hc.sl.frustumCulled = false; hc.spot = new THREE.Mesh(SL_SPOT, SL_SPOT_MAT); scene.add(hc.sl, hc.spot); }
     hc.sl.visible = hc.spot.visible = night && !hc.dead && !hc.blind && !(hc.emp > 0) && !HID.k; if (!hc.sl.visible) continue; hc.spot.position.set(tx, groundY(tx, tz) + .07, tz);
