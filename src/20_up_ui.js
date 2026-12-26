@@ -12,6 +12,7 @@ function addInter(x, z, label, act, color = 0x4dff8a, r = 2.4){
   const ring = new THREE.Mesh(RING_GEO, ringMat(color));
   ring.position.set(x, groundY(x, z) + .08, z); scene.add(ring); const it = { x, z, r, label, act, ring }; UPI.inter.push(it); return it;
 }
+function interDrop(it){ const i = UPI.inter.indexOf(it); if (i >= 0) UPI.inter.splice(i, 1); scene.remove(it.ring); }
 function nearInter(){ const P = player; if (P.inCar || P.dead || performance.now() < FLY.until) return null; for (const it of UPI.inter) if (Math.hypot(P.pos.x - it.x, P.pos.z - it.z) < it.r) return it; return null; }
 function doInter(){ const it = nearInter(); if (it) it.act(); }
 function poleSign(x, z, txt, bg, fg, rot = 0){ const g = new GeoBuilder(); g.add(cylG(.12, .12, 3.5, 6), M4(x, 1.75, z), col(0x55595e)); addGeo(g); XB.push({ x0: x - .2, x1: x + .2, z0: z - .2, z1: z + .2, h: 4.6 });

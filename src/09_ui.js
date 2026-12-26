@@ -73,9 +73,7 @@ let gadHud = () => `수류탄 ${player.grenades}`;   // 지금 고른 던지는 
 // 터치 단추 이름: 그림은 62_light.js가 그린다
 function tbSet(b, l){ b._want = l; }
 function nearCar(){
-  for (const c of cars){ if (c.dead || Math.abs(c.y - player.pos.y) > c.t.h2 + 1) continue; const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), dx = player.pos.x - c.x, dz = player.pos.z - c.z;
-    if (Math.abs(dx * -fz + dz * fx) < c.t.W / 2 + 1.6 && Math.abs(dx * fx + dz * fz) < c.t.L / 2 + .9) return c; }
-  return null;
+  let best = null, bd = 1e8; for (const c of cars){ const d = carReach(c, player); if (d < bd){ bd = d; best = c; } } return best;
 }
 
 // ---------- 지도 색과 기호 (종이 지도) ----------

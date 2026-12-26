@@ -100,14 +100,17 @@ function hasLOS(ax, ay, az, bx, by, bz){
   return rayBuildings(_lo, _ld, L) >= L - .3;
 }
 const ABROAD_BOX = [], ABROAD_MAPS = [];   // 해외 땅 (37_abroad에서 채움)
+// 땅 위에 얹은 판: 부두 바닥, 계단, 에스컬레이터, 무대. y0에서 y1까지 기울 수 있다 (ax: 'x' 또는 'z' 쪽으로)
+const SAND_AT = [], DECKS = [], deckY = (D, x, z) => D.y1 === undefined ? D.y0 : lerp(D.y0, D.y1, clamp(D.ax === 'x' ? (x - D.x0) / (D.x1 - D.x0) : (z - D.z0) / (D.z1 - D.z0), 0, 1));
 const PEAKS = [];   // 걸어 올라갈 수 있는 산 (79d_peaks.js에서 채운다)
 const peakOn = (x, z) => { let b = null, bh = 0; for (let i = 0; i < PEAKS.length; i++){ const M = PEAKS[i], dx = (x - M.x) * M.kx, dz = z - M.z, r = M.r; if (dx < r && dx > -r && dz < r && dz > -r && dx * dx + dz * dz < r * r){ const h = peakH(M, x, z); if (!b || h > bh){ b = M; bh = h; } } } return b; };
-const groundY = (x, z) => { const M = PEAKS.length ? peakOn(x, z) : null, y = groundFlat(x, z); return M ? Math.max(y, peakH(M, x, z)) : y; };
+const groundY = (x, z) => { const M = PEAKS.length ? peakOn(x, z) : null; let y = groundFlat(x, z); for (let i = 0; i < DECKS.length; i++){ const D = DECKS[i]; if (x > D.x0 && x < D.x1 && z > D.z0 && z < D.z1) y = Math.max(y, deckY(D, x, z)); } return M ? Math.max(y, peakH(M, x, z)) : y; };
 const groundFlat = (x, z) => {
   if (ABROAD_BOX.length && (x > 6000 || x < -6000 || z > 5000)) for (const L of ABROAD_BOX) if (x > L.x0 && x < L.x1 && z > L.z0 && z < L.z1){ const g = gridAt(x, z); if (g){ const b = g.blockAt(g.bix(x), g.biz(z)); return (b && x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1) ? 0.15 : 0; } return 0; }
+  if (SAND_AT.length && (x > 6000 || x < -6000 || z > 5000)) for (const L of SAND_AT){ const d = Math.max(L.x0 - x, x - L.x1, L.z0 - z, z - L.z1); if (d < 36) return -.58 * clamp(d / 2.2, 0, 1); }   // 다른 나라의 모래사장
   if (z < -EDGE && z > BR_Z1 - 1 && Math.abs(x) < BR_HW + .5) return DB.a > .02 && z < DB.tip0 && z > DB.tip1 ? -6 : bridgeY(z);
   if (z < -EDGE - 60){ const g = gridAt(x, z); if (g){ const b = g.blockAt(g.bix(x), g.biz(z)); return (b && x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1) ? 0.15 : 0; } return XGround(x, z); }
-  if (z > EDGE && x < BEACH_X1) return z < EDGE + BEACH_W ? .1 : lerp(.1, -1.7, clamp((z - EDGE - BEACH_W) / (BEACH_D - BEACH_W), 0, 1));
+  if (z > EDGE && x < BEACH_X1 && z < EDGE + 80 && x > -EDGE - 60) return z < EDGE + BEACH_W ? .1 : lerp(.1, -1.7, clamp((z - EDGE - BEACH_W) / (BEACH_D - BEACH_W), 0, 1));
   const b = blockAt(bIndex(x), bIndex(z)); return (b && x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1) ? 0.15 : (Math.abs(x) > EDGE || Math.abs(z) > EDGE) ? 0.15 : 0; };
 const onRoad = (x, z) => groundY(x, z) === 0;
 let footY = (x, z, y) => groundY(x, z);   // 발밑의 높이 (대전장에서는 상자 위도 땅이다)

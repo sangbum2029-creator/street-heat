@@ -84,11 +84,14 @@ function hornTick(c, dt){
   if (c.t.animal) inp.horn = false;
   if ((keys.KeyH || inp.horn) && !(c.honkT > 0) && !c.t.animal){ inp.horn = false; if (c.police || c.type === 'ambul'){ c.siren = !c.siren; notify(c.siren ? '사이렌 켬' : '사이렌 끔', 1.2); c.honkT = .5; } else { sfx('horn'); c.honkT = .35; netSend({ t: 'horn' }); honked(c); } scareAround(c.x, c.z, 14); } c.honkT = (c.honkT || 0) - dt;
 }
+// 탈것 몸통까지 남은 거리. 손이 안 닿으면 아주 큰 값. 물에 뜬 것은 부두에서 조금 더 멀어도 탄다
+function carReach(c, P){
+  if (c.dead) return 1e9; const b = c.t.boat ? 1.7 : 0; if (Math.abs(c.y - P.pos.y) > c.t.h2 + 1 + b) return 1e9; const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), dx = P.pos.x - c.x, dz = P.pos.z - c.z, ex = Math.max(0, Math.abs(dx * -fz + dz * fx) - c.t.W / 2), ez = Math.max(0, Math.abs(dx * fx + dz * fz) - c.t.L / 2);
+  return ex < 1.6 + b && ez < .9 + b ? ex + ez + Math.hypot(dx, dz) * .02 : 1e9;
+}
 function tryEnterCar(){
-  const P = player; let best = null, bd = 1e9;
-  for (const c of cars){ if (c.dead || c.remote || Math.abs(c.y - P.pos.y) > c.t.h2 + 1) continue;
-    const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), dx = P.pos.x - c.x, dz = P.pos.z - c.z, lx = dx * -fz + dz * fx, lz = dx * fx + dz * fz;
-    if (Math.abs(lx) < c.t.W / 2 + 1.6 && Math.abs(lz) < c.t.L / 2 + .9){ const dd = dx * dx + dz * dz; if (dd < bd){ bd = dd; best = c; } } }
+  const P = player; let best = null, bd = 1e8;
+  for (const c of cars){ if (c.remote) continue; const d = carReach(c, P); if (d < bd){ bd = d; best = c; } }
   if (!best) return;
   const c = best;
   if (c.ai || c.occupants > 0){

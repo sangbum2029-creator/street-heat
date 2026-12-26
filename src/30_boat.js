@@ -37,9 +37,32 @@ createCar = function(type, x, z, yaw, opts = {}){ const c = createCarB0(type, x,
 
 // ---------- 물 위 움직임 ----------
 const inWater = (x, z) => !onLand(x, z, -.6) && mountY(x, z) < SEA_Y - .2;
-function seaObstacle(x, z){
-  for (const b of UPW.boats){ const p = b.m.position, big = b.m.geometry === UPW.boats[0].m.geometry; if (Math.hypot(x - p.x, z - p.z) < (big ? 15 : 4.8)) return true; }
-  return false;
+// ---------- 뱃전: 선체를 여러 점으로 나눠, 땅이나 다른 배에 겹친 만큼 바깥으로 민다. 닿아도 끼지 않고 미끄러진다 ----------
+const _bLand = [], _bShip = [], HULL_M = .26;
+function hullPts(t){
+  if (Object.prototype.hasOwnProperty.call(t, 'hpts')) return t.hpts; const L = [[0, t.L * .48], [0, -t.L * .48], [0, 0]], n = Math.max(2, Math.ceil(t.L / 3.6)), z0 = -t.L * .46, z1 = t.L * (t.L > 20 ? .28 : .2);
+  for (let k = 0; k <= n; k++) for (const s of [-1, 1]) L.push([s * t.W * .47, lerp(z0, z1, k / n)]); for (const s of [-1, 1]) L.push([s * t.W * .27, t.L * .38]); t.hpts = L; return L;
+}
+const _inR = (L, x, z, m) => x > L.x0 - m && x < L.x1 + m && z > L.z0 - m && z < L.z1 + m;
+// 한 점을 물 쪽으로 밀 때 가장 짧은 길 [dx, dz]. 못 찾으면 null
+function wayOut(x, z){
+  let bd = 1e9, bx = 0, bz = 0, inside = false;
+  for (const L of _bLand){ if (!_inR(L, x, z, HULL_M)) continue; inside = true;
+    for (let k = 0; k < 4; k++){ const dx = k === 0 ? L.x0 - HULL_M - x : k === 1 ? L.x1 + HULL_M - x : 0, dz = k === 2 ? L.z0 - HULL_M - z : k === 3 ? L.z1 + HULL_M - z : 0, d = Math.abs(dx) + Math.abs(dz); if (d >= bd) continue; if (_bLand.some(Q => Q !== L && _inR(Q, x + dx, z + dz, HULL_M - .02))) continue; bd = d; bx = dx; bz = dz; } }
+  if (!inside) return null; if (bd > 1e8){ for (let r = 2; r < 90; r += 4) for (let k = 0; k < 16; k++){ const a = k * .3927, X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r; if (inWater(X, Z)) return [Math.cos(a) * r, Math.sin(a) * r]; } return null; }
+  return [bx, bz];
+}
+function hullOut(c, fx, fz){
+  const t = c.t, R = t.L * .52 + 4; _bLand.length = _bShip.length = 0; for (const L of LAND) if (_inR(L, c.x, c.z, R)) _bLand.push(L);
+  for (const b of UPW.boats){ const p = b.m.position, r = b.m.geometry === UPW.boats[0].m.geometry ? 15 : 4.8; if (Math.hypot(c.x - p.x, c.z - p.z) < r + R) _bShip.push([p.x, p.z, r]); }
+  const rock = MOUNTS.some(M => Math.abs(c.x - M.x) < M.r + R && Math.abs(c.z - M.z) < M.r + R); if (!_bLand.length && !_bShip.length && !rock) return false;
+  let ax = 0, az = 0; for (let q = 0; q < 3; q++){ let moved = false; for (const [lx, lz] of hullPts(t)){
+    const wx = c.x + ax + fx * lz - fz * lx, wz = c.z + az + fz * lz + fx * lx; let w = _bLand.length ? wayOut(wx, wz) : null;
+    if (!w) for (const S of _bShip){ const dx = wx - S[0], dz = wz - S[1], d = Math.hypot(dx, dz); if (d < S[2]){ const k = (S[2] - d + .05) / (d || 1); w = [dx * k, dz * k]; break; } }
+    if (!w && rock && mountY(wx, wz) >= SEA_Y - .2) for (const M of MOUNTS){ const dx = wx - M.x, dz = wz - M.z, d = Math.hypot(dx, dz); if (d < M.r && -6 + M.h * (1 - d / M.r) >= SEA_Y - .2){ const e = M.r * (1 - (SEA_Y - .25 + 6) / M.h) - d + .1; w = [dx / (d || 1) * e, dz / (d || 1) * e]; break; } }
+    if (w){ ax += w[0]; az += w[1]; moved = true; } } if (!moved) break; }
+  const d = Math.hypot(ax, az); if (d < 1e-4) return false; const nx = ax / d, nz = az / d, k = Math.min(d, 3.5), vn = c.vx * nx + c.vz * nz; c.x += nx * k; c.z += nz * k;
+  if (vn < 0){ if (vn < -7){ carDamage(c, (-vn - 7) * 4, null); sfx('crash', c.x, c.z, clamp(-vn / 25, .3, 1)); if (c.driver === 'player') shake = Math.max(shake, .3); } const e = vn < -2 ? 1.25 : 1; c.vx -= nx * vn * e; c.vz -= nz * vn * e; } return true;
 }
 function boatStep(c, dt, thr, st, hb, boost){
   if (c.remote) return;
@@ -56,13 +79,8 @@ function boatStep(c, dt, thr, st, hb, boost){
   c.yaw -= c.steer * 1.3 * auth * dt / (1 + Math.abs(vF) * .014);
   const nfx = Math.sin(c.yaw), nfz = Math.cos(c.yaw);
   c.vx = nfx * vF - nfz * vR; c.vz = nfz * vF + nfx * vR;
-  const ox = c.x, oz = c.z; c.x += c.vx * dt; c.z += c.vz * dt;
-  let hit = false;
-  if (inWater(ox, oz)){
-    for (const [lx, lz] of [[0, t.L * .46], [0, -t.L * .46], [t.W * .45, .8], [-t.W * .45, .8], [t.W * .45, -1.6], [-t.W * .45, -1.6]]){
-      const wx = c.x + nfx * lz - nfz * lx, wz = c.z + nfz * lz + nfx * lx; if (!inWater(wx, wz) || seaObstacle(wx, wz)){ hit = true; break; } }
-  } else { c.x = ox; c.z = oz; c.vx = c.vz = 0; vF = 0; }
-  if (hit){ const sp = Math.hypot(c.vx, c.vz); c.x = ox; c.z = oz; if (sp > 7){ carDamage(c, (sp - 7) * 4, null); sfx('crash', c.x, c.z, clamp(sp / 25, .3, 1)); if (c.driver === 'player') shake = Math.max(shake, .3); } c.vx *= -.35; c.vz *= -.35; vF = c.vx * nfx + c.vz * nfz; }
+  c.x += c.vx * dt; c.z += c.vz * dt;
+  if (hullOut(c, nfx, nfz)) vF = c.vx * nfx + c.vz * nfz;
   const tt = gameT, plane = clamp(Math.abs(vF) / t.vmax, 0, 1), bob = Math.sin(tt * 1.6 + c.x * .07) * .07 + Math.sin(tt * 2.3 + c.z * .05) * .05;
   c.y = damp(c.y, c.dead ? SEA_Y - .9 : SEA_Y + .12 + plane * .2 + bob, c.dead ? .5 : 6, dt);
   const acc = (vF - (c.pvF || 0)) / Math.max(dt, 1e-3);
@@ -178,11 +196,13 @@ function buildPiers(){
   for (const d of PIER_DEF){
     const ex = d.x + d.dx * len, ez = d.z + d.dz * len, cx = (d.x + ex) / 2, cz = (d.z + ez) / 2, along = d.dx !== 0;
     LAND.push({ x0: Math.min(d.x, ex) - (along ? 0 : w / 2), x1: Math.max(d.x, ex) + (along ? 0 : w / 2), z0: Math.min(d.z, ez) - (along ? w / 2 : 0), z1: Math.max(d.z, ez) + (along ? w / 2 : 0) });
+    if (d.z > EDGE && d.x < BEACH_X1) DECKS.push({ x0: d.x - w / 2 - .5, x1: d.x + w / 2 + .5, z0: d.z - 14, z1: ez + .5, y0: .16 });
     const gy = groundY(cx, cz);
     g.add(boxG(along ? len : w, .3, along ? w : len), M4(cx, gy - .13, cz), Wd);
+    if (d.z > EDGE && d.x < BEACH_X1) g.add(boxG(w, .3, 14), M4(d.x, gy - .13, d.z - 7), Wd);   // 모래밭 위로 이어지는 발판
     for (let k = 0; k <= len; k += 1.2) g.add(boxG(along ? .06 : w, .02, along ? w : .06), M4(d.x + d.dx * k, gy + .03, d.z + d.dz * k), Wd2);
     for (let k = 2; k <= len; k += 5) for (const s of [-1, 1]){ const px = d.x + d.dx * k + (along ? 0 : s * (w / 2 + .1)), pz = d.z + d.dz * k + (along ? s * (w / 2 + .1) : 0); g.add(cylG(.16, .18, 3.2, 6), M4(px, gy - 1.1, pz), Po); }
-    const side = 1, bx = d.x + d.dx * (len - 6) + (along ? 0 : side * (w / 2 + 1.75)), bz = d.z + d.dz * (len - 6) + (along ? side * (w / 2 + 1.75) : 0);
+    const side = d.dx - d.dz, bx = d.x + d.dx * (len - 6) + (along ? 0 : side * (w / 2 + 1.75)), bz = d.z + d.dz * (len - 6) + (along ? side * (w / 2 + 1.75) : 0);
     PIERS.push({ ...d, bx, bz, yaw: Math.atan2(d.dx, d.dz), boat: null });
     poleSign(d.x - d.dx * 4 + (along ? 0 : -(w / 2 + 1)), d.z - d.dz * 4 + (along ? -(w / 2 + 1) : 0), '보트 대여 · 무료', '#0f3d5e', '#bfe8ff', Math.atan2(d.dx, d.dz));
   }

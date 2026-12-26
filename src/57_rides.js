@@ -20,6 +20,7 @@ function radarFrame(dt){
   // 전함과 배: 남의 나라 해안
   const b = P.inCar && P.car.t.boat && !P.car.dead ? P.car : null; if (b){ let near = null, nd = 1e9; for (const Q of ABROAD){ const L = Q.land, d = Math.hypot(Math.max(L.x0 - b.x, 0, b.x - L.x1), Math.max(L.z0 - b.z, 0, b.z - L.z1)); if (d < nd){ nd = d; near = Q; } } if (nd < 900) chip = `${near.name} 해안까지 ${Math.round(nd)}m`;
     if (nd < 170 && RD.sea !== near.key){ RD.sea = near.key; if (b.type === 'warship'){ achieve('fleet'); P.money += 2000; if (!stampBlack(near.key, '전함으로 해안에 닿았어요')) showBanner('해안에 닿았어요', '전함을 보고 해안 경비대가 물러섰어요 · +$2,000', 'win'); updateHUD(true); } else if (!PASS_STAMP.has(near.key)){ addHeat(5, 2); notify(`${near.name} 해안 경비대에게 들켰어요. 전함이라면 못 막았을 거예요`, 4); stampBlack(near.key, '배로 몰래 들어왔어요'); } } if (nd > 1500) RD.sea = 0; }
+  if (!chip && b) chip = seaChip();
   if (chip !== RD.chip){ RD.chip = chip; rideEl.textContent = chip; rideEl.classList.toggle('hidden', !chip); rideEl.classList.toggle('hot', RD.seen > .1); }
 }
 // ---------- 우주선: 1,000m 위에서 나라를 고르면 그 하늘로 떨어진다 ----------

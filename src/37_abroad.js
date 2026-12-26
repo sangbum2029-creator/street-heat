@@ -373,7 +373,7 @@ ACH.push(['flyer', '첫 해외여행', '항공권 사서 비행기 타기'], ['w
 let abT = 0, abHere = null;
 function abroadFrame(dt){
   const P = player, p = nowPos(); herdFrame(dt, p.x, p.z);
-  abT -= dt; if (abT > 0) return; abT = .8; const A = abroadAt(p.x, p.z);
+  abT -= dt; if (abT > 0) return; abT = .8; const A = abroadAt(p.x, p.z) || abroadAt(p.x, p.z, 36);
   if (A !== abHere){ abHere = A; if (A){ showBanner(`${A.name}에 왔어요!`, `${A.greet} · ${A.desc}`, 'win'); markVisit(A); } }
   if (P.inCar && P.car.t.plane){ const c = P.car, alt = c.y - surfY(c.x, c.z); if (alt > 30) achieve('pilot2'); if (alt > 40) c.hr.fromLand = c.hr.fromLand || landKey(c.x, c.z);
     if (c.hr.fromLand && alt < 3 && Math.abs(c.vF) < 30 && landKey(c.x, c.z) !== c.hr.fromLand && onLand(c.x, c.z)){ achieve('ocean'); const D = abroadAt(c.x, c.z); showBanner('착륙 성공!', D ? `${D.name}에 도착했어요 · ${D.greet}` : '우리나라에 돌아왔어요', 'win'); c.hr.fromLand = null; } }
