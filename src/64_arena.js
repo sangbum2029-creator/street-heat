@@ -263,7 +263,7 @@ function arMenu(){ const L = uiSheet('svc', '실시간 대전'); $('shopMoney').
 const openUIAR = openUI;
 openUI = function(kind){ if (AR.on && (kind === 'phone' || kind === 'map')) return arMenu(); return openUIAR(kind); };
 const notifyAR = notify;
-notify = function(msg, dur){ if (AR.on && /휴대폰을 열면|오늘의 도전|your phone has|daily c/i.test(msg)) return; notifyAR(msg, dur); };
+notify = function(msg, dur){ if (AR.on && /휴대폰을 열면|오늘의 도전|your phone has|open your phone for|daily c/i.test(msg)) return; notifyAR(msg, dur); };
 // 화면을 내리거나 창을 열어 두면 방장 자리를 넘기고, 그동안은 맞지 않는다
 const awayTick = () => { const v = paused || document.hidden || !started ? 1 : 0; if (!NET.on){ ON.aw = -1; return; } if (v === ON.aw) return; ON.aw = v; netSend({ t: 'away', v }); if (v && NET.ls) netSend({ ...NET.ls, T: Math.round(performance.now()), f: NET.ls.f | 8 }); }; setInterval(awayTick, 400); document.addEventListener('visibilitychange', awayTick);   // 화면을 내리는 순간에 바로 알린다
 const extrasInitAR = extrasInit;

@@ -171,7 +171,7 @@ updateMission = function(dt){
 const updatePlayerRS = updatePlayer;
 updatePlayer = function(dt){ if (REC.on || (REC.here && !player.inCar)){ inp.fire = inp.aim = inp.grenPress = false; } updatePlayerRS(dt); };
 const notifyRS = notify;
-notify = function(msg, dur){ if (REC.on && /쏴요|엄지로 걷고, |차 옆|휴대폰을 열면|오늘의 도전|헬기장|click to shoot|left thumb, drag|your phone has|daily challenges|helipad/.test(msg)) return; notifyRS(msg, dur); };
+notify = function(msg, dur){ if (REC.on && /쏴요|엄지로 걷고, |차 옆|휴대폰을 열면|오늘의 도전|헬기장|click to shoot|left thumb, drag|your phone has|open your phone for|daily challenges|helipad/.test(msg)) return; notifyRS(msg, dur); };
 const updateExtrasRS = updateExtras;
 updateExtras = function(dt){ updateExtrasRS(dt); try { recFrame(dt); } catch (e){ if (!recFrame.err){ recFrame.err = 1; console.warn('rec', e); } } };
 const extrasInitRS = extrasInit;
