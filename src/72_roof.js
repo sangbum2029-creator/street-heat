@@ -126,7 +126,7 @@ function hideStep(dt){
 SEE_MUL.push(() => HID.k ? HID.seen ? 1 : .05 : 1);
 // 버스나 기차 안에 있을 때는 차체 바깥에서 본다
 const updateCameraRF = updateCamera;
-updateCamera = function(dt){ updateCameraRF(dt); const c = HID.k && HID.c; if (!c || player.dead) return; const r = Math.min(9.5, c.t.L * .42 + 3.4), y = c.y + c.t.h2 * .62 + .7; camera.getWorldDirection(_v2); _v1.set(c.x, y, c.z); _v3.copy(_v2).negate(); const t = rayBuildings(_v1, _v3, r); camera.position.copy(_v1).addScaledVector(_v3, Math.max(2.4, Math.min(r, t - .4))); camera.position.y = Math.max(camera.position.y, groundY(camera.position.x, camera.position.z) + .5); camSm = null; camera.updateMatrixWorld(); };
+updateCamera = function(dt){ updateCameraRF(dt); const c = HID.k && HID.c; if (!c || player.dead) return; const big = c.t.L > 14, r = big ? 6.6 + c.t.L * .35 : Math.min(9.5, c.t.L * .42 + 3.4), y = c.y + c.t.h2 * (big ? .75 : .62) + (big ? 1.6 : .7); camera.getWorldDirection(_v2); _v1.set(c.x, y, c.z); _v3.copy(_v2).negate(); const t = rayBuildings(_v1, _v3, r); camera.position.copy(_v1).addScaledVector(_v3, Math.max(2.4, Math.min(r, t - .4))); camera.position.y = Math.max(camera.position.y, groundY(camera.position.x, camera.position.z) + .5); camSm = null; camera.updateMatrixWorld(); };
 const updateWantedRF = updateWanted, damagePlayerRF = damagePlayer, chaseAIRF = chaseAI, npcTargetRF = npcTarget;
 updateWanted = function(dt){ if (HID.k && W.stars > 0 && !W.seen) W.escT += dt * 2; updateWantedRF(dt); };
 damagePlayer = function(dmg, from){ if (HID.k && HID.k !== 'bus' && dmg < 60) return; if (HID.k === 'bus') dmg *= .25; if (SL.t > 0) dmg *= .6; if (HID.k && dmg > 0) hideOut(); return damagePlayerRF(dmg, from); };
