@@ -22,4 +22,4 @@ KIT.T.airx = { n: A => `${A.name} 공항 제2터미널`, R: 34, d: '전동카트
 function stowAway(from){ const L = AIRPORTS.filter(a => a.name !== (from.ap || {}).name), a = pick(L), C = ABROAD.find(q => q.apObj === a); flyTo(a, C ? C.name : '우리나라', 0); if (C) setTimeout(() => stampBlack(C.key, '화물칸에 숨어 들어왔어요'), 3200); }
 function planAir(){ for (const a of AIRPORTS){ const A = ABROAD.find(q => q.apObj === a || (q.ap && q.ap.name === a.name)) || (a.home ? HOMEC : null); if (!A) continue; const s = { A, name: KIT.T.airx.n(A), x: a.x + 68, z: a.z + 52, r: 36, R: 36, kind: 'fac', fk: 'airx' }; SITES.push(s); LIFE_SITES.push(s); KIT.S.push(s); } }
 Object.assign(POP_KINDS, { airx: 7 }); const extrasInitAX = extrasInit; extrasInit = function(d){ extrasInitAX(d); guard('제2터미널', planAir); };
-TRICK_AT['@'] = p => nearestOf(KIT.S.filter(s => s.fk === 'airx').map(s => ({ x: s.x, z: s.z + 20, n: s.name })), p.x, p.z);
+TRICK_AT['@'] = p => nearestOf(KIT.S.filter(s => s.fk === 'airx').map(s => ({ x: s.x, z: s.z + 20, n: s.name, s })), p.x, p.z);

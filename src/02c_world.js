@@ -9,7 +9,7 @@ const WORLD = { x0: ML2.x0 - 220, x1: ML2.x1 + 220, z0: ML2.z0 - 220, z1: EDGE +
 const LAND = [
   { x0: -LIMIT, x1: LIMIT, z0: -LIMIT, z1: LIMIT },
   { x0: -LIMIT, x1: BEACH_X1, z0: -LIMIT, z1: EDGE + 38 },
-  { x0: -BR_HW + .4, x1: BR_HW - .4, z0: BR_Z1 - 8, z1: -EDGE + 2 },
+  { x0: -BR_HW + .4, x1: BR_HW - .4, z0: BR_Z1 - 8, z1: -EDGE + 2, br: 1 },
   { x0: ML2.x0, x1: ML2.x1, z0: ML2.z0, z1: ML2.z1 },
 ];
 function landClamp(p, r){

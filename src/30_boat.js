@@ -36,7 +36,23 @@ const createCarB0 = createCar;
 createCar = function(type, x, z, yaw, opts = {}){ const c = createCarB0(type, x, z, yaw, type === 'boat' ? { ...opts, special: true } : opts); if (type === 'boat'){ c.y = SEA_Y + .12; syncCar(c); } return c; };
 
 // ---------- 물 위 움직임 ----------
-const inWater = (x, z) => !onLand(x, z, -.6) && mountY(x, z) < SEA_Y - .2;
+// 해안대교는 땅이 아니라 다리다. 상판 밑은 바다이고, 교각과 낮은 양 끝만 막는다
+const BRG = LAND.find(L => L.br), BRG_P = [], BOAT_TOP = { boat: 1.7, dinghy: 1.5, jetski: 2.2, duck: 2.5, patrol: 4.7, yacht: 6.3, fish: 6.7, ferry: 14.3, cargo: 22, warship: 19.2 };
+for (let z = BR_Z0 - 40; z > BR_Z1 + 20; z -= 40) if (bridgeY(z) > 2.5 && !(z < DB.z0 + 2 && z > DB.z1 - 2)) BRG_P.push({ x0: -7, x1: 7, z0: z - 1.4, z1: z + 1.4 });
+for (const z of [DB.z0 + 2.4, DB.z1 - 2.4]) BRG_P.push({ x0: -9, x1: 9, z0: z - 2, z1: z + 2 });
+for (const z of [-800, -978]) for (const x of [-11.6, 11.6]) BRG_P.push({ x0: x - 1.3, x1: x + 1.3, z0: z - 1.7, z1: z + 1.7 });
+const topOf = c => BOAT_TOP[c.type] ?? (c.t.L > 30 ? 18 : c.t.L > 8 ? 7 : 2.5), brgSpan = (() => { const M = {}; return top => { const k = Math.ceil(top * 2); if (k in M) return M[k]; let a = null, b = 0; for (let z = BR_Z0 - 1; z > BR_Z1; z--) if (bridgeY(z) - 1.6 - SEA_Y > top + .5){ a ??= z; b = z; } return M[k] = a === null ? null : [b, a]; }; })();   // 그 높이의 배가 지나갈 수 있는 [북쪽 끝, 남쪽 끝]
+const underBridge = (x, z) => { const S = brgSpan(1.5); return Math.abs(x) < BR_HW + .4 && z < S[1] && z > S[0]; }, atPillar = (x, z, m) => BRG_P.some(P => _inR(P, x, z, m));
+const openSea = (x, z) => !onLand(x, z, -.6) && mountY(x, z) < SEA_Y - .2, inWater = (x, z) => openSea(x, z) || underBridge(x, z) && !atPillar(x, z, .3);
+// 다리에서 배를 막는 부분만 고른다. 키 큰 배는 도개교가 열렸을 때만 가운데로 지나간다
+function bridgeParts(c, R){
+  const L = BRG, S = brgSpan(topOf(c)), put = (z0, z1) => { if (c.z > z0 - R && c.z < z1 + R) _bLand.push({ x0: L.x0, x1: L.x1, z0, z1 }); };
+  if (S){ put(S[1], L.z1); put(L.z0, S[0]); for (const P of BRG_P) if (_inR(P, c.x, c.z, R)) _bLand.push(P); return; }
+  const over = Math.abs(c.x) < BR_HW + c.t.L * .5 + 1.5; if (!over) c.brgIn = false; else if (DB.a > .5) c.brgIn = true; if (over && c.driver === 'player' && (c.z > DB.z0 || c.z < DB.z1)) DB.wait = gameT;
+  if (DB.a > .5 || c.brgIn){ put(DB.z0 - .4, L.z1); put(L.z0, DB.z1 + .4); } else _bLand.push(L);
+}
+// 가장 가까운 진짜 땅으로 옮기고 거리를 돌려준다 (다리는 빼고)
+function shoreClamp(p, r){ let bd = 1e18, bx = p.x, bz = p.z; for (const L of LAND){ if (L.br) continue; const x = clamp(p.x, L.x0 + r, L.x1 - r), z = clamp(p.z, L.z0 + r, L.z1 - r), d = (x - p.x) ** 2 + (z - p.z) ** 2; if (d < bd){ bd = d; bx = x; bz = z; } } p.x = bx; p.z = bz; return Math.sqrt(bd); }
 // ---------- 뱃전: 선체를 여러 점으로 나눠, 땅이나 다른 배에 겹친 만큼 바깥으로 민다. 닿아도 끼지 않고 미끄러진다 ----------
 const _bLand = [], _bShip = [], HULL_M = .26;
 function hullPts(t){
@@ -53,7 +69,7 @@ function wayOut(x, z){
   return [bx, bz];
 }
 function hullOut(c, fx, fz){
-  const t = c.t, R = t.L * .52 + 4; _bLand.length = _bShip.length = 0; for (const L of LAND) if (_inR(L, c.x, c.z, R)) _bLand.push(L);
+  const t = c.t, R = t.L * .52 + 4; _bLand.length = _bShip.length = 0; for (const L of LAND) if (_inR(L, c.x, c.z, R + (L.br ? 4 : 0))) L.br ? bridgeParts(c, R) : _bLand.push(L);
   for (const b of UPW.boats){ const p = b.m.position, r = b.m.geometry === UPW.boats[0].m.geometry ? 15 : 4.8; if (Math.hypot(c.x - p.x, c.z - p.z) < r + R) _bShip.push([p.x, p.z, r]); }
   const rock = MOUNTS.some(M => Math.abs(c.x - M.x) < M.r + R && Math.abs(c.z - M.z) < M.r + R); if (!_bLand.length && !_bShip.length && !rock) return false;
   let ax = 0, az = 0; for (let q = 0; q < 3; q++){ let moved = false; for (const [lx, lz] of hullPts(t)){

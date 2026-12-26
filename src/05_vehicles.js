@@ -192,7 +192,7 @@ function obstacleAhead(c, range){
   const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
   let best = range;
   const test = (x, z, w) => { const dx = x - c.x, dz = z - c.z, lz = dx * fx + dz * fz; if (lz < 0 || lz > best) return; const lx = Math.abs(dx * -fz + dz * fx); if (lx < 1.6 + w) best = lz; };
-  for (const o of cars) if (o !== c) test(o.x, o.z, 1);
+  for (const o of cars) if (o !== c && Math.abs(o.y - c.y) < 3) test(o.x, o.z, 1);
   for (const h of humans) if (!h.dead && !h.hidden) test(h.group.position.x, h.group.position.z, .2);
   if (!player.inCar && !player.dead && !HID.k && player.pos.y < c.y + c.t.h1 - .2) test(player.pos.x, player.pos.z, .3);
   return best;
