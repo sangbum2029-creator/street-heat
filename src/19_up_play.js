@@ -156,7 +156,7 @@ function updateDrive(dt){
   const sp = Math.hypot(c.vx, c.vz), kmh = Math.abs(c.vF) * 3.6;
   if (kmh > stats.topSpeed){ stats.topSpeed = kmh; if (kmh >= 200) achieve('speed200'); }
   if (!c.t.bike){ const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), slip = sp > 1 ? Math.acos(clamp((c.vx * fx + c.vz * fz) / sp, -1, 1)) : 0;
-    if (sp > 11 && slip > .3 && slip < 1.7){ UPP.drift += dt * sp * slip * 12; UPP.driftT = 0; if (UPP.drift > 120){ const el = $('drift'); el.classList.add('on'); el.textContent = `드리프트 ${Math.round(UPP.drift)}`; } }
+    if (!c.t.boat && sp > 11 && slip > .3 && slip < 1.7){ UPP.drift += dt * sp * slip * 12; UPP.driftT = 0; if (UPP.drift > 120){ const el = $('drift'); el.classList.add('on'); el.textContent = `드리프트 ${Math.round(UPP.drift)}`; } }
     else if (UPP.drift){ UPP.driftT += dt; if (UPP.driftT > .7) endDrift(); } }
   if (Math.abs(c.vF) > 16){ const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
     for (const o of cars){ if (o === c || o.dead || o.remote) continue; const dx = o.x - c.x, dz = o.z - c.z; if (Math.abs(dx) > 9 || Math.abs(dz) > 9) continue;
