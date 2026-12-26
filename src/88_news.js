@@ -1,5 +1,5 @@
 // =================== 새로 나온 것: 첫 화면에서 골라 바로 해 본다 ===================
-const NEWS_V = '2026-12-26a', NW2 = { b: uiEl('button', 'mn-new hidden'), hold: 0 }, showBannerNW = showBanner;
+const NEWS_V = '2026-12-26b', NW2 = { b: uiEl('button', 'mn-new hidden'), hold: 0 }, showBannerNW = showBanner;
 // 막 시작한 동안에는 고른 것의 이름만 크게 보인다. 다른 알림은 작게 옮긴다
 showBanner = function(a, b, c){ if (performance.now() < NW2.hold && a !== NW2.title) return notify(b ? `${a} · ${b}` : a, 4); showBannerNW(a, b, c); };
 function newsSeen(set){ try { if (set) localStorage.setItem('streetheat.news', NEWS_V); return localStorage.getItem('streetheat.news') === NEWS_V; } catch (e){ return true; } }
@@ -31,14 +31,16 @@ const NEWS_LM = [['ru', 30, 62, 0, 0, 11], ['eg', 222, 78, 172, 30, 17.4], ['it'
 function newsMark(){ const [k, a, b, c, d, h] = NEWS_LM[(NW2.lm = (NW2.lm ?? -1) + 1) % NEWS_LM.length], L = ABROAD.find(q => q.key === k).lm; newsGo(() => [L.x + a, L.z + b, L.x + c, L.z + d], h, L.name, '분홍 고리에서 찍으면 명소 엽서가 나와요'); }
 // 이번에 나온 것
 const newsCar = c => { c.everPlayer = true; enterVehicle(c); cam.yaw = c.yaw; camSm = null; };
+const newsKit = (fk, x, z) => { const s = KIT.S.find(q => q.A.key === 'home' && q.fk === fk) || KIT.S.find(q => q.fk === fk); return s ? [s.x + x, s.z + z, s.x + x, s.z] : null; };
 function newsSea(){ let x = 300; while (x < 900 && onLand(x, -40)) x += 6; NW2.sea = x; return [x - 14, -40, x + 30, -40]; }
 const NEWS_N = [
+  ['도망 비법 80가지', '전화 부스, 마네킹, 맨홀, 눈사람 방패까지. 목록에서 골라 가까운 곳으로 가요', '목록 보기', () => { closeUI(); HOOK.first = false; startGame(); STORY.on = false; TUT.on = false; setTimeout(openTricks, 400); }],
+  ['바다로 나가기', '나라마다 국제 항구가 생겼어요. 요트, 고깃배, 화물선, 오리배를 타고 먼바다로 나가요', '타 보기', () => newsGo(() => { const q = PORTS.find(o => o.A.key === 'home') || PORTS[0], [dx, dz] = q.dir, u = q.bw + 22; return [q.ex + dx * u, q.ez + dz * u, q.ex + dx * (u + 20), q.ez + dz * (u + 20)]; }, 16.8, '국제 항구', '배 옆에 서서 타고, 곧장 앞으로 나가면 바다예요')],
+  ['나라마다 새 시설 20곳', '지하철역, 백화점, 스카이 호텔, 워터파크. 지금은 야시장으로 가요', '가 보기', () => newsGo(() => newsKit('nmarket', 0, 27), 19.2, '야시장', '천막 지붕과 둥근 천막을 밟아 보세요')],
+  ['군사 기지', '나라마다 전투기, 탱크, 미사일 기지, 해군 부두가 있어요. 먼저 군복부터 빌려 입어요', '가 보기', () => newsGo(() => newsKit('mbar', 18, 7.6), 10, '병영', '빨랫줄 옆에서 군복을 입으면 병사들이 막지 않아요')],
   ['마지막 한 명', '폭풍이 좁혀 오는 1분 라운드가 네 번이에요. 끝까지 남으면 이겨요', '해 보기', () => { closeUI(); pracGo(5); }],
   ['영화 같은 대화', '한탕과 스토리에서 인물이 눈앞에 서서 말해요. 여섯 편 가운데 골라요', '고르기', () => { closeUI(); HOOK.first = false; startGame(); STORY.on = false; TUT.on = false; setTimeout(openRelays, 400); }],
   ['둘이서', '친구 차에 같이 타고 콤비 점수를 쌓아요. 현금 수송차도 함께 털어요', '온라인 도시', () => { closeUI(); lobbyOpen('city'); }],
-  ['새 폭발과 소리', '불꽃과 연기, 총과 엔진 소리를 모두 새로 만들었어요. 로켓으로 빈 차를 날려 보세요', '해 보기', () => newsGo(() => [2, 246, 2, 200], 17.6, '새 폭발과 소리', '앞에 선 빈 차들을 맞혀 보세요', () => { const P = player; P.weapons.rpg = { clip: 1, ammo: Math.max(6, P.weapons.rpg ? P.weapons.rpg.ammo : 0) }; swapWeapon('rpg'); updateHUD(true); ['sedan', 'taxi', 'pickup', 'van', 'sports', 'suv'].forEach((k, i) => { if (CAR_T[k]) createCar(k, -4 + i % 3 * 5.4, 212 - Math.floor(i / 3) * 9, i * .7, {}); }); })],
-  ['새 바다', '물결에 하늘이 비치고, 배가 지나간 자리에 물살이 남아요', '타 보기', () => newsGo(newsSea, 17.2, '새 바다', '해안을 따라 달려 보세요', () => newsCar(createCar('jetski', NW2.sea + 34, -40, 0, {})))],
-  ['새로 꾸민 실내', '방마다 불빛이 번지고, 창밖에는 그 나라 하늘이 보여요', '가 보기', () => newsGo(() => { const s = SITES.find(q => q.A.key === 'cn' && (q.ik === 'arcade' || q.fk === 'arcade')), o = DOOR_OF.arcade; return s ? [s.x + o[0], s.z + o[1] + 1, s.x + o[0], s.z] : null; }, 19.5, '게임센터', '밖으로 나가면 밤거리예요', () => { const i = nearInter(); if (i) i.act(); })],
 ];
 // 겨울 놀이: 2월 말까지
 const newsStreet = (z = 236) => [9.5, z, 9.5, z - 20], NEWS_W = [
@@ -51,6 +53,9 @@ const newsStreet = (z = 236) => [9.5, z, 9.5, z - 20], NEWS_W = [
   ['눈 내린 도시', '바퀴 자국과 발자국이 눈에 남아요. 새로 만든 오토바이로 달려 보세요', '타 보기', () => newsGo(() => [2.4, 300, 2.4, 200], 16.6, '눈 내린 도시', '밤이 되면 나무와 길에 불이 켜져요', () => { const c = createCar('bike', 2.4, 300, Math.PI, { paint: '#b8301a' }); c.everPlayer = true; enterVehicle(c); cam.yaw = c.yaw; camSm = null; })],
 ];
 const NEWS_L = [
+  ['새 폭발과 소리', '불꽃과 연기, 총과 엔진 소리를 모두 새로 만들었어요. 로켓으로 빈 차를 날려 보세요', '해 보기', () => newsGo(() => [2, 246, 2, 200], 17.6, '새 폭발과 소리', '앞에 선 빈 차들을 맞혀 보세요', () => { const P = player; P.weapons.rpg = { clip: 1, ammo: Math.max(6, P.weapons.rpg ? P.weapons.rpg.ammo : 0) }; swapWeapon('rpg'); updateHUD(true); ['sedan', 'taxi', 'pickup', 'van', 'sports', 'suv'].forEach((k, i) => { if (CAR_T[k]) createCar(k, -4 + i % 3 * 5.4, 212 - Math.floor(i / 3) * 9, i * .7, {}); }); })],
+  ['새 바다', '물결에 하늘이 비치고, 배가 지나간 자리에 물살이 남아요', '타 보기', () => newsGo(newsSea, 17.2, '새 바다', '해안을 따라 달려 보세요', () => newsCar(createCar('jetski', NW2.sea + 34, -40, 0, {})))],
+  ['새로 꾸민 실내', '방마다 불빛이 번지고, 창밖에는 그 나라 하늘이 보여요', '가 보기', () => newsGo(() => { const s = SITES.find(q => q.A.key === 'cn' && (q.ik === 'arcade' || q.fk === 'arcade')), o = DOOR_OF.arcade; return s ? [s.x + o[0], s.z + o[1] + 1, s.x + o[0], s.z] : null; }, 19.5, '게임센터', '밖으로 나가면 밤거리예요', () => { const i = nearInter(); if (i) i.act(); })],
   ['심박수 3초', '들킨 짐을 들고 심사대에 서요. 심박수가 초록 칸일 때 대답하세요', '해 보기', () => newsGo(() => newsAir('eg'), 15.4, '이집트 공항', '심사관이 부르고 있어요', () => { HINTED.delete('bluff'); bluffAsk({ to: 'eg', place: '', what: '현금 $18,400', kinds: { cash: true, gun: false, goods: true }, fee: 300, drop: ['물건 놓고 가기', () => {}], lose: () => {}, pass: () => showBanner('통과했어요', '훔친 돈이나 밀수품을 들고 국경을 넘을 때마다 이런 심사를 만나요', 'win'), crash: n => { const a = airOf('eg'); crashThrough('eg', n, a.tx - 6, a.tz + 4); } }); })],
   ['어제의 나', '크게 달아난 기록이 다음 날 보스가 돼요. 지금은 정해진 전설과 겨뤄요', '만나기', () => newsGo(newsLegend, 16.8, lgName(legendOf('home')), '쏘거나 들이받아 차부터 세우세요', () => { const P = player, r = NW2.road; if (!P.weapons.smg) P.weapons.smg = { clip: WEAPONS.smg.clip, ammo: 150 }; swapWeapon('smg'); updateHUD(true); if (!r) return; const c = createCar('muscle', r.x, r.z, r.yaw, { paint: '#b8301a' }); c.everPlayer = true; enterVehicle(c); cam.yaw = c.yaw; camSm = null; const R = legendOf('home'); LGD.spot = { ...r, x: r.x + Math.sin(r.yaw) * 22, z: r.z + Math.cos(r.yaw) * 22 }; if (!LGD.B) lgStart(R, LGD.spot); const q = LGD.B && LGD.B.c; if (q) q.vx = q.vz = q.vF = 0; })],
   ['금고문 열기', '은행을 새로 지었어요. 드릴이 다 돌면 둥근 금고문이 열려요', '해 보기', () => newsGo(() => { const b = BANKS[0]; b.cd = 0; return [b.x + .7, b.z + 1.3, b.x, b.z - 6]; }, 11, '금고문 열기', '경찰이 몰려와요. 드릴이 끝날 때까지 버티세요', () => { const P = player, b = BANKS[0]; if (!P.weapons.smg) P.weapons.smg = { clip: WEAPONS.smg.clip, ammo: 150 }; swapWeapon('smg'); updateHUD(true); if (!HEIST.on) startHeist(b); P.armor = 100; updateHUD(true); if (HEIST.on) HEIST.t = HEIST.need - 6; })],

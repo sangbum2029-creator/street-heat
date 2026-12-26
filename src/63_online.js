@@ -36,7 +36,7 @@ class LiveSock {
 }
 // ---------- 서버 없이 잇기: 같은 방을 연 사람끼리 자기 상태와 최근 일을 서로 보여 준다. 방에 아무도 없으면 혼자서도 돌아간다 ----------
 // WebSocket처럼 생겨서 나머지 코드는 어디에 이어졌는지 몰라도 된다. 서버가 하던 일(방장, 편, 점수)은 모두가 같은 규칙으로 각자 계산한다
-const ROOM_V = 'v5-', byteLen = s => { let n = s.length; for (let i = 0; i < s.length; i++) if (s.charCodeAt(i) > 127) n += 2; return n; };
+const ROOM_V = 'v6-', byteLen = s => { let n = s.length; for (let i = 0; i < s.length; i++) if (s.charCodeAt(i) > 127) n += 2; return n; };
 class RoomSock {
   constructor(room, name, o){
     this.readyState = 0; this.room = ROOM_V + room.toLowerCase(); /* 규칙이 바뀐 옛 화면과 섞이지 않게 */ this.K = new Map(); this.ev = []; this.sq = 0; this.id = 'me'; this.h = ''; this.arena = room.startsWith('arena'); this.me = { n: name, o, f: '', g: '', d: '', c: [0, '', ''], a: 0, j: Date.now(), r: [arRound(locNow()), 0, 0], m: 0, k: 0 }; this.last = {}; this.vs = ''; this.hw = ''; this.lw = '';
