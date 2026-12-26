@@ -19,7 +19,7 @@ function spawnHuman(kind, x, z, opts = {}){
   if (kind === 'civ') decorateCiv(h);
   return h;
 }
-function removeHuman(h){ scene.remove(h.group); const i = humans.indexOf(h); if (i >= 0) humans.splice(i, 1); }
+function removeHuman(h){ scene.remove(h.group); if (h.mesh && h.mesh.skeleton) h.mesh.skeleton.dispose(); const i = humans.indexOf(h); if (i >= 0) humans.splice(i, 1); }
 function assignRoute(h){
   const p = h.group.position, g = gridAt(p.x, p.z, 60) || GA, b = g.blockAt(clamp(g.bix(p.x), 0, g.N - 1), clamp(g.biz(p.z), 0, g.N - 1));
   let best = 0, bd = 1e9; for (let c = 0; c < 4; c++){ const [cx, cz] = corner(b, c), dd = d2(cx, cz, p.x, p.z); if (dd < bd){ bd = dd; best = c; } }

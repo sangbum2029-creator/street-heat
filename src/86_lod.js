@@ -16,6 +16,14 @@ function manLod(h, p, k){
   const m = h && h.mesh; if (!m || !m.geometry) return; if (!m.boundingSphere) m.boundingSphere = _ls; m.frustumCulled = true; const q = h.group.position, d = Math.hypot(q.x - p.x, q.y + 1 - p.y, q.z - p.z) * k, hi = manHi(m), far = d > (LOW ? 11 : 18); if (far && !hi.userData.lo && hi.userData.o){ if (LOD.made > 0) return; LOD.made++; } const g = far ? manLo(hi) : hi; if (m.geometry !== g) m.geometry = g; m.castShadow = d < (LOW ? 26 : 46); if (h.gun) h.gun.castShadow = d < 24;
 }
 function peopleLod(){ const p = camera.position, k = Math.tan(camera.fov * Math.PI / 360) / .65; LOD.made = 0; if (HO.m && HO.m.group && HO.m.group.visible){ manLod(HO.m, p, k); HO.m.mesh.castShadow = false; } if (player.mesh){ if (!started) manLod(player, p, k); else if (player.mesh.geometry !== manHi(player.mesh)){ player.mesh.geometry = manHi(player.mesh); player.mesh.castShadow = true; } } for (const h of humans) if (h.group.visible) manLod(h, p, k); for (const q of NET.peers.values()) if (q.h) manLod(q.h, p, k); for (const c of cars) if (c.rider && c.rider.group && c.rider.group.visible){ const m = c.rider.mesh; if (m && !m.boundingSphere){ m.boundingSphere = _ls; m.frustumCulled = true; } } }
+// ---------- 행인의 몸은 몇십 벌만 만들어 돌려 입힌다 ----------
+// 한 벌이 0.4MB라서 지나가는 사람마다 새로 만들면 오래 놀수록 무거워진다. 여덟 번에 한 번만 새 옷을 만들고, 아무도 안 입은 헌 옷을 버린다
+const FOLK = { c: [], w: [], n: 0 }, randomOutfitLD = randomOutfit;
+const folkDrop = key => { const g = GEO_CACHE.get(key); if (!g) return true; let used = false; scene.traverse(o => { if (!used && o.isSkinnedMesh && manHi(o) === g) used = true; }); if (used) return false; GEO_CACHE.delete(key); if (g.userData.lo) g.userData.lo.dispose(); g.dispose(); return true; };
+randomOutfit = function(kind){
+  if (kind !== 'civ' || LOOK_NEXT36.k) return randomOutfitLD(kind); const B = FOLK[coldNow() ? 'c' : 'w'], N = LOW ? 20 : 40; if (B.length >= N && ++FOLK.n % 8) return { ...B[Math.floor(rand() * B.length)] };
+  if (B.length >= N){ let i = 0; while (i < 6 && !folkDrop(B[i].key)) i++; if (i === 6) return { ...B[Math.floor(rand() * B.length)] }; B.splice(i, 1); } const o = randomOutfitLD('civ'); B.push({ ...o }); return o;
+};
 // ---------- 나라만 한 덩어리 ----------
 const WS = { L: null, t: 0, x: 1e9, z: 1e9, on: 0 }, WS_S = 260, WS_T = 700;
 function wsList(){ WS.L = []; for (const o of scene.children){ if (!o.isMesh || o.isInstancedMesh || o.children.length || Array.isArray(o.material)) continue; const g = o.geometry, b = g._gb, s = g.boundingSphere; if (!b || !gbLazy(g) || !s || s.radius < 420 || b.qn < 500 || o.position.lengthSq() > .01) continue; WS.L.push({ o, x: s.center.x, z: s.center.z, r: s.radius, C: null, hid: false }); } }
